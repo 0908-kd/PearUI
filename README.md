@@ -97,7 +97,7 @@ Right-click a file, folder or empty space in File Explorer or on the desktop for
 
 A clipboard icon in the menu bar (or `Win` + `Shift` + `V`) opens everything you copied. Type to search, click or press `Enter` to paste, and pin the ones you keep using. History stays until you clear it and is saved encrypted for your Windows account.
 
-<img src="docs/screenshots/clipboard-history.png" alt="Clipboard history searching for a word" width="560">
+<img src="docs/screenshots/clipboard-history.png" alt="Clipboard history: your recent copies, with a search box, pinning and delete" width="400">
 
 ### Music and sound in the menu bar
 
@@ -129,7 +129,7 @@ Press **`Win` + `T`** to show PearUI's own terminal, and press it again to hide 
 
 The installer can also add the everyday Linux commands to Command Prompt and style Windows Terminal to match.
 
-<img src="docs/screenshots/terminal-tabs-history.png" alt="PearUI Terminal with two tabs and the command history panel open" width="780">
+<img src="docs/screenshots/terminal-tabs-history.png" alt="PearUI Terminal with the command history panel open, next to the wg winget shortcuts" width="780">
 
 `ls`, `grep`, `cat`, `touch`, `head`, `tail`, `which`, `sed`, `awk`, `nano` and more work right in Command Prompt, with `ll`, `la`, `pwd` and `clear` as aliases. Windows' own commands keep priority, so nothing that relies on them breaks.
 
