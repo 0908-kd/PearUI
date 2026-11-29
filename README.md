@@ -54,7 +54,7 @@ The Dock holds your pinned and running apps. Icons grow as you hover, bounce whe
 
 Press **`Alt` + `Space`** (or **`Win` + `S`**) to find apps, files, settings pages and commands, or just type a sum.
 
-<img src="docs/screenshots/search-dark.png" alt="PearUI search showing 12*(3+4) = 84" width="560">
+<img src="docs/screenshots/search-dark.png" alt="PearUI search: one box for apps, files, settings and quick math" width="560">
 
 ### All Apps
 
