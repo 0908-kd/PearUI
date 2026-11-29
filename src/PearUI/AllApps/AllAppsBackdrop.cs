@@ -26,7 +26,7 @@ public sealed partial class AllAppsWindow
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern bool SystemParametersInfo(uint action, uint param, StringBuilder value, uint winIni);
 
-    private static string WallpaperPath()
+    internal static string WallpaperPath()
     {
         var sb = new StringBuilder(520);
         if (SystemParametersInfo(0x0073 /*SPI_GETDESKWALLPAPER*/, (uint)sb.Capacity, sb, 0) && File.Exists(sb.ToString()))
@@ -67,7 +67,7 @@ public sealed partial class AllAppsWindow
     }
 
     /// <summary>Blur a small copy of the wallpaper (cheap, and it is scaled up smoothly anyway).</summary>
-    private static BitmapSource RenderBlurred(string path, double screenAspect)
+    internal static BitmapSource RenderBlurred(string path, double screenAspect)
     {
         const int w = 480;
         int h = (int)Math.Round(w / screenAspect);

@@ -70,28 +70,39 @@ public static class Launch
 
     public static void Settings(string page = "") => Open("ms-settings:" + page);
 
-    public static void Sleep() => Win32.SetSuspendState(false, false, false);
+    [System.Runtime.InteropServices.DllImport("powrprof.dll")] private static extern uint GetPwrCapabilities(IntPtr caps);
+
+    /// <summary>Whether this PC has a classic sleep state (S1 to S3) or hibernation. Many laptops only have Modern Standby, which the classic call cannot enter.</summary>
+    private static bool HasClassicSleep()
+    {
+        IntPtr caps = System.Runtime.InteropServices.Marshal.AllocHGlobal(128);
+        try
+        {
+            for (int i = 0; i < 128; i++) System.Runtime.InteropServices.Marshal.WriteByte(caps, i, 0);
+            if (GetPwrCapabilities(caps) != 0) return true;   // unknown: just try
+            // SYSTEM_POWER_CAPABILITIES: PowerButton, SleepButton, Lid, then SystemS1, S2, S3, S4
+            for (int i = 3; i <= 6; i++) if (System.Runtime.InteropServices.Marshal.ReadByte(caps, i) != 0) return true;
+            return false;
+        }
+        finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(caps); }
+    }
+
+    public static void Sleep()
+    {
+        if (HasClassicSleep()) { Win32.SetSuspendState(false, false, false); return; }
+        // Modern Standby has no call that goes there directly: lock the PC (the screen stays on, showing the lock screen),
+        // and Windows drops into its low-power state by itself after the idle time set in Windows.
+        Lock();
+    }
 
     public static void Lock() => Win32.LockWorkStation();
 
-    public static void Restart()
-    {
-        if (Confirm("Are you sure you want to restart your computer now?", "Restart"))
-            Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { CreateNoWindow = true, UseShellExecute = false });
-    }
+    /// <summary>Restart, shut down and log out open the full-screen power menu with a countdown (click again to go right away).</summary>
+    public static void Restart() => PearUI.App.Instance.ShowPowerMenu(PearUI.Shell.PowerAction.Restart);
+    public static void ShutDown() => PearUI.App.Instance.ShowPowerMenu(PearUI.Shell.PowerAction.ShutDown);
+    public static void LogOut() => PearUI.App.Instance.ShowPowerMenu(PearUI.Shell.PowerAction.LogOut);
 
-    public static void ShutDown()
-    {
-        if (Confirm("Are you sure you want to shut down your computer now?", "Shut Down"))
-            Process.Start(new ProcessStartInfo("shutdown", "/s /t 0") { CreateNoWindow = true, UseShellExecute = false });
-    }
-
-    public static void LogOut()
-    {
-        if (Confirm(Loc.F("Are you sure you want to sign out {0}?", Environment.UserName), Loc.T("Log Out")))
-            Process.Start(new ProcessStartInfo("shutdown", "/l") { CreateNoWindow = true, UseShellExecute = false });
-    }
-
-    private static bool Confirm(string message, string title) =>
-        MessageBox.Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+    public static void RestartNow() => Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { CreateNoWindow = true, UseShellExecute = false });
+    public static void ShutDownNow() => Process.Start(new ProcessStartInfo("shutdown", "/s /t 0") { CreateNoWindow = true, UseShellExecute = false });
+    public static void LogOutNow() => Process.Start(new ProcessStartInfo("shutdown", "/l") { CreateNoWindow = true, UseShellExecute = false });
 }

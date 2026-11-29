@@ -448,6 +448,17 @@ public partial class App : Application
         _onboarding.Open();
     }
 
+    private Shell.PowerMenuWindow _powerMenu;
+
+    /// <summary>Opens the full-screen power menu, optionally with Restart, Shut Down or Log Out already counting down.</summary>
+    public void ShowPowerMenu(Shell.PowerAction? preselect = null)
+    {
+        if (_powerMenu != null) { _powerMenu.Activate(); return; }
+        _powerMenu = new Shell.PowerMenuWindow();
+        _powerMenu.Closed += (_, _) => _powerMenu = null;
+        _powerMenu.Open(preselect);
+    }
+
     public bool AllAppsHotkeyOk { get; private set; } = true;
 
     public void ShowSettings()
