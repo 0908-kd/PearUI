@@ -27,7 +27,6 @@ public partial class DockWindow : OverlayWindow
         public string Name;
         public PinnedApp Pin;
         public RunningApp Running;
-        public bool Background; // running with no window (tray app)
         public string LaunchTarget; // for background apps that are not pinned
         public string IconSource;
         public ItemView View;
@@ -202,8 +201,7 @@ public partial class DockWindow : OverlayWindow
         {
             var run = apps.FirstOrDefault(a => !used.Contains(a) && WindowTracker.Matches(pin, a));
             if (run != null) used.Add(run);
-            list.Add(new Item { Kind = Kind.App, Key = "pin:" + pin.Target, Name = pin.Name, Pin = pin, Running = run, IconSource = pin.Target,
-                Background = run == null && WindowTracker.IsRunningInBackground(pin, _processes) });
+            list.Add(new Item { Kind = Kind.App, Key = "pin:" + pin.Target, Name = pin.Name, Pin = pin, Running = run, IconSource = pin.Target });
         }
         if (S.DockShowAllApps)
             list.Insert(Math.Min(1, list.Count), new Item { Kind = Kind.AllApps, Key = "allapps", Name = "All Apps" });
@@ -211,14 +209,11 @@ public partial class DockWindow : OverlayWindow
         if (S.DockShowRunningApps)
         {
             var extras = apps.Where(a => !used.Contains(a)).ToList();
-            var background = WindowTracker.BackgroundApps(_processes, apps, S.PinnedApps ?? new List<PinnedApp>());
-            if (extras.Count > 0 || background.Count > 0)
+            if (extras.Count > 0)
             {
                 list.Add(new Item { Kind = Kind.Separator, Key = "sep:running" });
                 foreach (var a in extras)
                     list.Add(new Item { Kind = Kind.App, Key = "run:" + a.Key, Name = a.Name, Running = a, IconSource = a.IconSource });
-                foreach (var b in background)
-                    list.Add(new Item { Kind = Kind.App, Key = "bg:" + b.Aumid, Name = b.Name, IconSource = b.IconSource, Background = true, LaunchTarget = b.Target });
             }
         }
 
@@ -658,33 +653,8 @@ public partial class DockWindow : OverlayWindow
         StartRendering(0.35);
     }
 
-    private WindowTracker.ProcessSnapshot _processes;
-    private string _backgroundSig = "";
-    private bool _scanningProcesses;
-
-    /// <summary>Finds pinned apps that run without a window and shows them as running (dot), then refreshes the Dock if that changed.</summary>
-    private void ScanBackgroundApps()
-    {
-        if (_scanningProcesses) return;
-        _scanningProcesses = true;
-        Task.Run(WindowTracker.SnapshotProcesses).ContinueWith(t =>
-        {
-            Dispatcher.BeginInvoke(() =>
-            {
-                _scanningProcesses = false;
-                if (t.IsFaulted || t.Result == null) return;
-                _processes = t.Result;
-                var pins = S.PinnedApps ?? new List<PinnedApp>();
-                string sig = string.Join("|", pins.Where(p => WindowTracker.IsRunningInBackground(p, _processes)).Select(p => p.Target))
-                    + "#" + string.Join("|", WindowTracker.BackgroundApps(_processes, WindowTracker.Instance.Apps, pins).Select(a => a.Aumid));
-                if (sig != _backgroundSig) { _backgroundSig = sig; RebuildItems(); }
-            });
-        });
-    }
-
     private void SlowTick()
     {
-        ScanBackgroundApps();
         // Full-screen apps (videos, games, presentations) hide the dock.
         var mon = new Win32.RECT(_screen.Bounds.Left, _screen.Bounds.Top, _screen.Bounds.Right, _screen.Bounds.Bottom);
         bool full = WindowTracker.Instance.IsFullScreenOn(mon);

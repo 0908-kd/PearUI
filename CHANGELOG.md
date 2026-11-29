@@ -4,6 +4,9 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Removed
+- Apps that live in the system tray no longer show in the Dock: the Dock shows only apps that have a window, plus the ones you pinned. Pinned apps with no window are no longer marked as running. The menu bar's background-apps flyout still lists and quits tray apps.
+
 ## [1.5.5] - 2026-11-28
 
 ### Added
