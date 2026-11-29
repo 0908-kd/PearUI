@@ -83,7 +83,7 @@ internal static class WindowActions
     }
 
     /// <summary>Moves a window so its visible edges land on the given rectangle (Windows adds invisible borders around windows).</summary>
-    private static void MoveTo(IntPtr h, int x, int y, int w, int ht)
+    internal static void MoveTo(IntPtr h, int x, int y, int w, int ht)
     {
         if (IsZoomed(h)) Win32.ShowWindowAsync(h, Win32.SW_RESTORE);
         System.Threading.Thread.Sleep(30);   // let the restore finish before measuring

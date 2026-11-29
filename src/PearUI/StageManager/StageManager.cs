@@ -126,6 +126,8 @@ public sealed class StageManager
 
     public System.Windows.Media.ImageSource Snapshot(IntPtr hwnd) => _snapshots.TryGetValue(hwnd, out var s) ? s : null;
 
+    public void SetSnapshot(IntPtr hwnd, System.Windows.Media.ImageSource picture) => _snapshots[hwnd] = picture;
+
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
 
@@ -165,7 +167,7 @@ public sealed class StageManager
                     sum += l; sum2 += l * l; count++;
                 }
             double mean = count > 0 ? sum / count : 0, sd = count > 0 ? Math.Sqrt(Math.Max(0, sum2 / count - mean * mean)) : 0;
-            if (sd < 2.5) { _snapshots.Remove(hwnd); return; }
+            if (sd < 2.5) return;   // keep any earlier good picture
             IntPtr hb = small.GetHbitmap();
             try
             {

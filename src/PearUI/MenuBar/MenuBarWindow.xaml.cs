@@ -45,6 +45,7 @@ public partial class MenuBarWindow : OverlayWindow
 
         BuildMenuTitles();
         InitStatusItems();
+        InitTitleBarDrag();
         LogoButton.MouseEnter += Title_MouseEnter;
         AppNameButton.MouseEnter += Title_MouseEnter;
         SizeChanged += (_, _) => FitMedia();

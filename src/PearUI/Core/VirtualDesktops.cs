@@ -45,6 +45,44 @@ public static class VirtualDesktops
         return ok;
     }
 
+    [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("A5CD92FF-29BE-454C-8D04-D82879FB3F1B"),
+     System.Runtime.InteropServices.InterfaceType(System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IVirtualDesktopManager
+    {
+        [System.Runtime.InteropServices.PreserveSig] int IsWindowOnCurrentVirtualDesktop(IntPtr hwnd, out bool on);
+        [System.Runtime.InteropServices.PreserveSig] int GetWindowDesktopId(IntPtr hwnd, out Guid id);
+        [System.Runtime.InteropServices.PreserveSig] int MoveWindowToDesktop(IntPtr hwnd, ref Guid id);
+    }
+
+    [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("AA509086-5CA9-4C25-8F95-589D3C07B48A")]
+    private class VirtualDesktopManagerClass { }
+
+    /// <summary>The 0-based number of the desktop a window is on, or -1.</summary>
+    private static int DesktopIndexOf(IntPtr hwnd)
+    {
+        try
+        {
+            var manager = (IVirtualDesktopManager)new VirtualDesktopManagerClass();
+            if (manager.GetWindowDesktopId(hwnd, out var id) != 0) return -1;
+            using var k = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops");
+            if (k?.GetValue("VirtualDesktopIDs") is not byte[] ids) return -1;
+            for (int i = 0; i + 16 <= ids.Length; i += 16)
+                if (new Guid(ids.AsSpan(i, 16)) == id) return i / 16;
+        }
+        catch { }
+        return -1;
+    }
+
+    /// <summary>Moves a window to the desktop on its left or right and goes there with it. False when there is no desktop on that side (or this Windows can't do it).</summary>
+    public static bool MoveWindowAdjacent(IntPtr hwnd, bool right)
+    {
+        int current = DesktopIndexOf(hwnd);
+        if (current < 0) return false;
+        int target = current + (right ? 1 : -1);
+        if (target < 0 || target >= Count()) return false;
+        return MoveWindowTo(hwnd, target + 1);
+    }
+
     /// <summary>Switches to desktop <paramref name="number"/> (1 to 10), creating desktops if needed.</summary>
     public static void GoTo(int number)
     {

@@ -175,6 +175,8 @@ public sealed class StageStripWindow : OverlayWindow
         public Image Badge;
         public ImageSource Snap;
         public IntPtr Thumb;   // a live Windows window preview, used while there is no saved picture
+        public DateTime ThumbSince;
+        public bool Captured;
         public string IconSource;
         public AxisAngleRotation3D Rotation;
         public readonly ScaleTransform Scale = new(1, 1);
@@ -195,7 +197,7 @@ public sealed class StageStripWindow : OverlayWindow
         {
             try
             {
-                if (Win32.DwmRegisterThumbnail(Handle, card.Window.Hwnd, out var th) == 0 && th != IntPtr.Zero) card.Thumb = th;
+                if (Win32.DwmRegisterThumbnail(Handle, card.Window.Hwnd, out var th) == 0 && th != IntPtr.Zero) { card.Thumb = th; card.ThumbSince = DateTime.Now; }
             }
             catch { }
         }
@@ -236,9 +238,42 @@ public sealed class StageStripWindow : OverlayWindow
                     props.opacity = (byte)Math.Clamp((int)(255 * fade), 0, 255);
                 }
                 Win32.DwmUpdateThumbnailProperties(card.Thumb, ref props);
+                if (show && !card.Captured && (DateTime.Now - card.ThumbSince).TotalMilliseconds > 500
+                    && _list.Opacity > 0.98 && card.Root.Opacity > 0.98 && Math.Abs(_slide.X) < 0.5 && card.Scale.ScaleX < 1.02)
+                {
+                    card.Captured = true;
+                    TurnPreviewIntoPicture(card, props.rcDestination);
+                }
             }
             catch { }
         }
+    }
+
+    /// <summary>
+    /// Windows can only draw its live preview as a flat rectangle. Once it is fully on screen, take a picture of it and keep that
+    /// instead, so the card gets the same tilt as the others.
+    /// </summary>
+    private void TurnPreviewIntoPicture(Card card, Win32.RECT dest)
+    {
+        try
+        {
+            Win32.GetWindowRect(Handle, out var wr);
+            var r = new System.Drawing.Rectangle(wr.Left + dest.Left, wr.Top + dest.Top, dest.Right - dest.Left, dest.Bottom - dest.Top);
+            if (r.Width < 8 || r.Height < 8) return;
+            using var bmp = new System.Drawing.Bitmap(r.Width, r.Height);
+            using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(r.Left, r.Top, 0, 0, bmp.Size);
+            IntPtr hb = bmp.GetHbitmap();
+            try
+            {
+                var src = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(hb, IntPtr.Zero, Int32Rect.Empty,
+                    System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+                src.Freeze();
+                _manager.SetSnapshot(card.Window.Hwnd, src);
+            }
+            finally { Win32.DeleteObject(hb); }
+            UpdateCard(card);
+        }
+        catch { card.Captured = false; }
     }
 
     /// <summary>
@@ -312,7 +347,10 @@ public sealed class StageStripWindow : OverlayWindow
     private Card MakeCard(IntPtr hwnd)
     {
         var card = new Card { Hwnd = hwnd };
-        var root = new Grid { Width = CardW, Height = CardH, Margin = new Thickness(0, 4, 0, 10), Cursor = Cursors.Hand, Background = Brushes.Transparent };
+        var root = new Grid { Width = CardW, Height = CardH, Margin = new Thickness(0, 4, 0, 10), Cursor = Cursors.Hand,
+            // Not quite transparent: on this see-through window, pixels with no color at all let the click pass through to whatever is behind,
+            // and a card that shows a live window preview (drawn by Windows, not by us) has no pixels of its own.
+            Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) };
         card.Root = root;
         root.Children.Add(card.Face);
 
