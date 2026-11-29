@@ -31,7 +31,7 @@ public sealed class WindowHookInjector : IDisposable
     private const string BlockName = @"Local\PearUI.WindowControls.v1";
     private const string RefreshMessage = "PearUI.WindowControls.Refresh";
     private const string LightsProp = "PearUI.Lights";
-    private const string OverlayTitle = "PearUI Window Buttons v12";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
+    private const string OverlayTitle = "PearUI Window Buttons v13";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
     private const int BlockSize = 1044, BlockVersion = 1, ExcludedChars = 512;
     private const int WH_GETMESSAGE = 3;
 

@@ -141,14 +141,14 @@ public class AppSettings
     public string HotCornerBottomRight { get; set; } = "Desktop";
 
     // Windows
-    public bool WindowControlsEnabled { get; set; }
+    public bool WindowControlsEnabled { get; set; } = true;
     /// <summary>"Left" (macOS) or "Right" (in place of the Windows buttons, never covers app content).</summary>
-    public string WindowControlsPosition { get; set; } = "Left";
+    public string WindowControlsPosition { get; set; } = "Right";
     /// <summary>
     /// Draw the buttons from inside each app (a small DLL PearUI loads into ordinary apps), so every window has them, not only the
     /// active one. Needs <see cref="WindowControlsEnabled"/>. Games are never touched.
     /// </summary>
-    public bool InjectWindowControls { get; set; }
+    public bool InjectWindowControls { get; set; } = true;
     /// <summary>Program names (for example "obs64.exe") that never get in-app buttons.</summary>
     public List<string> WindowControlsExcludedApps { get; set; } = new();
     /// <summary>Hide the standard Windows minimize / maximize / close buttons.</summary>

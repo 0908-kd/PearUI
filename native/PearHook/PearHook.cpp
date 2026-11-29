@@ -364,8 +364,11 @@ bool SampleTitleBar(Lights* L, int stripLeft, int stripTop, float s)
     for (int c : columns)
     {
         int end = rows;
-        for (int j = startRow + (int)(10 * s); j + 2 < rows; ++j)
-            if (delta(atc(c, j), atc(c, j + 1)) > 12 && delta(atc(c, j + 1), atc(c, j + 2)) <= 8) { end = j + 1; break; }
+        // A sudden step that leaves the bar's colour for good. A 1-pixel border line between the bar and the panel below it (VS Code
+        // has one) is a step too, and the bar ends before it, so the next rows only have to differ from the bar, not to be steady.
+        for (int j = startRow + (int)(10 * s); j + 3 < rows; ++j)
+            if (delta(atc(c, j), atc(c, j + 1)) > 12 && delta(atc(c, refRow), atc(c, j + 1)) > 12
+                && delta(atc(c, refRow), atc(c, j + 2)) > 12 && delta(atc(c, refRow), atc(c, j + 3)) > 12) { end = j + 1; break; }
         if (end < rows && end > barH) barH = end;   // a column that never saw the bar end tells us nothing
     }
     if (!barH) barH = (int)(RightH * s + 0.5f);

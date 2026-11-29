@@ -141,6 +141,11 @@
                             <CheckBox x:Name="AppSwitcherBox" Content="Alt+Tab shows the Mac app switcher"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Hold Alt and press Tab to pick an app, like Cmd+Tab on a Mac. Tab or the arrow keys move the selection, Shift+Tab goes back, Q quits the app, H hides it, Esc cancels. Turn this off to get the Windows window switcher back."/>
                             <Separator/>
+                            <CheckBox x:Name="WindowButtonsBox" Content="Mac window buttons: red, yellow and green on every window"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="Replaces the Windows minimize, maximize and close buttons at the top right of each window with the Mac ones. Turn this off to get the Windows buttons back."/>
+                            <CheckBox x:Name="WindowButtonsInAppBox" Content="Put them inside each app (recommended)" Margin="22,6,0,0"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,0" Text="Loads a small helper into ordinary apps so every window gets the buttons, not only the one in front. Games are never touched. If an app misbehaves, turn this off for a simpler overlay on the front window only."/>
+                            <Separator/>
                             <CheckBox x:Name="ShakeToFindCursor" Content="Shake the mouse to find the pointer"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Wiggle the mouse back and forth quickly and the pointer grows so it is easy to spot."/>
                             <Separator/>

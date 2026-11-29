@@ -91,6 +91,9 @@ public partial class SettingsWindow : Shell.OverlayWindow
         ShakeToFindCursor.IsChecked = S.ShakeToFindCursor;
         QuickLookBox.IsChecked = S.QuickLook;
         AppSwitcherBox.IsChecked = S.MacAppSwitcher;
+        WindowButtonsBox.IsChecked = S.WindowControlsEnabled;
+        WindowButtonsInAppBox.IsChecked = S.InjectWindowControls;
+        WindowButtonsInAppBox.IsEnabled = S.WindowControlsEnabled;
         MacContextMenuBox.IsChecked = S.MacContextMenu;
         ReplaceStartMenu.IsChecked = S.ReplaceStartMenu;
         AutoCheckUpdates.IsChecked = S.AutoCheckUpdates;
@@ -168,6 +171,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(ShakeToFindCursor, v => S.ShakeToFindCursor = v);
         Bool(QuickLookBox, v => S.QuickLook = v);
         Bool(AppSwitcherBox, v => S.MacAppSwitcher = v);
+        Bool(WindowButtonsBox, v => { S.WindowControlsEnabled = v; WindowButtonsInAppBox.IsEnabled = v; });
+        Bool(WindowButtonsInAppBox, v => S.InjectWindowControls = v);
         Bool(MacContextMenuBox, v => S.MacContextMenu = v);
         Bool(ReplaceStartMenu, v => S.ReplaceStartMenu = v);
         Bool(AutoCheckUpdates, v => S.AutoCheckUpdates = v);
