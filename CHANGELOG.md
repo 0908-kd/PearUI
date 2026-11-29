@@ -4,24 +4,30 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
-### Fixed
-- Focus (Control Center) now really silences notifications: Windows only reads the setting when its notification service starts, so PearUI restarts that service when you turn Focus on or off. Before, banners from apps such as WhatsApp kept popping up until the next sign-in.
+## [1.5.6] - 2026-11-29
 
 ### Added
-- **Notifications in PearUI's own look** (#7). Windows notifications now slide in at the top right as PearUI banners (click one to open the app, the x closes it, or swipe it to the right to throw it away; the same swipe clears a notification in the bell's list), and the bell in the menu bar lists the same notifications, with Clear All and Do Not Disturb. Windows' own pop-up banners are turned off for your apps while this is on (the notifications still reach the list) and come back when PearUI quits or you switch it off in Settings → Menu Bar. PearUI reads the notifications Windows already stores on your PC; nothing is sent anywhere.
-- **More menu bar items** (#7), each one switchable in Settings → Menu Bar: **Notifications** (a bell with a Do Not Disturb switch and a way into the Windows notification list), **Disks** (how full each drive is, click to open it), **Brightness** (a slider, shown when the screen supports it), and **Microphone and Camera** (they appear while an app uses them, orange for the microphone and green for the camera, with the names of the apps; from there the microphone can be muted (every microphone, not only the default one) and the microphone or the camera can be turned off for every app, which Windows' own Settings page applies for you; the icon is slashed while either is off).
-- **Menus that suit the app in front** (#7). The menu bar shows ready-made menus for common apps instead of the same five for everything: browsers (Chrome, Brave, Edge, Firefox, Vivaldi, Opera) get File, Edit, View, History and Bookmarks; File Explorer gets a Finder-style Go menu (This PC, Desktop, Documents, Downloads…) and view modes; VS Code gets Selection, View, Go and Terminal. Every item sends the app's own keyboard shortcut. Other apps keep File, Edit, View, Window and Help.
-- **Drop-down Terminal** (Settings → General, off by default), like Yakuake: `Win` + `T` slides PearUI Terminal in from the top edge of the screen to the middle, and the same key slides it back up and away, wherever the focus is. It keeps its normal size. It can also slide away when you click somewhere else. Tabs and running programs stay while it is hidden.
-- **Run as Administrator** in the right-click menu of an app in All Apps, in the Dock and in the background-apps flyout (for apps that have a program file).
-- **Your own order in All Apps.** Press and hold an app, then drag it: drop it on the edge of another tile (a bar shows where it will go) to place it there, or on the middle of a tile to make a folder. You can also right-click an app or folder and choose Move Earlier, Move Later or Move to Start; "Sort Alphabetically" puts everything back. Folders come first unless you switch that off in Settings → Desktop & Stage.
-- **Your own order in the background-apps flyout** (right-click an app → Move Earlier / Move Later).
+- **Notifications in PearUI's own look.** Windows notifications slide in at the top right as PearUI banners: click one to open its app, press the x to close it, or swipe it to the right to throw it away. The bell in the menu bar lists the same notifications (swipe one to clear it, or use Clear All) and has the Do Not Disturb switch. Windows' own pop-up banners are turned off for your apps while this is on (the notifications still reach the list) and come back when PearUI quits or you switch it off in Settings → Menu Bar. PearUI only reads the notifications Windows already stores on your PC.
+- **More menu bar items**, each one switchable in Settings → Menu Bar:
+  - **Disks**: how full each drive is; click one to open it.
+  - **Brightness**: a slider, shown when the screen supports it.
+  - **Microphone and Camera**: always there, orange or green with the names of the apps while one is using it. From there you can turn the microphone or the camera off for every app. Windows' own Settings page applies the change, out of sight for a second or two, and you are taken back to the window you were in. The icon is slashed while it is off.
+- **Menus that suit the app in front.** The menu bar shows ready-made menus for common apps instead of the same five for everything: browsers (Chrome, Brave, Edge, Firefox, Vivaldi, Opera) get History and Bookmarks, File Explorer gets a Finder-style Go menu and view modes, and VS Code gets Selection, Go and Terminal. Every item sends the app's own keyboard shortcut.
+- **Calendar.** Click the clock for a calendar and your agenda. Add your Google, Outlook or iCloud calendar with its private iCal link (kept encrypted for your Windows account).
+- **Drop-down Terminal** (Settings → General, off by default), like Yakuake: `Win` + `T` slides PearUI Terminal in from the top of the screen to the middle, and the same key slides it back up and away. It keeps its size and its tabs, and can also slide away when you click somewhere else.
+- **Your own order in All Apps.** Press and hold an app and drag it: drop it on the edge of another tile (a bar shows where it will go) to place it there, or on the middle of a tile to make a folder. You can also right-click an app or folder and choose Move Earlier, Move Later or Move to Start, and "Sort Alphabetically" puts everything back. Folders come first unless you switch that off in Settings → Desktop & Stage. The background-apps flyout can be ordered too (right-click an app).
+- **Run as Administrator** in the right-click menu of an app in All Apps, in the Dock and in the background-apps flyout.
 
 ### Changed
-- Control Center has a new look, closer to macOS Big Sur: one card for Wi-Fi, Bluetooth and Dark Mode (blue icons when on, with the current state beneath), a Focus card, Stage Manager and Screen Mirroring as square tiles, then Display, Sound and now-playing cards. The cards sit in one frosted-glass panel and have gently rounded corners.
-- Rearranging Dock icons is animated like macOS: the icon you drag lifts slightly and follows the pointer, the others slide smoothly out of its way, and it settles into its place when you let go. The Dock stops magnifying while you drag so the icons stay steady.
+- **Control Center** has a new look, closer to macOS Big Sur: one card for Wi-Fi, Bluetooth and Dark Mode, a Focus card, Stage Manager and Screen Mirroring as square tiles, then Display, Sound and now-playing, all in one frosted-glass panel. The row of shortcut buttons and the right-click lists on Wi-Fi and Bluetooth are gone.
+- **Rearranging Dock icons** is animated like macOS: the icon you drag lifts and follows the pointer, the others slide out of its way, and it settles into place when you let go.
+- The **update window** is frosted glass like Settings and About This PC.
+
+### Fixed
+- **Focus** (Control Center) now really silences notifications. Windows only reads that setting when its notification service starts, so PearUI restarts the service when you turn Focus on or off. Before, banners from apps such as WhatsApp kept popping up until the next sign-in.
 
 ### Removed
-- Apps that live in the system tray no longer show in the Dock: the Dock shows only apps that have a window, plus the ones you pinned. Pinned apps with no window are no longer marked as running. The menu bar's background-apps flyout still lists and quits tray apps.
+- Apps that live in the system tray no longer show in the Dock. It shows only apps that have a window, plus the ones you pinned. The menu bar's background-apps flyout still lists and quits tray apps.
 
 ## [1.5.5] - 2026-11-28
 

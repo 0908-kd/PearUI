@@ -20,10 +20,11 @@ To do its job, PearUI uses some information that stays on your device. None of i
 | **Wi-Fi and Bluetooth status, battery, volume, brightness, now-playing media** | To show them in the menu bar and Control Center, and to let you change them | Read from Windows when needed, not saved |
 | **Your macOSicons API key and picked icons** (only if you use that option) | To search the icon library and show the icons you chose | The key is in `%APPDATA%\PearUI\settings.json` (plain text, so keep that file private); picked icons are in `%APPDATA%\PearUI\macicons\`; WhiteSur icons are in `%APPDATA%\PearUI\whitesur\` |
 | **Notifications** (only with "Show notifications in PearUI" on, the default) | To show Windows notifications in PearUI banners and in the menu bar list, PearUI reads the notification list Windows keeps for your account (title, text and the app they came from). It also turns off Windows' pop-up banners for your apps, and gives them back when PearUI quits | Read from Windows when needed and kept in memory only. The old banner settings are remembered in `%APPDATA%\PearUI\notification-banners.json` |
+| **Calendar links** (only if you add one) | To show your agenda | `%APPDATA%\PearUI\calendars.dat`, encrypted for your Windows account |
 | **Icon and wallpaper caches** | So icons and wallpapers load quickly | `%LOCALAPPDATA%\PearUI\` |
 | **Error log** | To help fix crashes. It stays on your PC and is never sent automatically | `%APPDATA%\PearUI\error.log` |
 
-PearUI does not use your camera, microphone, contacts, calendar or location.
+PearUI never records from your camera or microphone and does not read your contacts or location. It only checks whether a camera or microphone is in use (and by which app) to show the menu bar indicators, and it can switch them off for you when you ask. The calendar feature reads only the calendar links you add yourself.
 
 ## Network requests
 
@@ -36,6 +37,7 @@ PearUI contacts the internet only in these cases. It sends no account informatio
 | **Opening the wallpaper picker** (Settings → Wallpaper, or the optional step in the welcome tour) | The list of wallpapers, small preview images, and the full image of a wallpaper you pick | GitHub; previews are resized by the image service `wsrv.nl` |
 | **Choosing the WhiteSur icon style** (Settings → Dock → App Icons, or Icon → WhiteSur Icon in All Apps) | The list of icon names in the WhiteSur theme, then the picture file of each icon that matches one of your apps. The matching is done on your PC. Your list of apps is not sent, but each picture file requested is named after an icon, so GitHub can see which of those icons were fetched | GitHub (`api.github.com`, `raw.githubusercontent.com`) |
 | **Searching macOSicons** (only when you turn on "Pick real macOS icons by hand", add your own API key and press Search in the icon picker) | Your API key and the words you searched for (by default the app's name); then the pictures of the icons shown or chosen | macOSicons (`api.macosicons.com`, `s3-new.macosicons.com`) |
+| **Calendar** (only after you add a calendar link) | The calendar file at the private link you pasted (Google, Outlook, iCloud…). The link is kept encrypted for your Windows account and the events are only read | The calendar service the link belongs to (for example Google) |
 | **Searching the web from PearUI search** (only when you choose "Search the web") | Your search words are sent by your default web browser to Bing | Bing, through your browser |
 | **Opening a link** such as a sponsor page or the project page | The page you opened | Your default web browser |
 
