@@ -41,8 +41,26 @@ internal static class MacIcons
     /// <summary>The picked icon file for an app's icon source, or null to use the app's own icon.</summary>
     public static string OverrideFor(string source)
     {
-        if (string.IsNullOrEmpty(source) || !SettingsStore.Current.MacIconsEnabled) return null;
-        if (!IconStyles.TryGet(SettingsStore.Current.MacIconOverrides, source, out var file)) return null;
+        if (string.IsNullOrEmpty(source)) return null;
+        if (SettingsStore.Current.MacIconsEnabled && IconStyles.TryGet(SettingsStore.Current.MacIconOverrides, source, out var file) && File.Exists(file))
+            return file;
+        return BundledDefault(source);
+    }
+
+    /// <summary>
+    /// New installs start with a picked icon for File Explorer, All Apps, Downloads and the Recycle Bin. The pictures ship with PearUI, so no API key and no
+    /// download are needed. They apply until the person chooses a style or an icon of their own for that item.
+    /// </summary>
+    private static string BundledDefault(string source)
+    {
+        string key = IconStyles.Key(source);
+        string name = key == IconStyles.Key(IconStyles.AllAppsKey) ? "allapps.png"
+                    : key == IconStyles.Key(IconStyles.BinSource) ? "bin.png"
+                    : key == IconStyles.Key(IconStyles.ExplorerExe) ? "explorer.png"
+                    : key == IconStyles.Key(IconStyles.DownloadsSource) ? "downloads.png" : null;
+        if (name == null) return null;
+        if (IconStyles.TryGet(SettingsStore.Current.IconStyleOverrides, source, out var chosen) && chosen != null) return null;
+        string file = Path.Combine(AppContext.BaseDirectory, "Assets", "DefaultIcons", name);
         return File.Exists(file) ? file : null;
     }
 

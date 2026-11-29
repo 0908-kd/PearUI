@@ -13,6 +13,7 @@ internal static class IconStyles
     /// <summary>Sources of the Dock's own items (the Recycle Bin, Downloads and All Apps), so they follow the icon style too.</summary>
     public const string BinSource = "::{645FF040-5081-101B-9F08-00AA002F954E}", BinFullKey = "special:trash-full", AllAppsKey = "special:allapps";
     public static readonly string DownloadsSource = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    public const string ExplorerExe = @"C:\Windows\explorer.exe";
 
     public const string Original = "Original", BigSur = "BigSur", WhiteSur = "WhiteSur", Mixed = "Mixed";
 

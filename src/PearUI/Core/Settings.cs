@@ -79,8 +79,8 @@ public class AppSettings
     public bool MenuBarShowPrivacy { get; set; } = true;
 
     // macOS-style icons from macOSicons.com (each person uses their own free API key)
-    /// <summary>"Original", "BigSur" (rounded-square tiles) or "WhiteSur" (the WhiteSur icon theme) for every app.</summary>
-    public string IconStyle { get; set; } = "Original";
+    /// <summary>"Original", "BigSur" (rounded-square tiles) or "WhiteSur" (the WhiteSur icon theme) for every app. New installs start with BigSur.</summary>
+    public string IconStyle { get; set; } = "BigSur";
     /// <summary>App icon source → a style of its own (set from the app's right-click menu).</summary>
     public Dictionary<string, string> IconStyleOverrides { get; set; } = new();
     public bool IconStylesMigrated { get; set; }
@@ -159,7 +159,9 @@ public class AppSettings
 
 public static class SettingsStore
 {
-    public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PearUI");
+    /// <summary>Where PearUI keeps its files. PEARUI_DATA (for tests and screenshots) points it somewhere else, so a fresh profile can be tried without touching the real one.</summary>
+    public static readonly string Folder = Environment.GetEnvironmentVariable("PEARUI_DATA")
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PearUI");
     private static readonly string FilePath = Path.Combine(Folder, "settings.json");
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
