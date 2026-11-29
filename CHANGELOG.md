@@ -4,6 +4,9 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+- Rearranging Dock icons is animated like macOS: the icon you drag lifts slightly and follows the pointer, the others slide smoothly out of its way, and it settles into its place when you let go. The Dock stops magnifying while you drag so the icons stay steady.
+
 ### Removed
 - Apps that live in the system tray no longer show in the Dock: the Dock shows only apps that have a window, plus the ones you pinned. Pinned apps with no window are no longer marked as running. The menu bar's background-apps flyout still lists and quits tray apps.
 

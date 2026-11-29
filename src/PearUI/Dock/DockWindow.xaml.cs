@@ -32,7 +32,9 @@ public partial class DockWindow : OverlayWindow
         public ItemView View;
         public double Size;
         public double Velocity; // for the spring that drives Size
-        public double X;
+        public double X;          // the slot this item belongs in
+        public double ShownX = double.NaN;   // where it is drawn: slides to the slot, or follows the pointer while dragged
+        public double SlideV;     // speed of that slide
         public double Top;
     }
 
@@ -44,6 +46,10 @@ public partial class DockWindow : OverlayWindow
         public Ellipse Dot;
         public Rectangle Line; // separators only
     }
+
+    // Dragging an icon to rearrange: it follows the pointer while the others slide out of its way (like macOS).
+    private string _dragKey;
+    private double _dragGrab, _dragPointerX;
 
     private const double Pad = 6;
     private const double BottomMargin = 6;
@@ -255,8 +261,7 @@ public partial class DockWindow : OverlayWindow
         _items.RemoveAt(from);
         _items.Insert(to, cur);
         S.PinnedApps = _items.Where(i => i.Kind == Kind.App && i.Pin != null).Select(i => i.Pin).ToList();
-        Layout(false);
-        StartRendering(0.4);
+        StartRendering(0.8);   // the render loop slides the others into their new places
     }
 
     private ItemView GetView(Item it)
@@ -295,9 +300,15 @@ public partial class DockWindow : OverlayWindow
                     if (me?.Kind != Kind.App || me.Pin == null) { downAt = null; return; } // only pinned apps can be moved
                     dragging = true;
                     root.CaptureMouse();
-                    img.Opacity = 0.8;
+                    img.Opacity = 0.92;
+                    _dragKey = key;
+                    _dragGrab = pos.X - (me.ShownX is var sx && !double.IsNaN(sx) ? sx : me.X);
+                    ClosePreview();
                 }
-                ReorderPinned(key, pos.X);
+                _dragPointerX = pos.X;
+                var dragged = _items.FirstOrDefault(i => i.Key == key);
+                ReorderPinned(key, pos.X - _dragGrab + (dragged?.Size ?? IconSize) / 2);
+                StartRendering(0.6);
             };
             root.MouseLeftButtonUp += (_, e) =>
             {
@@ -307,14 +318,16 @@ public partial class DockWindow : OverlayWindow
                 if (dragging)
                 {
                     dragging = false;
+                    _dragKey = null;   // it settles into its slot
                     root.ReleaseMouseCapture();
                     SettingsStore.Save(raiseEvent: false);
+                    StartRendering(0.8);
                     return;
                 }
                 var cur = _items.FirstOrDefault(i => i.Key == key);
                 if (cur != null) Activate(cur);
             };
-            root.LostMouseCapture += (_, _) => { if (dragging) { dragging = false; img.Opacity = 1; SettingsStore.Save(raiseEvent: false); } };
+            root.LostMouseCapture += (_, _) => { if (dragging) { dragging = false; _dragKey = null; img.Opacity = 1; SettingsStore.Save(raiseEvent: false); StartRendering(0.8); } };
             root.MouseLeave += (_, _) => { if (!dragging) img.Opacity = 1; };
             root.MouseRightButtonUp += (_, e) =>
             {
@@ -422,7 +435,7 @@ public partial class DockWindow : OverlayWindow
             var it = _items[i];
             if (it.Kind == Kind.Separator) continue;
             double target = b;
-            if (_mouseInside && mag > b)
+            if (_mouseInside && mag > b && _dragKey == null)
             {
                 double d = Math.Abs(_mouseX - baseCenter[i]) / (b + gap);
                 if (d < range) target = b + (mag - b) * (Math.Cos(Math.PI * d / range) + 1) / 2;
@@ -484,11 +497,37 @@ public partial class DockWindow : OverlayWindow
             var v = it.View;
             v.Root.Width = s;
             v.Root.Height = s;
-            Canvas.SetLeft(v.Root, x);
-            Canvas.SetTop(v.Root, it.Top);
-            Canvas.SetLeft(v.Dot, x + s / 2 - 1.5);
+
+            // Where it is drawn: the dragged icon follows the pointer (lifted a little); the rest slide smoothly to their slots.
+            double shownX = x;
+            bool isDragged = _dragKey != null && _dragKey == it.Key;
+            if (isDragged)
+            {
+                shownX = Math.Clamp(_dragPointerX - _dragGrab, x0 + Pad, Math.Max(x0 + Pad, x0 + total - Pad - s));
+                it.ShownX = shownX;
+                it.SlideV = 0;
+                settled = false;
+            }
+            else if (double.IsNaN(it.ShownX) || !animate) { it.ShownX = shownX = x; it.SlideV = 0; }
+            else
+            {
+                const double slideTime = 0.085;
+                double omega = 2 / slideTime, k = omega * _frameSeconds;
+                double decay = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
+                double change = it.ShownX - x;
+                double temp = (it.SlideV + omega * change) * _frameSeconds;
+                it.SlideV = (it.SlideV - omega * temp) * decay;
+                double next = x + (change + temp) * decay;
+                if (Math.Abs(x - next) < 0.2 && Math.Abs(it.SlideV) < 1) { next = x; it.SlideV = 0; }
+                else settled = false;
+                it.ShownX = shownX = next;
+            }
+            Panel.SetZIndex(v.Root, isDragged ? 50 : 0);
+            Canvas.SetLeft(v.Root, shownX);
+            Canvas.SetTop(v.Root, isDragged ? it.Top - 8 : it.Top);
+            Canvas.SetLeft(v.Dot, shownX + s / 2 - 1.5);
             Canvas.SetTop(v.Dot, plateBottom - Pad - 1);
-            if (_mouseInside && _mouseX >= x - gap / 2 && _mouseX < x + s + gap / 2) hovered = it;
+            if (_dragKey == null && _mouseInside && _mouseX >= x - gap / 2 && _mouseX < x + s + gap / 2) hovered = it;
             x += s + gap;
         }
 
