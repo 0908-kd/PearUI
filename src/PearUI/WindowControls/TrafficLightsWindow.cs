@@ -39,13 +39,17 @@ public sealed class TrafficLightsWindow : OverlayWindow
             VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent,
         };
         // Glyph geometry is drawn in a 12×12 box.
-        panel.Children.Add(MakeButton(Color.FromRgb(0xFF, 0x5F, 0x57), Color.FromRgb(0x4D, 0x00, 0x00),
-            "M3.6,3.6 L8.4,8.4 M8.4,3.6 L3.6,8.4", false, () => WindowTracker.Close(_target)));
-        panel.Children.Add(MakeButton(Color.FromRgb(0xFE, 0xBC, 0x2E), Color.FromRgb(0x99, 0x57, 0x00),
-            "M3,6 L9,6", false, () => WindowTracker.Minimize(_target)));
-        panel.Children.Add(MakeButton(Color.FromRgb(0x28, 0xC8, 0x40), Color.FromRgb(0x00, 0x65, 0x00),
-            "M3.4,3.4 L7.2,3.4 L3.4,7.2 Z M8.6,8.6 L4.8,8.6 L8.6,4.8 Z", true, () => WindowTracker.ToggleZoom(_target)));
+        _close = MakeButton(Color.FromRgb(0xFF, 0x5F, 0x57), Color.FromRgb(0x4D, 0x00, 0x00),
+            "M3.6,3.6 L8.4,8.4 M8.4,3.6 L3.6,8.4", false, () => WindowTracker.Close(_target));
+        _min = MakeButton(Color.FromRgb(0xFE, 0xBC, 0x2E), Color.FromRgb(0x99, 0x57, 0x00),
+            "M3,6 L9,6", false, () => WindowTracker.Minimize(_target));
+        _zoom = MakeButton(Color.FromRgb(0x28, 0xC8, 0x40), Color.FromRgb(0x00, 0x65, 0x00),
+            "M3.4,3.4 L7.2,3.4 L3.4,7.2 Z M8.6,8.6 L4.8,8.6 L8.6,4.8 Z", true, () => WindowTracker.ToggleZoom(_target));
+        panel.Children.Add(_close);
+        panel.Children.Add(_min);
+        panel.Children.Add(_zoom);
         Content = panel;
+        _panel = panel;
 
         // macOS shows the symbols on all three buttons while hovering the group.
         panel.MouseEnter += (_, _) => { _hover = true; Refresh(); };
@@ -73,6 +77,29 @@ public sealed class TrafficLightsWindow : OverlayWindow
     }
 
     private CaptionCoverWindow _cover;
+    private StackPanel _panel;
+    private FrameworkElement _close, _min, _zoom;
+
+    private enum Layout { Left, Right }
+    private Layout _layout = Layout.Left;
+
+    /// <summary>
+    /// Left: red, yellow, green like macOS. Right: green, yellow, red, so close is in the corner where the Windows close button was.
+    /// </summary>
+    private void ApplyLayout(Layout l)
+    {
+        if (_panel == null || l == _layout) return;
+        _layout = l;
+        _panel.Children.Clear();
+        var order = l switch
+        {
+            Layout.Left => new[] { _close, _min, _zoom },
+            _ => new[] { _zoom, _min, _close },
+        };
+        foreach (var b in order) { b.Margin = new Thickness(0, 0, Gap, 0); _panel.Children.Add(b); }
+        _panel.Margin = new Thickness(PadX, 0, 0, 0);
+    }
+
     private IntPtr _sampledFor;
     // Title bars fade to their active color; sample again once that settles.
     private readonly System.Windows.Threading.DispatcherTimer _resample = new() { Interval = TimeSpan.FromMilliseconds(300) };
@@ -80,7 +107,8 @@ public sealed class TrafficLightsWindow : OverlayWindow
 
     private void UpdateCover(Win32.RECT r, double s, bool show)
     {
-        if (!show || !SettingsStore.Current.HideWindowsCaptionButtons)
+        // On the right the dots sit where the Windows buttons are, so those have to be covered (or they show through next to the dots).
+        if (!show || !(SettingsStore.Current.HideWindowsCaptionButtons || SettingsStore.Current.WindowControlsPosition == "Right"))
         {
             if (_cover?.IsVisible == true) _cover.Hide();
             return;
@@ -136,6 +164,14 @@ public sealed class TrafficLightsWindow : OverlayWindow
             UpdateCover(default, 1, false);
             return;
         }
+        // Task Manager and other programs running as administrator: Windows refuses the close and minimise PearUI would send them, so
+        // dots there could not work. Leave their own Windows buttons alone.
+        if (WindowHookInjector.IsAboveUs(_target))
+        {
+            if (IsVisible) Hide();
+            UpdateCover(default, 1, false);
+            return;
+        }
         if (_target == IntPtr.Zero || !Win32.IsWindow(_target) || Win32.IsIconic(_target) || !HasCaption(_target)
             || WindowTracker.Instance.IsFullScreenOn(Win32.GetMonitorInfoFor(_target).rcMonitor))
         {
@@ -145,9 +181,18 @@ public sealed class TrafficLightsWindow : OverlayWindow
         }
 
         var r = Win32.GetFrameBounds(_target);
+        // A maximised window shows only what is inside the work area, but many report frame bounds that still include the invisible
+        // border outside it: the dots would sit 8 pixels above the real title bar. Keep to the work area.
+        if (Win32.IsZoomed(_target))
+        {
+            var work = Win32.GetMonitorInfoFor(_target).rcWork;
+            if (r.Top < work.Top) r.Top = work.Top;
+            if (r.Right > work.Right) r.Right = work.Right;
+        }
         double s = Win32.GetScaleForMonitorRect(r);
         if (r.Width < 220 * s || r.Height < 80 * s) { if (IsVisible) Hide(); UpdateCover(r, s, false); return; }
 
+        ApplyLayout(SettingsStore.Current.WindowControlsPosition == "Right" ? Layout.Right : Layout.Left);
         UpdateCover(r, s, true);
         if (_target != _sampledFor && Control.MouseButtons == MouseButtons.None)
         {
@@ -160,7 +205,7 @@ public sealed class TrafficLightsWindow : OverlayWindow
         int y = r.Top + (int)Math.Round((32 - BarH) / 2 * s);
         int w = (int)Math.Ceiling(W * s);
         // "Right" puts the buttons where the Windows buttons were, so they never cover app content.
-        int x = SettingsStore.Current.WindowControlsPosition == "Right" ? r.Right - w - (int)(4 * s) : r.Left + 1;
+        int x = _layout == Layout.Right ? r.Right - w - (int)(4 * s) : r.Left + 1;
         PlacePx(x, Math.Max(r.Top, y), w, (int)Math.Ceiling(BarH * s));
     }
 

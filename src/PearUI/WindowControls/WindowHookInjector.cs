@@ -31,7 +31,7 @@ public sealed class WindowHookInjector : IDisposable
     private const string BlockName = @"Local\PearUI.WindowControls.v1";
     private const string RefreshMessage = "PearUI.WindowControls.Refresh";
     private const string LightsProp = "PearUI.Lights";
-    private const string OverlayTitle = "PearUI Window Buttons v13";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
+    private const string OverlayTitle = "PearUI Window Buttons v15";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
     private const int BlockSize = 1044, BlockVersion = 1, ExcludedChars = 512;
     private const int WH_GETMESSAGE = 3;
 
@@ -87,6 +87,44 @@ public sealed class WindowHookInjector : IDisposable
 
     /// <summary>True when the window already has buttons from inside its app, so PearUI's overlay must not draw a second set.</summary>
     public static bool IsHandledByHook(IntPtr hwnd) => hwnd != IntPtr.Zero && GetProp(hwnd, LightsProp) != IntPtr.Zero;
+
+    // ---------- windows of programs that run as administrator
+    private static readonly Lazy<bool> SelfAdmin = new(() => IsElevated(System.Diagnostics.Process.GetCurrentProcess().Handle));
+    private static readonly Dictionary<uint, bool> AboveUsCache = new();
+
+    /// <summary>
+    /// True when the window belongs to a program running as administrator while PearUI does not. Windows then refuses PearUI's messages
+    /// to it (a close, a minimise), so the buttons PearUI draws cannot work there: see TrafficLightsWindow.
+    /// </summary>
+    public static bool IsAboveUs(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || SelfAdmin.Value) return false;
+        Win32.GetWindowThreadProcessId(hwnd, out uint pid);
+        if (pid == 0) return false;
+        lock (AboveUsCache)
+        {
+            if (AboveUsCache.TryGetValue(pid, out bool known)) return known;
+            bool above = false;
+            IntPtr h = Win32.OpenProcess(Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (h == IntPtr.Zero) above = true;   // cannot even look at it: it is above us
+            else
+            {
+                try
+                {
+                    // Looking at an administrator's token from a normal program is refused ("access denied"): that is the answer.
+                    if (!OpenProcessToken(h, 0x0008 /*TOKEN_QUERY*/, out IntPtr token)) above = Marshal.GetLastWin32Error() == 5;
+                    else
+                    {
+                        try { int elevated = 0; above = GetTokenInformation(token, 20, ref elevated, sizeof(int), out _) && elevated != 0; }
+                        finally { Win32.CloseHandle(token); }
+                    }
+                }
+                finally { Win32.CloseHandle(h); }
+            }
+            AboveUsCache[pid] = above;
+            return above;
+        }
+    }
 
     /// <summary>Reads the settings and turns the in-app buttons on or off.</summary>
     public void Apply()

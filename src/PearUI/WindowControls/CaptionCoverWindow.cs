@@ -20,12 +20,17 @@ public sealed class CaptionCoverWindow : OverlayWindow
     [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
 
+    // The colour lives on a border, not on the window, so its top-right corner can be rounded like the window's own.
+    private readonly System.Windows.Controls.Border _fill = new();
+
     public CaptionCoverWindow()
     {
         Title = "PearUI Caption Cover";
         Width = CoverW;
         Height = CoverH;
         Background = Brushes.Transparent;
+        WrapContent = false;
+        Content = _fill;
     }
 
     /// <summary>
@@ -41,7 +46,9 @@ public sealed class CaptionCoverWindow : OverlayWindow
         // the Alt+Tab switcher would hand us its dimmed, blurred colour, and the cover would keep it.
         int sx = x - (int)(6 * scale), sy = y + (int)(4 * scale);
         bool onTop = Win32.GetAncestor(WindowFromPoint(new Win32.POINT { X = sx, Y = sy }), 2 /*GA_ROOT*/) == target;
-        if (onTop && Sample(sx, sy) is Color color) Background = new SolidColorBrush(color);
+        if (onTop && Sample(sx, sy) is Color color) _fill.Background = new SolidColorBrush(color);
+        // Windows 11 rounds a window's corners (not a maximised one's): the cover reaches the top-right corner, so it is rounded too.
+        _fill.CornerRadius = Win32.IsZoomed(target) ? new System.Windows.CornerRadius(0) : new System.Windows.CornerRadius(0, 8, 0, 0);
         if (!IsVisible) Show();
         PlacePx(x, y, w, h);
         return onTop;

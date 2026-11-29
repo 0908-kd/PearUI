@@ -321,7 +321,7 @@ bool SampleTitleBar(Lights* L, int stripLeft, int stripTop, float s)
     }
     if (startRow >= maxStart) return false;
 
-    const int rows = (int)(48 * s + 0.5f);
+    const int rows = (int)(60 * s + 0.5f);
     const int width = (int)(56 * s) + 1;   // the column next to the strip and a few further left: one glyph or tab edge must not decide
     BITMAPINFO bi = {};
     bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
@@ -372,7 +372,7 @@ bool SampleTitleBar(Lights* L, int stripLeft, int stripTop, float s)
         if (end < rows && end > barH) barH = end;   // a column that never saw the bar end tells us nothing
     }
     if (!barH) barH = (int)(RightH * s + 0.5f);
-    int lo = (int)(20 * s), hi = (int)(40 * s);
+    int lo = (int)(20 * s), hi = (int)(48 * s);
     barH = barH < lo ? lo : (barH > hi ? hi : barH);
 
     // The title-bar colour is what the very top of the bar looks like. Further down there can be a label, a button or a search box with a
@@ -527,6 +527,17 @@ void Reposition(Lights* L, bool resample = false)
     }
     RECT fb;
     if (FAILED(DwmGetWindowAttribute(L->owner, DWMWA_EXTENDED_FRAME_BOUNDS, &fb, sizeof(fb)))) GetWindowRect(L->owner, &fb);
+    // A maximised window shows only the part inside the work area, but some windows (Store and other app frames) report frame bounds
+    // that still include the invisible border beyond it: the strip would sit 8 pixels above the real title bar. Keep to the work area.
+    if (IsZoomed(L->owner))
+    {
+        MONITORINFO mi = { sizeof(mi) };
+        if (GetMonitorInfoW(MonitorFromWindow(L->owner, MONITOR_DEFAULTTONEAREST), &mi))
+        {
+            if (fb.top < mi.rcWork.top) fb.top = mi.rcWork.top;
+            if (fb.right > mi.rcWork.right) fb.right = mi.rcWork.right;
+        }
+    }
 
     // While the window is being resized, an app that draws its own buttons (a browser) puts them in the new place a moment late,
     // so for a moment they show to the left of the strip. Make the strip as much wider as the window grew, until it settles.
