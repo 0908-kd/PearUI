@@ -116,6 +116,17 @@
                     <TextBlock Text="General" Style="{StaticResource SectionTitle}"/>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <TextBlock Text="Language" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="LanguageRestart" Content="Restart PearUI" Style="{StaticResource FlatButton}" Visibility="Collapsed" Margin="0,0,10,0" Click="LanguageRestart_Click"/>
+                                    <ComboBox x:Name="LanguageBox" MinWidth="190" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
+                                        <ComboBoxItem Tag="System" Content="System default"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Hint}" Text="Follows the language of Windows by default. Restart PearUI to change the language everywhere."/>
+                            <Separator/>
                             <CheckBox x:Name="StartWithWindows" Content="Start PearUI when you sign in"/>
                             <Separator/>
                             <CheckBox x:Name="ReplaceStartMenu" Content="Windows key opens All Apps instead of the Start menu"/>

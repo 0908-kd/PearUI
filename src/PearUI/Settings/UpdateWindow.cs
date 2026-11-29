@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -62,8 +62,8 @@ internal sealed class UpdateWindow : OverlayWindow
         var header = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(24, 34, 24, 16) };
         var logo = Logo(76);
         if (logo != null) header.Children.Add(new Image { Source = logo, Width = 76, Height = 76, Margin = new Thickness(0, 0, 0, 12), HorizontalAlignment = HorizontalAlignment.Center });
-        header.Children.Add(new TextBlock { Text = $"PearUI {release.Version.ToString(3)} is available", FontSize = 20, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
-        header.Children.Add(new TextBlock { Text = $"You have {Updater.Current.ToString(3)}.", Opacity = 0.62, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+        header.Children.Add(new TextBlock { Text = Loc.F("PearUI {0} is available", release.Version.ToString(3)), FontSize = 20, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+        header.Children.Add(new TextBlock { Text = Loc.F("You have {0}.", Updater.Current.ToString(3)), Opacity = 0.62, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
         root.Children.Add(header);
 
         // ---- what's new, in a soft glass card ----
@@ -189,7 +189,7 @@ internal sealed class UpdateWindow : OverlayWindow
             {
                 if (_installing) return;   // a late progress report must not overwrite the next message
                 _progress.Value = p;
-                _status.Text = $"Downloading… {p:P0}";
+                _status.Text = Loc.F("Downloading… {0}", p.ToString("P0"));
             }));
 
             _installing = true;

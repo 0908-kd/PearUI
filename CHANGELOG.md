@@ -8,6 +8,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ### Added
 - **Notifications in PearUI's own look.** Windows notifications slide in at the top right as PearUI banners: click one to open its app, press the x to close it, or swipe it to the right to throw it away. The bell in the menu bar lists the same notifications (swipe one to clear it, or use Clear All) and has the Do Not Disturb switch. Windows' own pop-up banners are turned off for your apps while this is on (the notifications still reach the list) and come back when PearUI quits or you switch it off in Settings → Menu Bar. PearUI only reads the notifications Windows already stores on your PC.
+- **Languages.** PearUI now follows the language of Windows and ships with 15 languages built in: English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語, 한국어, 简体中文, Русский, हिन्दी, Türkçe, Nederlands, Polski and Bahasa Indonesia. The Welcome tour starts with a language step (like macOS Setup), and you can change it later in Settings → General (restart PearUI to apply). Anything without a translation stays in English. Translations were written for this release and haven't all been reviewed by native speakers, so corrections are welcome. To add a language, copy `src/PearUI/Core/LocPtBr.cs`, translate the values and add one line to `Loc.Languages`. (#12)
 - **More menu bar items**, each one switchable in Settings → Menu Bar:
   - **Disks**: how full each drive is; click one to open it.
   - **Brightness**: a slider, shown when the screen supports it.

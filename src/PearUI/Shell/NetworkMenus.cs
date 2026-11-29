@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -113,11 +113,11 @@ public static class NetworkMenus
                     if (result.ConnectionStatus != WiFiConnectionStatus.InvalidCredential) break;
                 }
             }
-            MessageBox.Show($"Couldn't connect to “{net.Ssid}” ({result.ConnectionStatus}).", "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.F("Couldn't connect to “{0}” ({1}).", net.Ssid, result.ConnectionStatus), "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Couldn't connect to “{net.Ssid}”.\n\n{ex.Message}", "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.F("Couldn't connect to “{0}”.\n\n{1}", net.Ssid, ex.Message), "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -175,7 +175,7 @@ public static class NetworkMenus
         catch { }
         if (!ok)
             MessageBox.Show(connect
-                    ? $"Couldn't connect to “{dev.Name}”. Make sure it's turned on and in range."
+                    ? Loc.F("Couldn't connect to “{0}”. Make sure it's turned on and in range.", dev.Name)
                     : $"Couldn't disconnect “{dev.Name}”.",
                 "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
     }

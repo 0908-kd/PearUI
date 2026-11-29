@@ -133,6 +133,7 @@ public partial class App : Application
         TaskbarController.RestoreIfCrashed();
         SettingsStore.Load();
         MacIcons.Migrate();
+        Loc.Init();   // the language of PearUI's own text (Windows' language unless Settings says otherwise)
         ThemeManager.Initialize();
         WindowTracker.Instance.Start();
         _ = AppCatalog.Instance.LoadAsync();
@@ -419,7 +420,7 @@ public partial class App : Application
             var release = await Updater.CheckAsync();
             s.LastUpdateCheck = DateTime.UtcNow;
             SettingsStore.Save(raiseEvent: false);
-            if (release == null) return $"PearUI is up to date ({Updater.Current.ToString(3)}).";
+            if (release == null) return Loc.F("PearUI is up to date ({0}).", Updater.Current.ToString(3));
 
             if (!manual)
             {
@@ -428,7 +429,7 @@ public partial class App : Application
             }
             _promptedVersion = release.Tag;
             Settings.UpdateWindow.ShowFor(release);
-            return $"PearUI {release.Version.ToString(3)} is available.";
+            return Loc.F("PearUI {0} is available.", release.Version.ToString(3));
         }
         catch
         {
@@ -494,10 +495,10 @@ public partial class App : Application
     private void CreateTray()
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Search…", null, (_, _) => ToggleLauncher());
-        menu.Items.Add("PearUI Settings…", null, (_, _) => ShowSettings());
+        menu.Items.Add(Loc.T("Search…"), null, (_, _) => ToggleLauncher());
+        menu.Items.Add(Loc.T("PearUI Settings…"), null, (_, _) => ShowSettings());
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Quit PearUI", null, (_, _) => Dispatcher.BeginInvoke(Quit));
+        menu.Items.Add(Loc.T("Quit PearUI"), null, (_, _) => Dispatcher.BeginInvoke(Quit));
 
         _tray = new Forms.NotifyIcon
         {

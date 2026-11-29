@@ -108,7 +108,7 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
                 await SyncBrightnessAsync(first: true);
             }
 
-            WifiName.Text = net.Connected ? (net.IsWifi ? net.Name ?? "Connected" : "Ethernet: " + (net.Name ?? "Connected"))
+            WifiName.Text = net.Connected ? (net.IsWifi ? net.Name ?? Loc.T("Connected") : "Ethernet: " + (net.Name ?? Loc.T("Connected")))
                 : WifiToggle.IsChecked == true ? "Not connected" : "Off";
 
             bool stage = StageManager.StageManager.Instance.Enabled;
@@ -116,15 +116,15 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
 
             FocusToggle.IsChecked = SystemStatus.GetDoNotDisturb();
             DarkToggle.IsChecked = ThemeManager.IsDark; // what PearUI shows, not only what Windows is set to
-            FocusSub.Text = FocusToggle.IsChecked == true ? "Do Not Disturb" : "Off";
-            BluetoothSub.Text = !BluetoothToggle.IsEnabled ? "Unavailable" : BluetoothToggle.IsChecked == true ? "On" : "Off";
-            DarkSub.Text = DarkToggle.IsChecked == true ? "On" : "Off";
+            FocusSub.Text = FocusToggle.IsChecked == true ? Loc.T("Do Not Disturb") : Loc.T("Off");
+            BluetoothSub.Text = !BluetoothToggle.IsEnabled ? Loc.T("Unavailable") : BluetoothToggle.IsChecked == true ? Loc.T("On") : Loc.T("Off");
+            DarkSub.Text = DarkToggle.IsChecked == true ? Loc.T("On") : Loc.T("Off");
 
             SyncVolume();
 
             var media = await SystemStatus.GetMediaDetailAsync();
             bool hasMedia = media != null && !string.IsNullOrWhiteSpace(media.Title);
-            MediaTitle.Text = hasMedia ? media.Title : "Not Playing";
+            MediaTitle.Text = hasMedia ? media.Title : Loc.T("Not Playing");
             MediaArtist.Text = hasMedia ? media.Artist : "";
             MediaArt.ImageSource = hasMedia ? media.Art : null;
             PlayGlyph.Text = hasMedia && media.Playing ? "" : "";
@@ -169,7 +169,7 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
     private void Focus_Click(object sender, RoutedEventArgs e)
     {
         SystemStatus.SetDoNotDisturb(FocusToggle.IsChecked == true);
-        FocusSub.Text = FocusToggle.IsChecked == true ? "Do Not Disturb" : "Off";
+        FocusSub.Text = FocusToggle.IsChecked == true ? Loc.T("Do Not Disturb") : Loc.T("Off");
     }
 
     // ---------- toggles ----------
@@ -199,7 +199,7 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
             SettingsStore.Save();
         }
         ThemeManager.Apply();
-        DarkSub.Text = dark ? "On" : "Off";
+        DarkSub.Text = dark ? Loc.T("On") : Loc.T("Off");
     }
 
     // ---------- sliders ----------

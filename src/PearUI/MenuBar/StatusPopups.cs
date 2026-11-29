@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -173,7 +173,7 @@ public sealed class PrivacyPopup : BarPopup
         _root.Children.Add(title);
 
         var users = PrivacyUsage.InUse(_kind);
-        var info = PopupParts.Small(users.Count == 0 ? "Not in use right now." : "In use by " + string.Join(", ", users) + ".");
+        var info = PopupParts.Small(users.Count == 0 ? Loc.T("Not in use right now.") : Loc.F("In use by {0}.", string.Join(", ", users)));
         info.Margin = new Thickness(6, 0, 6, 8);
         _root.Children.Add(info);
 

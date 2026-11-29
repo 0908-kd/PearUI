@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Documents;
 using System.Windows.Media;
+using PearUI.Core;
 using PearUI.Native;
 
 namespace PearUI.Shell;
@@ -53,7 +54,7 @@ public sealed class GlassMenu : OverlayWindow
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var check = new TextBlock { Text = e.Checked ? "✓" : "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-        var header = new TextBlock { Text = e.Header, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+        var header = new TextBlock { Text = Loc.T(e.Header), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
         var gesture = new TextBlock { Text = e.Gesture ?? "", FontSize = 13, Opacity = 0.5, Margin = new Thickness(28, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(header, 1);
         Grid.SetColumn(gesture, 2);

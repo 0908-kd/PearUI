@@ -35,6 +35,8 @@ public class AppSettings
     public bool HideTaskbar { get; set; }
     /// <summary>The Windows key opens All Apps instead of the Start menu.</summary>
     public bool ReplaceStartMenu { get; set; }
+    /// <summary>The language of the text in PearUI: "System" (follow Windows), "en" or "pt".</summary>
+    public string AppLanguage { get; set; } = "System";
     public string Theme { get; set; } = "System";   // System | Light | Dark
     public string Accent { get; set; } = "System";  // System | Blue | Purple | Pink | Red | Orange | Yellow | Green | Graphite
     public bool UseBlur { get; set; } = true;

@@ -136,6 +136,9 @@ public partial class SettingsWindow : Shell.OverlayWindow
 
         StageManagerEnabled.IsChecked = PearUI.StageManager.StageManager.Instance.Enabled;
         DockShowAllApps.IsChecked = S.DockShowAllApps;
+        if (LanguageBox.Items.Count == 1)   // "System default" is in the XAML; the built-in languages follow (each in its own name)
+            foreach (var l in Loc.Languages) LanguageBox.Items.Add(new ComboBoxItem { Tag = l.Code, Content = l.Name });
+        foreach (ComboBoxItem i in LanguageBox.Items) if ((string)i.Tag == (S.AppLanguage ?? "System")) LanguageBox.SelectedItem = i;
         AllAppsFoldersFirst.IsChecked = S.AllAppsFoldersFirst;
         foreach (ComboBoxItem i in AllAppsHotkeyBox.Items) if ((string)i.Content == S.AllAppsHotkey) AllAppsHotkeyBox.SelectedItem = i;
         foreach (var (box, value) in new[] { (HotTL, S.HotCornerTopLeft), (HotTR, S.HotCornerTopRight), (HotBL, S.HotCornerBottomLeft), (HotBR, S.HotCornerBottomRight) })
@@ -224,6 +227,13 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(LauncherEnabled, v => S.LauncherEnabled = v);
         Bool(LauncherSearchFiles, v => S.LauncherSearchFiles = v);
         Bool(DockShowAllApps, v => S.DockShowAllApps = v);
+        LanguageBox.SelectionChanged += (_, _) =>
+        {
+            if (_loading || LanguageBox.SelectedItem is not ComboBoxItem item) return;
+            S.AppLanguage = (string)item.Tag;
+            Changed();
+            LanguageRestart.Visibility = Visibility.Visible;   // the text of windows that are already open changes after a restart
+        };
         Bool(AllAppsFoldersFirst, v => S.AllAppsFoldersFirst = v);
         StageManagerEnabled.Click += (_, _) => PearUI.StageManager.StageManager.Instance.SetEnabled(StageManagerEnabled.IsChecked == true);
         AllAppsHotkeyBox.SelectionChanged += (_, _) =>
@@ -841,6 +851,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
     }
 
     private void Tour_Click(object sender, RoutedEventArgs e) => App.Instance.ShowOnboarding();
+    private void LanguageRestart_Click(object sender, RoutedEventArgs e) => App.Instance.Restart();
+
     private void MacIconsKey_Click(object sender, RoutedEventArgs e) => Launch.Open(MacIcons.SiteUrl);
 
     private void MacIconsReset_Click(object sender, RoutedEventArgs e)

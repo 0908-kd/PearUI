@@ -206,7 +206,7 @@ public partial class MenuBarWindow : OverlayWindow
     private void OnForegroundChanged()
     {
         var app = WindowTracker.Instance.ForegroundApp;
-        AppNameText.Text = app?.Name ?? "Desktop";
+        AppNameText.Text = app?.Name ?? Loc.T("Desktop");
         MenuTitles.Visibility = app != null ? Visibility.Visible : Visibility.Collapsed;
         UpdateMenuProfile(app);   // a browser, File Explorer or VS Code get menus that suit them
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FitMedia));
@@ -484,7 +484,7 @@ public partial class MenuBarWindow : OverlayWindow
             var b = new Button
             {
                 Style = (Style)FindResource("BarButton"),
-                Content = new TextBlock { Text = title, FontSize = 13 },
+                Content = new TextBlock { Text = Loc.T(title), FontSize = 13 },
                 Tag = null,
             };
             b.Click += (_, _) => OpenMenu(b, BuildMenu(title));
@@ -555,7 +555,7 @@ public partial class MenuBarWindow : OverlayWindow
         Item("Shut Down…", Launch.ShutDown),
         null,
         Item("Lock Screen", Launch.Lock, "Win+L"),
-        Item($"Log Out {Environment.UserName}…", Launch.LogOut),
+        Item(Loc.F("Log Out {0}…", Environment.UserName), Launch.LogOut),
         null,
         Item("Welcome to PearUI…", () => App.Instance.ShowOnboarding()),
         Item("PearUI Settings…", () => App.Instance.ShowSettings()),

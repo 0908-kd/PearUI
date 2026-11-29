@@ -18,9 +18,9 @@ internal static class NotificationCards
     public static string Ago(DateTime t)
     {
         var d = DateTime.Now - t;
-        if (d.TotalSeconds < 45) return "now";
-        if (d.TotalMinutes < 60) return (int)Math.Max(1, d.TotalMinutes) + "m ago";
-        if (d.TotalHours < 24) return (int)d.TotalHours + "h ago";
+        if (d.TotalSeconds < 45) return Loc.T("now");
+        if (d.TotalMinutes < 60) return Loc.T((int)Math.Max(1, d.TotalMinutes) + "m ago");
+        if (d.TotalHours < 24) return Loc.T((int)d.TotalHours + "h ago");
         return t.ToString("d MMM");
     }
 

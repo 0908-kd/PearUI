@@ -25,7 +25,7 @@ public static class Launch
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Couldn't open \"{target}\".\n\n{ex.Message}", "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.F("Couldn't open \"{0}\".\n\n{1}", target, ex.Message), "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -47,7 +47,7 @@ public static class Launch
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { }   // the permission prompt was cancelled
         catch (Exception ex)
         {
-            MessageBox.Show($"Couldn't start \"{exe}\" as administrator.\n\n{ex.Message}", "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.F("Couldn't start \"{0}\" as administrator.\n\n{1}", exe, ex.Message), "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -88,7 +88,7 @@ public static class Launch
 
     public static void LogOut()
     {
-        if (Confirm($"Are you sure you want to sign out {Environment.UserName}?", "Log Out"))
+        if (Confirm(Loc.F("Are you sure you want to sign out {0}?", Environment.UserName), Loc.T("Log Out")))
             Process.Start(new ProcessStartInfo("shutdown", "/l") { CreateNoWindow = true, UseShellExecute = false });
     }
 
