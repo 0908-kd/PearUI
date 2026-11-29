@@ -19,6 +19,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Run as Administrator** in the right-click menu of an app in All Apps, in the Dock and in the background-apps flyout.
 
 ### Changed
+- The arrow of the background-apps button turns to point down while its popup is open (#11).
 - The song in the menu bar shows its name only while there is room: when the app menus and the items on the right would run into each other, only the play or pause icon is left.
 - The pear menu has **Restart PearUI**.
 - **Control Center** has a new look, closer to macOS Big Sur: one card for Wi-Fi, Bluetooth and Dark Mode, a Focus card, Stage Manager and Screen Mirroring as square tiles, then Display, Sound and now-playing, all in one frosted-glass panel. The row of shortcut buttons and the right-click lists on Wi-Fi and Bluetooth are gone.

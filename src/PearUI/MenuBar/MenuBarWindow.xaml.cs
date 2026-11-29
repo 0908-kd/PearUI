@@ -428,14 +428,25 @@ public partial class MenuBarWindow : OverlayWindow
         popup.PopupClosed += () =>
         {
             owner.Tag = null;
+            TurnArrow(owner, false);
             if (_popup == popup) { _popup = null; _popupOwner = null; }
             UpdateStatus();
         };
         owner.Tag = "Open";
+        TurnArrow(owner, true);
         _popup = popup;
         _popupOwner = owner;
         var pt = owner.PointToScreen(new Point(0, ActualHeight));
         popup.ShowAt((int)pt.X - 2, (int)pt.Y + 4);
+    }
+
+    /// <summary>The background-apps arrow turns to point down while its popup is open, and back up when it closes.</summary>
+    private void TurnArrow(Button owner, bool open)
+    {
+        if (owner != BackgroundButton) return;
+        var anim = new System.Windows.Media.Animation.DoubleAnimation(open ? 180 : 0, TimeSpan.FromMilliseconds(220))
+        { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
+        BackgroundArrowRotate.BeginAnimation(RotateTransform.AngleProperty, anim);
     }
 
     // ---------- background apps: the arrow button opens the flyout; its tooltip shows how many there are ----------
