@@ -4,11 +4,33 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.5.7] - 2026-11-29
+
+### Added
+- **Languages.** PearUI now follows the language of Windows and ships with 15 languages built in: English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語, 한국어, 简体中文, Русский, हिन्दी, Türkçe, Nederlands, Polski and Bahasa Indonesia. The Welcome tour starts with a language step (like macOS Setup), and you can change it later in Settings → General (restart PearUI to apply). Anything without a translation stays in English. Translations were written for this release and haven't all been reviewed by native speakers, so corrections are welcome. To add a language, copy `src/PearUI/Core/LocPtBr.cs`, translate the values and add one line to `Loc.Languages`. (#12)
+- **Move and snap windows from the menu bar.** The empty part of the menu bar works like the title bar of the window in front: drag to move it (a maximized window is restored first) and double-click to maximize or restore. Near the edges of the screen the window snaps, with a glass outline showing where it will go: maximize at the top, halves at the left and right, quarters in the corners. Hold it at the far left or right edge to carry it to the next virtual desktop.
+- **Arrange the menu bar status items.** Drag the items on the right of the menu bar into the order you like, or hide them behind a button, like the hidden icons of the Windows taskbar. Click a hidden item to use it; right-click it to bring it back to the bar.
+- **A full-screen power menu**, like KDE's: the blurred wallpaper with Sleep, Restart, Shut Down, Log Out and Lock in the middle. Restart, Shut Down and Log Out count down (30 seconds for Restart and Shut Down, 10 for Log Out) and then happen by themselves; click the action again to go right away.
+- **Force Quit** in the right-click menu of a running app in the Dock, below Quit. It ends the app right away, without asking it to close, for apps that have stopped responding. Unsaved work in that app is lost. (#14)
+- **Accessibility statement** (`ACCESSIBILITY.md`): what PearUI aims for, what is known not to work yet, and how to report a barrier.
+- **GitHub Discussions** for questions, ideas and showing your setup.
+
+### Changed
+- The arrow of the background-apps button turns to point down while its popup is open (#11).
+- The song in the menu bar shows its name only while there is room: when the app menus and the items on the right would run into each other, only the play or pause icon is left.
+- The pear menu has **Restart PearUI**.
+- Restart, Shut Down and Log Out no longer ask "Are you sure?" in a box; the power menu's countdown replaces it.
+
+### Fixed
+- Stage Manager shows the window itself in its strip instead of just the app icon, even for windows you minimized yourself or that were open before it started (it no longer needs the window to be opened first). Those previews are live and flat; windows it tucked away itself keep their tilted picture.
+- The sound item in the menu bar no longer disappears and comes back now and then: it is only hidden when there really is no sound device, not when Windows misses one answer.
+- **Sleep** on PCs that only have Modern Standby (many laptops) now works: PearUI locks the PC and Windows goes to sleep by itself after the idle time set in Windows, instead of the command silently doing nothing.
+- Notifications you dismiss or clear in PearUI are now removed from Windows' own list too, so they don't come back.
+
 ## [1.5.6] - 2026-11-29
 
 ### Added
 - **Notifications in PearUI's own look.** Windows notifications slide in at the top right as PearUI banners: click one to open its app, press the x to close it, or swipe it to the right to throw it away. The bell in the menu bar lists the same notifications (swipe one to clear it, or use Clear All) and has the Do Not Disturb switch. Windows' own pop-up banners are turned off for your apps while this is on (the notifications still reach the list) and come back when PearUI quits or you switch it off in Settings → Menu Bar. PearUI only reads the notifications Windows already stores on your PC.
-- **Languages.** PearUI now follows the language of Windows and ships with 15 languages built in: English, Português (Brasil), Español, Français, Deutsch, Italiano, 日本語, 한국어, 简体中文, Русский, हिन्दी, Türkçe, Nederlands, Polski and Bahasa Indonesia. The Welcome tour starts with a language step (like macOS Setup), and you can change it later in Settings → General (restart PearUI to apply). Anything without a translation stays in English. Translations were written for this release and haven't all been reviewed by native speakers, so corrections are welcome. To add a language, copy `src/PearUI/Core/LocPtBr.cs`, translate the values and add one line to `Loc.Languages`. (#12)
 - **More menu bar items**, each one switchable in Settings → Menu Bar:
   - **Disks**: how full each drive is; click one to open it.
   - **Brightness**: a slider, shown when the screen supports it.
@@ -20,16 +42,11 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Run as Administrator** in the right-click menu of an app in All Apps, in the Dock and in the background-apps flyout.
 
 ### Changed
-- The arrow of the background-apps button turns to point down while its popup is open (#11).
-- The song in the menu bar shows its name only while there is room: when the app menus and the items on the right would run into each other, only the play or pause icon is left.
-- The pear menu has **Restart PearUI**.
 - **Control Center** has a new look, closer to macOS Big Sur: one card for Wi-Fi, Bluetooth and Dark Mode, a Focus card, Stage Manager and Screen Mirroring as square tiles, then Display, Sound and now-playing, all in one frosted-glass panel. The row of shortcut buttons and the right-click lists on Wi-Fi and Bluetooth are gone.
 - **Rearranging Dock icons** is animated like macOS: the icon you drag lifts and follows the pointer, the others slide out of its way, and it settles into place when you let go.
 - The **update window** is frosted glass like Settings and About This PC.
 
 ### Fixed
-- Stage Manager shows the window itself in its strip instead of just the app icon, even for windows you minimized yourself or that were open before it started (it no longer needs the window to be opened first). Those previews are live and flat; windows it tucked away itself keep their tilted picture.
-- The sound item in the menu bar no longer disappears and comes back now and then: it is only hidden when there really is no sound device, not when Windows misses one answer.
 - **Focus** (Control Center) now really silences notifications. Windows only reads that setting when its notification service starts, so PearUI restarts the service when you turn Focus on or off. Before, banners from apps such as WhatsApp kept popping up until the next sign-in.
 
 ### Removed
