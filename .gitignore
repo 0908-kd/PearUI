@@ -4,3 +4,4 @@ obj/
 .vs/
 dist/
 *.pearui-backup
+native/PearHook/out/

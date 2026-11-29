@@ -15,6 +15,7 @@ public sealed class CaptionCoverWindow : OverlayWindow
     /// <summary>Standard Windows 11 caption buttons: 3 × 46 DIP wide, ~32 DIP tall.</summary>
     public const double CoverW = 140, CoverH = 31;
 
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Win32.POINT p);
     [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
@@ -27,17 +28,23 @@ public sealed class CaptionCoverWindow : OverlayWindow
         Background = Brushes.Transparent;
     }
 
-    /// <summary>Positions over the target's top-right corner and repaints with the sampled title-bar color.</summary>
-    public void Cover(Win32.RECT frame, double scale)
+    /// <summary>
+    /// Positions over the target's top-right corner and repaints with the sampled title-bar color. Returns false when the title bar
+    /// could not be read because something else is in front of it (the Alt+Tab switcher, a menu): try again shortly.
+    /// </summary>
+    public bool Cover(Win32.RECT frame, double scale, IntPtr target)
     {
         int w = (int)Math.Ceiling(CoverW * scale), h = (int)Math.Ceiling(CoverH * scale);
         int x = frame.Right - w - 1, y = frame.Top + 1;
 
-        // Sample the title bar just left of the buttons (outside the cover itself).
-        var c = Sample(x - (int)(6 * scale), y + (int)(4 * scale));
-        if (c is Color color) Background = new SolidColorBrush(color);
+        // Sample the title bar just left of the buttons (outside the cover itself), but only where the window really is on top:
+        // the Alt+Tab switcher would hand us its dimmed, blurred colour, and the cover would keep it.
+        int sx = x - (int)(6 * scale), sy = y + (int)(4 * scale);
+        bool onTop = Win32.GetAncestor(WindowFromPoint(new Win32.POINT { X = sx, Y = sy }), 2 /*GA_ROOT*/) == target;
+        if (onTop && Sample(sx, sy) is Color color) Background = new SolidColorBrush(color);
         if (!IsVisible) Show();
         PlacePx(x, y, w, h);
+        return onTop;
     }
 
     private static Color? Sample(int x, int y)

@@ -25,6 +25,10 @@ $iscc = @("$env:ProgramFiles\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\I
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup' }
 
+# The native part of the window buttons (needs the Visual Studio C++ build tools; the GitHub runner has them).
+& (Join-Path $root 'native\PearHook\build.ps1')
+if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) { throw 'Building PearHook failed.' }
+
 Remove-Item $publish -Recurse -Force -ErrorAction SilentlyContinue
 dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true `
     -p:Version=$Version -p:PearUIVersionLocked=true -p:DebugType=none -p:DebugSymbols=false -o $publish --nologo

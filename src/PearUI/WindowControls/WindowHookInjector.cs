@@ -1,0 +1,295 @@
+using System.ComponentModel;
+using System.IO;
+using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Windows.Threading;
+using PearUI.Core;
+using PearUI.Native;
+
+namespace PearUI.WindowControls;
+
+/// <summary>
+/// Puts the macOS-style window buttons on every window of ordinary apps, not only the one in front.
+///
+/// PearUI's own overlay (<see cref="TrafficLightsWindow"/>) can only follow the active window. To do better, the buttons have to
+/// live inside the app, where a window can own them: they then sit above that window, hide when it minimises and move with it.
+/// So this class loads <c>PearHook64.dll</c> (native/PearHook) into those apps with a per-thread WH_GETMESSAGE hook.
+///
+/// What is and is not touched:
+///  - Only apps with a window of their own, one thread at a time. Never a global hook.
+///  - Never games (store and launcher folders, game engine and anti-cheat files next to the program, borderless full-screen
+///    windows), never apps you list in WindowControlsExcludedApps, never 32-bit apps, never apps running as administrator
+///    unless PearUI does too (Windows would not allow it), never PearUI itself.
+///  - The DLL checks again from the inside before it does anything, and removes everything when the feature is switched
+///    off or PearUI closes.
+/// </summary>
+public sealed class WindowHookInjector : IDisposable
+{
+    // The block PearUI publishes for the DLL. Mirrors PearBlock in native/PearHook/Shared.h: keep them in step.
+    private const string BlockName = @"Local\PearUI.WindowControls.v1";
+    private const string RefreshMessage = "PearUI.WindowControls.Refresh";
+    private const string LightsProp = "PearUI.Lights";
+    private const string OverlayTitle = "PearUI Window Buttons v12";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
+    private const int BlockSize = 1044, BlockVersion = 1, ExcludedChars = 512;
+    private const int WH_GETMESSAGE = 3;
+
+    private static readonly string[] GameFolders =
+    {
+        @"\steamapps\", @"\epic games\", @"\xboxgames\", @"\gog galaxy\games\", @"\gog games\", @"\riot games\",
+        @"\ubisoft game launcher\games\", @"\ea games\", @"\origin games\", @"\battle.net\games\",
+    };
+    private static readonly string[] GameFiles =
+    {
+        "UnityPlayer.dll", "GameAssembly.dll", "steam_api64.dll", "steam_api.dll", "EOSSDK-Win64-Shipping.dll",
+        "EasyAntiCheat", "BattlEye", "BEService.exe", "EasyAntiCheat_Launcher.exe", "Galaxy64.dll",
+    };
+
+    private readonly IntPtr _module;
+    private readonly IntPtr _proc;
+    private readonly uint _refreshMsg;
+    private readonly MemoryMappedFile _file;
+    private readonly MemoryMappedViewAccessor _block;
+    private readonly Dictionary<uint, IntPtr> _hooks = new();           // UI thread id -> hook handle
+    private readonly Dictionary<uint, bool> _processOk = new();          // process id -> may we hook it (cached)
+    private readonly bool _selfElevated;
+    private bool _on;
+
+    /// <summary>False when the DLL is missing (a build without the native part) or could not be loaded.</summary>
+    public bool Available { get; }
+
+    public WindowHookInjector()
+    {
+        string source = Path.Combine(AppContext.BaseDirectory, "PearHook64.dll");
+        if (!File.Exists(source)) return;
+        try
+        {
+            // Apps keep the DLL loaded until they close. Running from a copy named after the file's content means an update
+            // of PearUI can replace its own files at any time, and the new version never collides with the old one.
+            string copy = CopyForUse(source);
+            _module = LoadLibraryW(copy);
+            if (_module == IntPtr.Zero) return;
+            _proc = GetProcAddress(_module, "GetMsgProc");
+            if (_proc == IntPtr.Zero) return;
+
+            _refreshMsg = Win32.RegisterWindowMessage(RefreshMessage);
+            _file = MemoryMappedFile.CreateOrOpen(BlockName, BlockSize);
+            _block = _file.CreateViewAccessor(0, BlockSize);
+            _block.Write(0, BlockSize);
+            _block.Write(4, BlockVersion);
+            _block.Write(16, (uint)Environment.ProcessId);
+            _selfElevated = IsElevated(System.Diagnostics.Process.GetCurrentProcess().Handle);
+            Available = true;
+        }
+        catch { /* no native part: PearUI's own overlay carries on alone */ }
+    }
+
+    /// <summary>True when the window already has buttons from inside its app, so PearUI's overlay must not draw a second set.</summary>
+    public static bool IsHandledByHook(IntPtr hwnd) => hwnd != IntPtr.Zero && GetProp(hwnd, LightsProp) != IntPtr.Zero;
+
+    /// <summary>Reads the settings and turns the in-app buttons on or off.</summary>
+    public void Apply()
+    {
+        var s = SettingsStore.Current;
+        if (!Available) return;
+        if (!(s.WindowControlsEnabled && s.InjectWindowControls)) { TurnOff(); return; }
+
+        var excluded = new StringBuilder(";");
+        foreach (var name in s.WindowControlsExcludedApps ?? new List<string>())
+            if (!string.IsNullOrWhiteSpace(name)) excluded.Append(name.Trim().ToLowerInvariant()).Append(';');
+        string list = excluded.Length > 1 ? excluded.ToString() : "";
+        if (list.Length >= ExcludedChars) list = list[..(ExcludedChars - 1)];
+
+        var chars = new char[ExcludedChars];
+        list.CopyTo(0, chars, 0, list.Length);
+        _block.WriteArray(20, chars, 0, ExcludedChars);
+        _block.Write(12, s.WindowControlsPosition == "Right" ? 1 : 0);
+        _block.Write(8, 1);
+
+        if (!_on)
+        {
+            _on = true;
+            _processOk.Clear();
+            WindowTracker.Instance.AppsChanged += Sweep;
+        }
+        CloseStaleStrips();
+        Sweep();
+        // Windows already hooked: tell them to read the block again (position and exclusions may have changed).
+        foreach (var tid in _hooks.Keys) PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    /// <summary>
+    /// An app keeps every copy of the DLL it has ever loaded (Windows cannot swap a DLL that is in use), so after PearUI is updated an
+    /// old copy can still own the buttons of a window and keep it on the old behaviour. Its strip is recognised by its title, closed,
+    /// and the window is released so the current copy takes over.
+    /// </summary>
+    private static void CloseStaleStrips()
+    {
+        EnumWindows((h, _) =>
+        {
+            var cls = new StringBuilder(32);
+            if (GetClassName(h, cls, 32) == 0 || cls.ToString() != "PearUILights") return true;
+            var title = new StringBuilder(64);
+            SendMessageTimeout(h, 0x000D /*WM_GETTEXT*/, new IntPtr(64), title, 0x0002 /*SMTO_ABORTIFHUNG*/, 200, out _);
+            if (title.ToString() == OverlayTitle) return true;
+            IntPtr owner = GetWindow(h, 4 /*GW_OWNER*/);
+            PostMessage(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero);
+            if (owner != IntPtr.Zero) RemoveProp(owner, LightsProp);
+            return true;
+        }, IntPtr.Zero);
+    }
+
+    /// <summary>Hooks the UI thread of every app window that does not have one yet, and lets go of threads that are gone.</summary>
+    private void Sweep()
+    {
+        if (!_on) return;
+        var alive = new HashSet<uint>();
+        foreach (var app in WindowTracker.Instance.Apps)
+            foreach (var w in app.Windows)
+            {
+                uint tid = Win32.GetWindowThreadProcessId(w.Hwnd, out uint pid);
+                if (tid == 0) continue;
+                alive.Add(tid);
+                if (_hooks.ContainsKey(tid) || !MayHook(pid, w.Hwnd, app.ExePath)) continue;
+
+                IntPtr hook = SetWindowsHookEx(WH_GETMESSAGE, _proc, _module, tid);
+                if (hook == IntPtr.Zero) { _processOk[pid] = false; continue; }   // not allowed (protected app): do not try again
+                _hooks[tid] = hook;
+                PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);   // wakes the hook so it attaches right away
+            }
+
+        foreach (var tid in _hooks.Keys.Where(t => !alive.Contains(t)).ToList())
+        {
+            UnhookWindowsHookEx(_hooks[tid]);
+            _hooks.Remove(tid);
+        }
+
+        // A window that was too small to take buttons (minimised, tucked away by Stage Manager) may have just been restored: apps that
+        // draw with their own render loop (Steam, games engines) send no message the hook could notice, so ask every hooked thread.
+        foreach (var tid in _hooks.Keys) PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    private bool MayHook(uint pid, IntPtr hwnd, string exePath)
+    {
+        if (pid == (uint)Environment.ProcessId) return false;
+        if (IsBorderlessFullScreen(hwnd)) return false;   // checked each time: the same process may open a game window later
+        if (_processOk.TryGetValue(pid, out bool ok)) return ok;
+
+        ok = ProcessIsOrdinaryApp(pid, exePath);
+        _processOk[pid] = ok;
+        return ok;
+    }
+
+    private bool ProcessIsOrdinaryApp(uint pid, string exePath)
+    {
+        exePath ??= Win32.GetProcessPath(pid);
+        if (string.IsNullOrEmpty(exePath)) return false;
+
+        string lower = exePath.ToLowerInvariant();
+        string name = Path.GetFileName(lower);
+        var excluded = SettingsStore.Current.WindowControlsExcludedApps;
+        if (excluded != null && excluded.Any(e => string.Equals(e?.Trim(), name, StringComparison.OrdinalIgnoreCase))) return false;
+        // Store launchers sit in the same folders as the games they start (Epic: "Epic Games\<Game>" and "Epic Games\Launcher") and carry
+        // the same SDK files. The launcher itself is an app like any other.
+        bool launcher = lower.Contains(@"\epic games\launcher\");
+        if (!launcher && GameFolders.Any(f => lower.Contains(f))) return false;
+        try
+        {
+            string dir = Path.GetDirectoryName(exePath);
+            if (!launcher && dir != null && GameFiles.Any(f => File.Exists(Path.Combine(dir, f)) || Directory.Exists(Path.Combine(dir, f)))) return false;
+        }
+        catch { return false; }
+
+        IntPtr h = Win32.OpenProcess(Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (h == IntPtr.Zero) return false;
+        try
+        {
+            if (IsWow64Process(h, out bool is32Bit) && is32Bit) return false;   // the DLL is 64-bit
+            if (IsElevated(h) && !_selfElevated) return false;                    // Windows would refuse the hook anyway
+            return true;
+        }
+        finally { Win32.CloseHandle(h); }
+    }
+
+    /// <summary>A window with no title bar that covers its whole monitor: a game, a video, a presentation.</summary>
+    private static bool IsBorderlessFullScreen(IntPtr hwnd)
+    {
+        long style = Win32.GetWindowLongPtr(hwnd, Win32.GWL_STYLE).ToInt64();
+        if ((style & 0x00C00000L) == 0x00C00000L || Win32.IsZoomed(hwnd)) return false;
+        if (!Win32.GetWindowRect(hwnd, out var r)) return false;
+        var m = Win32.GetMonitorInfoFor(hwnd).rcMonitor;
+        return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;
+    }
+
+    private void TurnOff()
+    {
+        if (!_on) return;
+        _on = false;
+        WindowTracker.Instance.AppsChanged -= Sweep;
+        _block.Write(8, 0);
+        foreach (var tid in _hooks.Keys) PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
+
+        // The apps need a moment to take their buttons away. The hooks stay until then: without a hook they would not hear us.
+        var hooks = _hooks.Values.ToList();
+        _hooks.Clear();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) => { timer.Stop(); foreach (var h in hooks) UnhookWindowsHookEx(h); };
+        timer.Start();
+    }
+
+    public void Dispose()
+    {
+        if (!Available) return;
+        if (_on)
+        {
+            _on = false;
+            WindowTracker.Instance.AppsChanged -= Sweep;
+        }
+        try { _block.Write(8, 0); } catch { }
+        foreach (var tid in _hooks.Keys) PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
+        Thread.Sleep(300);   // closing: let responsive apps clean up first. Any that do not are hidden by the DLL's watchdog.
+        foreach (var h in _hooks.Values) UnhookWindowsHookEx(h);
+        _hooks.Clear();
+    }
+
+    // ---------- helpers
+    private static string CopyForUse(string source)
+    {
+        byte[] bytes = File.ReadAllBytes(source);
+        string id = Convert.ToHexString(SHA256.HashData(bytes))[..12].ToLowerInvariant();
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PearUI", "hook");
+        Directory.CreateDirectory(dir);
+        string target = Path.Combine(dir, $"PearHook64-{id}.dll");
+        if (!File.Exists(target)) File.WriteAllBytes(target, bytes);
+        return target;
+    }
+
+    private static bool IsElevated(IntPtr process)
+    {
+        if (!OpenProcessToken(process, 0x0008 /*TOKEN_QUERY*/, out IntPtr token)) return false;
+        try
+        {
+            int elevated = 0, size = sizeof(int);
+            return GetTokenInformation(token, 20 /*TokenElevation*/, ref elevated, size, out _) && elevated != 0;
+        }
+        finally { Win32.CloseHandle(token); }
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern IntPtr LoadLibraryW(string path);
+    [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true)] private static extern IntPtr GetProcAddress(IntPtr module, string name);
+    [DllImport("kernel32.dll")] private static extern bool IsWow64Process(IntPtr process, out bool wow64);
+    [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookEx(int id, IntPtr proc, IntPtr module, uint threadId);
+    [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hook);
+    [DllImport("user32.dll")] private static extern bool PostThreadMessage(uint threadId, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetProp(IntPtr hwnd, string name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr RemoveProp(IntPtr hwnd, string name);
+    private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg, IntPtr w, StringBuilder l, uint flags, uint timeout, out IntPtr result);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool GetTokenInformation(IntPtr token, int cls, ref int info, int length, out int returned);
+}

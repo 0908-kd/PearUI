@@ -138,6 +138,9 @@
                             <CheckBox x:Name="QuickLookBox" Content="Quick Look: press Space on a file to preview it"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Select a file in File Explorer or on the desktop and press Space to preview images, text and code, videos, folders and more without opening them. Press Space or Esc to close."/>
                             <Separator/>
+                            <CheckBox x:Name="AppSwitcherBox" Content="Alt+Tab shows the Mac app switcher"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="Hold Alt and press Tab to pick an app, like Cmd+Tab on a Mac. Tab or the arrow keys move the selection, Shift+Tab goes back, Q quits the app, H hides it, Esc cancels. Turn this off to get the Windows window switcher back."/>
+                            <Separator/>
                             <CheckBox x:Name="ShakeToFindCursor" Content="Shake the mouse to find the pointer"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Wiggle the mouse back and forth quickly and the pointer grows so it is easy to spot."/>
                             <Separator/>

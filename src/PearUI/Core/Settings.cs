@@ -96,6 +96,8 @@ public class AppSettings
     public bool ShakeToFindCursor { get; set; } = true;
     /// <summary>Press Space on a selected file in File Explorer or on the desktop to preview it.</summary>
     public bool QuickLook { get; set; } = true;
+    /// <summary>Alt+Tab shows the macOS app switcher (one icon per app) instead of the Windows window switcher.</summary>
+    public bool MacAppSwitcher { get; set; } = true;
     /// <summary>A Finder-style right-click menu in File Explorer and on the desktop.</summary>
     public bool MacContextMenu { get; set; } = true;
     /// <summary>Set once the Win+Shift+V clipboard shortcut has been offered to an existing install.</summary>
@@ -142,6 +144,13 @@ public class AppSettings
     public bool WindowControlsEnabled { get; set; }
     /// <summary>"Left" (macOS) or "Right" (in place of the Windows buttons, never covers app content).</summary>
     public string WindowControlsPosition { get; set; } = "Left";
+    /// <summary>
+    /// Draw the buttons from inside each app (a small DLL PearUI loads into ordinary apps), so every window has them, not only the
+    /// active one. Needs <see cref="WindowControlsEnabled"/>. Games are never touched.
+    /// </summary>
+    public bool InjectWindowControls { get; set; }
+    /// <summary>Program names (for example "obs64.exe") that never get in-app buttons.</summary>
+    public List<string> WindowControlsExcludedApps { get; set; } = new();
     /// <summary>Hide the standard Windows minimize / maximize / close buttons.</summary>
     public bool HideWindowsCaptionButtons { get; set; }
     /// <summary>Keep app windows out of the menu bar / Dock / Stage Manager area.</summary>

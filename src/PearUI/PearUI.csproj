@@ -35,6 +35,9 @@
     <EmbeddedResource Include="..\..\.github\apps.json" LogicalName="PearUI.apps.json" />
     <Content Include="info.cmd" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="info" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The part of the window buttons that runs inside other apps: build it with native\PearHook\build.ps1 (the installer script does). -->
+    <Content Include="..\..\native\PearHook\out\PearHook64.dll" Link="PearHook64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             Condition="Exists('..\..\native\PearHook\out\PearHook64.dll')" />
   </ItemGroup>
 
   <ItemGroup>

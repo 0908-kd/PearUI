@@ -90,6 +90,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         HideTaskbar.IsChecked = S.HideTaskbar;
         ShakeToFindCursor.IsChecked = S.ShakeToFindCursor;
         QuickLookBox.IsChecked = S.QuickLook;
+        AppSwitcherBox.IsChecked = S.MacAppSwitcher;
         MacContextMenuBox.IsChecked = S.MacContextMenu;
         ReplaceStartMenu.IsChecked = S.ReplaceStartMenu;
         AutoCheckUpdates.IsChecked = S.AutoCheckUpdates;
@@ -166,6 +167,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(HideTaskbar, v => S.HideTaskbar = v);
         Bool(ShakeToFindCursor, v => S.ShakeToFindCursor = v);
         Bool(QuickLookBox, v => S.QuickLook = v);
+        Bool(AppSwitcherBox, v => S.MacAppSwitcher = v);
         Bool(MacContextMenuBox, v => S.MacContextMenu = v);
         Bool(ReplaceStartMenu, v => S.ReplaceStartMenu = v);
         Bool(AutoCheckUpdates, v => S.AutoCheckUpdates = v);

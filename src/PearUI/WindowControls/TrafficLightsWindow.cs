@@ -55,6 +55,7 @@ public sealed class TrafficLightsWindow : OverlayWindow
         {
             WindowTracker.Instance.ForegroundChanged += Follow;
             WindowTracker.Instance.ForegroundMoved += OnMoved;
+            _handoff.Start();
             Follow();
         };
         Closed += (_, _) =>
@@ -63,14 +64,19 @@ public sealed class TrafficLightsWindow : OverlayWindow
             WindowTracker.Instance.ForegroundMoved -= OnMoved;
             _cover?.Close();
             _resample.Stop();
+            _handoff.Stop();
         };
         _resample.Tick += (_, _) => { _resample.Stop(); Follow(); };
+        // A window can get its buttons from inside its app (WindowHookInjector) a moment after this overlay has already appeared for it,
+        // for example a Store window that has just opened. Nothing tells us, so look now and then, and step aside.
+        _handoff.Tick += (_, _) => { if (IsVisible && WindowHookInjector.IsHandledByHook(_target)) Follow(); };
     }
 
     private CaptionCoverWindow _cover;
     private IntPtr _sampledFor;
     // Title bars fade to their active color; sample again once that settles.
     private readonly System.Windows.Threading.DispatcherTimer _resample = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    private readonly System.Windows.Threading.DispatcherTimer _handoff = new() { Interval = TimeSpan.FromMilliseconds(300) };
 
     private void UpdateCover(Win32.RECT r, double s, bool show)
     {
@@ -80,7 +86,8 @@ public sealed class TrafficLightsWindow : OverlayWindow
             return;
         }
         _cover ??= new CaptionCoverWindow();
-        _cover.Cover(r, s);
+        // Could not read the title bar (the Alt+Tab switcher is in front, say): look again in a moment, until it can be read.
+        if (!_cover.Cover(r, s, _target)) { _resample.Stop(); _resample.Start(); }
     }
 
     private FrameworkElement MakeButton(Color fill, Color glyphColor, string glyph, bool filled, Action action)
@@ -122,6 +129,13 @@ public sealed class TrafficLightsWindow : OverlayWindow
     private void Follow()
     {
         _target = WindowTracker.Instance.ForegroundWindow;
+        // An app that already has buttons from inside (WindowHookInjector) does not need a second set.
+        if (WindowHookInjector.IsHandledByHook(_target))
+        {
+            if (IsVisible) Hide();
+            UpdateCover(default, 1, false);
+            return;
+        }
         if (_target == IntPtr.Zero || !Win32.IsWindow(_target) || Win32.IsIconic(_target) || !HasCaption(_target)
             || WindowTracker.Instance.IsFullScreenOn(Win32.GetMonitorInfoFor(_target).rcMonitor))
         {

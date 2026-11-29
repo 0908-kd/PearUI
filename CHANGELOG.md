@@ -4,6 +4,10 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+- **Mac app switcher on Alt+Tab.** Hold Alt and press Tab: a row of app icons appears in the middle of the screen, one per app (not per window), most recently used first, with the next app selected and its name below. Keep pressing Tab, or use the arrow keys, to move (Shift+Tab goes back); let go of Alt to switch. While it is open, Q quits the selected app, H hides it and Esc closes the switcher without switching; you can also click an icon. A quick tap of Alt+Tab goes straight to the app you used before without showing the switcher. It leaves Alt+Tab to Windows while a game is in the front. Turn it off in Settings → General to get the Windows switcher back.
+- **Window buttons on every window** (off by default). With `WindowControlsEnabled` and the new `InjectWindowControls` setting on, PearUI loads a small DLL (`PearHook64.dll`) into ordinary apps, and each of their windows gets the red, yellow and green buttons, not only the one in front. The buttons belong to their window, so they hide when it minimises and move with it. Games are never touched (store and launcher folders, game engine and anti-cheat files, borderless full-screen windows), nor are 32-bit apps, apps running as administrator, or programs you list in `WindowControlsExcludedApps`. If an app freezes, its buttons are hidden until it answers again, and everything comes out of the apps when you switch it off or quit PearUI. Settings are in the settings file for now.
+
 ## [1.5.7] - 2026-11-29
 
 ### Added

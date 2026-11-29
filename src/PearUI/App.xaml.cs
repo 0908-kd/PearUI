@@ -42,6 +42,7 @@ public partial class App : Application
     private WindowFitter _windowFitter;
     private Shell.StartMenuBlocker _startBlocker;
     private WindowControls.CaptionButtonHider _captionHider;
+    private WindowControls.WindowHookInjector _hookInjector;
     private int _allAppsHotkeyId;
     private bool _glassApplied;
 
@@ -158,6 +159,7 @@ public partial class App : Application
         _hotCorners = new Shell.HotCorners();
         _windowFitter = new WindowFitter();
         _captionHider = new WindowControls.CaptionButtonHider();
+        _hookInjector = new WindowControls.WindowHookInjector();
 
         SettingsStore.Changed += () => Dispatcher.BeginInvoke(() => ApplySettings(false));
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(OnDisplaysChanged);
@@ -271,6 +273,11 @@ public partial class App : Application
             if (s.QuickLook) Shell.QuickLook.Instance.Start(); else Shell.QuickLook.Instance.Stop();
         }
 
+        if (changed(x => x.MacAppSwitcher))
+        {
+            if (s.MacAppSwitcher) Shell.AppSwitcher.Instance.Start(); else Shell.AppSwitcher.Instance.Stop();
+        }
+
         if (changed(x => x.ShakeToFindCursor))
         {
             if (s.ShakeToFindCursor) Shell.CursorFinder.Instance.Start(); else Shell.CursorFinder.Instance.Stop();
@@ -305,6 +312,10 @@ public partial class App : Application
                 _trafficLights.Show();
             }
         }
+
+        if (changed(x => x.WindowControlsEnabled) || changed(x => x.InjectWindowControls) || changed(x => x.WindowControlsPosition)
+            || changed(x => string.Join(";", x.WindowControlsExcludedApps ?? new List<string>())))
+            _hookInjector?.Apply();
 
         _applied = Clone(s);
     }
@@ -584,12 +595,14 @@ public partial class App : Application
         try { Core.ClipboardHistory.Instance.SaveNow(); } catch { }
         try { Shell.CursorFinder.Instance.Stop(); } catch { }
         try { Shell.QuickLook.Instance.Stop(); } catch { }
+        try { Shell.AppSwitcher.Instance.Stop(); } catch { }   // Alt+Tab is Windows' own again
         try { MenuBar.NotificationBanners.Stop(); Core.NotificationService.RestoreBanners(); } catch { }   // Windows' banners come back
         try { Shell.MacContextMenu.Instance.Stop(); } catch { }
         try { TaskbarController.Show(); } catch { }
         try { _hotCorners?.Dispose(); } catch { }
         try { _windowFitter?.Dispose(); } catch { }
         try { _startBlocker?.Dispose(); } catch { } // Windows key opens Start again
+        try { _hookInjector?.Dispose(); } catch { } // takes the in-app buttons out of every app
         try { _captionHider?.Dispose(); } catch { } // gives every app its Windows buttons back
         try
         {
