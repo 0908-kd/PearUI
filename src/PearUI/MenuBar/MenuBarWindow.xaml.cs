@@ -546,7 +546,7 @@ public partial class MenuBarWindow : OverlayWindow
         null,
         Item("Recent Files", () => Launch.Open(@"shell:recent")),
         null,
-        Item("Force Quit…", () => Launch.Open("taskmgr.exe"), "Ctrl+Shift+Esc"),
+        Item("Force Quit…", () => PearUI.ActivityMonitor.ActivityMonitorWindow.ShowWindow(), "Ctrl+Shift+Esc"),
         null,
         Item("Sleep", () => App.Instance.ShowPowerMenu(PearUI.Shell.PowerAction.Sleep)),
         Item("Restart…", () => App.Instance.ShowPowerMenu(PearUI.Shell.PowerAction.Restart)),

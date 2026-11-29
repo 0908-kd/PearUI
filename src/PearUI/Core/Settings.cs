@@ -98,6 +98,8 @@ public class AppSettings
     public bool QuickLook { get; set; } = true;
     /// <summary>Alt+Tab shows the macOS app switcher (one icon per app) instead of the Windows window switcher.</summary>
     public bool MacAppSwitcher { get; set; } = true;
+    /// <summary>Ctrl+Shift+Esc opens Activity Monitor (PearUI's own) instead of the Windows Task Manager.</summary>
+    public bool ActivityMonitorForTaskManager { get; set; } = true;
     /// <summary>A Finder-style right-click menu in File Explorer and on the desktop.</summary>
     public bool MacContextMenu { get; set; } = true;
     /// <summary>Set once the Win+Shift+V clipboard shortcut has been offered to an existing install.</summary>

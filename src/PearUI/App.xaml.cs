@@ -273,9 +273,10 @@ public partial class App : Application
             if (s.QuickLook) Shell.QuickLook.Instance.Start(); else Shell.QuickLook.Instance.Stop();
         }
 
-        if (changed(x => x.MacAppSwitcher))
+        if (changed(x => x.MacAppSwitcher) || changed(x => x.ActivityMonitorForTaskManager))
         {
-            if (s.MacAppSwitcher) Shell.AppSwitcher.Instance.Start(); else Shell.AppSwitcher.Instance.Stop();
+            // one keyboard hook serves both: Alt+Tab (the Mac switcher) and Ctrl+Shift+Esc (Activity Monitor)
+            if (s.MacAppSwitcher || s.ActivityMonitorForTaskManager) Shell.AppSwitcher.Instance.Start(); else Shell.AppSwitcher.Instance.Stop();
         }
 
         if (changed(x => x.ShakeToFindCursor))

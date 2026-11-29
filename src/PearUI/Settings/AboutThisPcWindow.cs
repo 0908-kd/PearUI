@@ -65,7 +65,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var controls = WindowButtons();
-        Grid.SetColumn(controls, 2);
+        Grid.SetColumn(controls, 0); Grid.SetColumnSpan(controls, 3);
         var segmented = new Border { Child = _tabBar, CornerRadius = new CornerRadius(8), Padding = new Thickness(2), VerticalAlignment = VerticalAlignment.Center, Background = Soft(0.07, 0.05) };
         Grid.SetColumn(segmented, 1);
         top.Children.Add(controls);
@@ -105,28 +105,13 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         };
     }
 
-    // ---------- window controls (Windows style, top right) ----------
+    // ---------- window controls (the red, yellow and green buttons, top left) ----------
 
     private UIElement WindowButtons()
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
-        panel.Children.Add(CaptionButton("", "Minimize", () => WindowState = WindowState.Minimized, false, out _));
-        panel.Children.Add(CaptionButton("", "Close", Close, true, out _));
+        var panel = new StackPanel();
+        Shell.GlassChrome.AddCaptionButtons(panel, this);
         return panel;
-    }
-
-    private static Border CaptionButton(string glyph, string tip, Action click, bool close, out TextBlock icon)
-    {
-        icon = new TextBlock { Text = glyph, FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
-        icon.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icons");
-        icon.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
-        var glyphBlock = icon;
-        var b = new Border { Width = 46, Height = 32, Background = Brushes.Transparent, Child = icon, ToolTip = tip, Tag = "nodrag" };
-        var hover = close ? new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C)) : Soft(0.12, 0.08);
-        b.MouseEnter += (_, _) => { b.Background = hover; if (close) glyphBlock.Foreground = Brushes.White; };
-        b.MouseLeave += (_, _) => { b.Background = Brushes.Transparent; if (close) glyphBlock.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text"); };
-        b.MouseLeftButtonUp += (_, _) => click();
-        return b;
     }
 
     /// <summary>True when the click landed on something clickable (a tab, a button, text you can select), which must not start a window drag.</summary>

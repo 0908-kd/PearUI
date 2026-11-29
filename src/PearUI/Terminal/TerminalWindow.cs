@@ -217,7 +217,7 @@ public sealed class TerminalWindow : Window
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
         Shell.GlassChrome.AddCaptionButtons(buttons, this, ToggleMaximize);
-        Grid.SetColumn(buttons, 2);
+        Grid.SetColumn(buttons, 0); Grid.SetColumnSpan(buttons, 3);
         _top.Children.Add(buttons);
 
         Shell.GlassChrome.EnableDrag(this, _top, ToggleMaximize);

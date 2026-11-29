@@ -130,6 +130,14 @@ public sealed class AppSwitcher : IDisposable
             return false;
         }
 
+        // Ctrl+Shift+Esc opens Activity Monitor instead of the Windows Task Manager.
+        if (vk == VK_ESCAPE && down && SettingsStore.Current.ActivityMonitorForTaskManager
+            && GetAsyncKeyState((int)VK_CONTROL) < 0 && GetAsyncKeyState((int)VK_SHIFT) < 0 && GetAsyncKeyState((int)VK_MENU) >= 0)
+        {
+            Post(PearUI.ActivityMonitor.ActivityMonitorWindow.ShowWindow);
+            return true;
+        }
+
         if (vk == VK_TAB && down && (k.flags & LLKHF_ALTDOWN) != 0
             && GetAsyncKeyState((int)VK_CONTROL) >= 0 && GetAsyncKeyState((int)VK_LWIN) >= 0 && GetAsyncKeyState((int)VK_RWIN) >= 0
             && SettingsStore.Current.MacAppSwitcher && !GameInFront())

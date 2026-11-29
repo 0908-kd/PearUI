@@ -141,6 +141,9 @@
                             <CheckBox x:Name="AppSwitcherBox" Content="Alt+Tab shows the Mac app switcher"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Hold Alt and press Tab to pick an app, like Cmd+Tab on a Mac. Tab or the arrow keys move the selection, Shift+Tab goes back, Q quits the app, H hides it, Esc cancels. Turn this off to get the Windows window switcher back."/>
                             <Separator/>
+                            <CheckBox x:Name="ActivityMonitorBox" Content="Ctrl+Shift+Esc opens Activity Monitor instead of Task Manager"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="Activity Monitor is PearUI's own process viewer, styled after the Mac one: CPU, memory, energy, disk and network use, with a button to quit a process. Turn this off to get the Windows Task Manager back on that shortcut."/>
+                            <Separator/>
                             <CheckBox x:Name="WindowButtonsBox" Content="Mac window buttons: red, yellow and green on every window"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Replaces the Windows minimize, maximize and close buttons at the top right of each window with the Mac ones. Turn this off to get the Windows buttons back."/>
                             <CheckBox x:Name="WindowButtonsInAppBox" Content="Put them inside each app (recommended)" Margin="22,6,0,0"/>
