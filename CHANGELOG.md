@@ -4,6 +4,9 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+- Focus (Control Center) now really silences notifications: Windows only reads the setting when its notification service starts, so PearUI restarts that service when you turn Focus on or off. Before, banners from apps such as WhatsApp kept popping up until the next sign-in.
+
 ### Added
 - **Drop-down Terminal** (Settings → General, off by default), like Yakuake: `Win` + `T` slides PearUI Terminal in from the top edge of the screen to the middle, and the same key slides it back up and away, wherever the focus is. It keeps its normal size. It can also slide away when you click somewhere else. Tabs and running programs stay while it is hidden.
 - **Run as Administrator** in the right-click menu of an app in All Apps, in the Dock and in the background-apps flyout (for apps that have a program file).

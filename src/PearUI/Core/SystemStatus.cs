@@ -1,4 +1,4 @@
-using System.Management;
+﻿using System.Management;
 using Microsoft.Win32;
 using Windows.Devices.Radios;
 using Windows.Media.Control;
@@ -284,26 +284,69 @@ public static class SystemStatus
     // ---------- Do Not Disturb (Windows' "Notifications" master switch: toast banners and sounds) ----------
     private const string PushKey = @"Software\Microsoft\Windows\CurrentVersion\PushNotifications";
 
+    private const string NocKey = @"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings";
+
     public static bool GetDoNotDisturb()
     {
         try
         {
             using var k = Registry.CurrentUser.OpenSubKey(PushKey);
-            return k?.GetValue("ToastEnabled") is int v && v == 0;
+            if (k?.GetValue("ToastEnabled") is int v && v == 0) return true;
+            using var n = Registry.CurrentUser.OpenSubKey(NocKey);
+            return n?.GetValue("NOC_GLOBAL_SETTING_TOASTS_ENABLED") is int g && g == 0;
         }
         catch { return false; }
     }
 
+    /// <summary>
+    /// Focus: turns Windows' notification banners off (and back on). Windows only reads the setting when its notification
+    /// service starts, so the service is restarted for it to take effect at once (otherwise it would apply after the next sign-in).
+    /// </summary>
     public static void SetDoNotDisturb(bool on)
     {
         try
         {
-            using var k = Registry.CurrentUser.CreateSubKey(PushKey);
-            k.SetValue("ToastEnabled", on ? 0 : 1, RegistryValueKind.DWord);
+            using (var k = Registry.CurrentUser.CreateSubKey(PushKey)) k.SetValue("ToastEnabled", on ? 0 : 1, RegistryValueKind.DWord);
+            using (var n = Registry.CurrentUser.CreateSubKey(NocKey)) n.SetValue("NOC_GLOBAL_SETTING_TOASTS_ENABLED", on ? 0 : 1, RegistryValueKind.DWord);
             Native.Win32.SendMessageTimeout(new IntPtr(0xFFFF), Native.Win32.WM_SETTINGCHANGE, IntPtr.Zero,
                 "WindowsNotifications", 0x0002 /*SMTO_ABORTIFHUNG*/, 200, out _);
         }
         catch { }
+        Task.Run(RestartNotificationService);
+    }
+
+    private static readonly object NotifyGate = new();
+
+    private static void RestartNotificationService()
+    {
+        lock (NotifyGate)
+        {
+            try
+            {
+                // The per-user part of the notification service is named WpnUserService_ followed by a number that changes per sign-in.
+                using var services = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services");
+                foreach (var name in services?.GetSubKeyNames().Where(n => n.StartsWith("WpnUserService_", StringComparison.OrdinalIgnoreCase)) ?? Enumerable.Empty<string>())
+                {
+                    Sc("stop", name);
+                    for (int i = 0; i < 30 && !Sc("query", name).Contains("STOPPED"); i++) Thread.Sleep(200);
+                    Sc("start", name);
+                }
+            }
+            catch { }
+        }
+    }
+
+    private static string Sc(string verb, string service)
+    {
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("sc.exe", verb + " " + service) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true };
+            using var p = System.Diagnostics.Process.Start(psi);
+            string o = p.StandardOutput.ReadToEnd();
+            p.WaitForExit(5000);
+            return o;
+        }
+        catch { return ""; }
     }
 
     public static void SetSystemDark(bool dark)
