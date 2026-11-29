@@ -500,6 +500,17 @@ public sealed class WindowTracker : IDisposable
         foreach (var w in app.Windows) Close(w.Hwnd);
     }
 
+    /// <summary>Ends the app's processes immediately, without asking it to close (for apps that hang).</summary>
+    public static void ForceQuitApp(RunningApp app)
+    {
+        foreach (var pid in app.Windows.Select(w => w.Pid).Distinct())
+        {
+            if (pid == (uint)Environment.ProcessId) continue;
+            try { using var p = System.Diagnostics.Process.GetProcessById((int)pid); p.Kill(entireProcessTree: true); }
+            catch { /* already gone, or access denied (elevated app) */ }
+        }
+    }
+
     public static void ActivateApp(RunningApp app)
     {
         if (app.Windows.Count == 0) return;

@@ -863,6 +863,7 @@ public partial class DockWindow : OverlayWindow
                 {
                     Add("Hide", () => { foreach (var w in run.Windows) WindowTracker.Minimize(w.Hwnd); });
                     Add("Quit", () => WindowTracker.QuitApp(run));
+                    Add("Force Quit", () => WindowTracker.ForceQuitApp(run));
                 }
                 break;
         }
