@@ -235,7 +235,7 @@ public sealed class OnboardingWindow : OverlayWindow
     // ===================== pages =====================
     private void BuildPages()
     {
-        _pages.Add(LanguagePage);   // first, like macOS: the rest of the tour is then shown in that language
+        _pages.Add(LanguagePage);
 
         _pages.Add(() => Page(Hero("pear"),
             "Welcome to PearUI",
@@ -359,7 +359,7 @@ public sealed class OnboardingWindow : OverlayWindow
             case "wallpaper": // a picture: sun and hills
                 outline = Group(RR(6, 8, 36, 30, 4.5), Dot(32, 17.5, 3.4), Seg(8, 35, 19, 23), Seg(19, 23, 27, 31), Seg(27, 31, 32, 26.5), Seg(32, 26.5, 40, 35));
                 break;
-            case "language":  // a globe
+            case "language":
                 outline = Group(Dot(24, 24, 16), new EllipseGeometry(new Point(24, 24), 7, 16), Seg(8, 24, 40, 24), Seg(24, 8, 24, 40));
                 break;
             case "check":
@@ -499,7 +499,7 @@ public sealed class OnboardingWindow : OverlayWindow
                 S.AppLanguage = c;
                 SettingsStore.Save();
                 Loc.Set(c);
-                Go(_index, 0);   // the tour is built again, in the new language
+                Go(_index, 0);
             };
             grid.Children.Add(pill);
         }

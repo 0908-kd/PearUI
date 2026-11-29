@@ -133,7 +133,7 @@ public partial class App : Application
         TaskbarController.RestoreIfCrashed();
         SettingsStore.Load();
         MacIcons.Migrate();
-        Loc.Init();   // the language of PearUI's own text (Windows' language unless Settings says otherwise)
+        Loc.Init();
         ThemeManager.Initialize();
         WindowTracker.Instance.Start();
         _ = AppCatalog.Instance.LoadAsync();

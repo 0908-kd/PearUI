@@ -69,7 +69,6 @@ internal static class Loc
         if (!_hooked)
         {
             _hooked = true;
-            // A window that opens gets all its text translated, so windows built in XAML or in code are covered alike.
             EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => Translate(s as FrameworkElement)), true);
         }
     }
@@ -102,7 +101,7 @@ internal static class Loc
     public static void Translate(FrameworkElement fe)
     {
         if (fe == null || !Active) return;
-        if (fe is Window) { TranslateTree(fe); return; }   // a window: everything in it, as it opens
+        if (fe is Window) { TranslateTree(fe); return; }
         TranslateOne(fe);
     }
 
@@ -114,7 +113,6 @@ internal static class Loc
         else if (d is FrameworkContentElement fce && fce.ToolTip is string ft) fce.ToolTip = T(ft);
         try
         {
-            // Visual children are walked as visuals; logical children that are not visuals (items not yet in a template) are walked as logical.
             if (d is System.Windows.Media.Visual)
                 for (int i = 0, n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i < n; i++)
                     TranslateTree(System.Windows.Media.VisualTreeHelper.GetChild(d, i));
@@ -151,7 +149,7 @@ internal static class Loc
             if (!ReferenceEquals(t, text) && t != text) tb.Text = t;
             return;
         }
-        TranslateInlines(tb.Inlines);   // text with links and pieces of different looks
+        TranslateInlines(tb.Inlines);
     }
 
     private static void TranslateInlines(InlineCollection inlines)

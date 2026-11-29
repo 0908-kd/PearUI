@@ -136,7 +136,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
 
         StageManagerEnabled.IsChecked = PearUI.StageManager.StageManager.Instance.Enabled;
         DockShowAllApps.IsChecked = S.DockShowAllApps;
-        if (LanguageBox.Items.Count == 1)   // "System default" is in the XAML; the built-in languages follow (each in its own name)
+        if (LanguageBox.Items.Count == 1)
             foreach (var l in Loc.Languages) LanguageBox.Items.Add(new ComboBoxItem { Tag = l.Code, Content = l.Name });
         foreach (ComboBoxItem i in LanguageBox.Items) if ((string)i.Tag == (S.AppLanguage ?? "System")) LanguageBox.SelectedItem = i;
         AllAppsFoldersFirst.IsChecked = S.AllAppsFoldersFirst;
@@ -232,7 +232,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
             if (_loading || LanguageBox.SelectedItem is not ComboBoxItem item) return;
             S.AppLanguage = (string)item.Tag;
             Changed();
-            LanguageRestart.Visibility = Visibility.Visible;   // the text of windows that are already open changes after a restart
+            LanguageRestart.Visibility = Visibility.Visible;
         };
         Bool(AllAppsFoldersFirst, v => S.AllAppsFoldersFirst = v);
         StageManagerEnabled.Click += (_, _) => PearUI.StageManager.StageManager.Instance.SetEnabled(StageManagerEnabled.IsChecked == true);
