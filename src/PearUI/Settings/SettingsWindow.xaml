@@ -166,6 +166,10 @@
                                 <TextBlock Text="Terminal shell" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="TerminalShellBox" MinWidth="220" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}"/>
                             </Grid>
+                            <Separator/>
+                            <CheckBox x:Name="TerminalDropdown" Content="Drop-down Terminal: Win+T slides it in from the top of the screen and back up (like Yakuake)"/>
+                            <CheckBox x:Name="TerminalDropdownAutoHide" Content="Slide it away when I click somewhere else"/>
+                            <Separator/>
                             <TextBlock Style="{StaticResource Hint}"
                                        Text="The shell PearUI Terminal starts with. If you type the name of another shell in the terminal (bash, zsh, fish, pwsh…), it is remembered here for next time."/>
                             <StackPanel x:Name="TransparencyWarning" Visibility="Collapsed" Margin="0,0,0,10">

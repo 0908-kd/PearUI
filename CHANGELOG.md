@@ -5,6 +5,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 ## [Unreleased]
 
 ### Added
+- **Drop-down Terminal** (Settings → General, off by default), like Yakuake: `Win` + `T` slides PearUI Terminal in from the top edge of the screen to the middle, and the same key slides it back up and away, wherever the focus is. It keeps its normal size. It can also slide away when you click somewhere else. Tabs and running programs stay while it is hidden.
 - **Run as Administrator** in the right-click menu of an app in All Apps, in the Dock and in the background-apps flyout (for apps that have a program file).
 - **Your own order in All Apps.** Press and hold an app, then drag it: drop it on the edge of another tile (a bar shows where it will go) to place it there, or on the middle of a tile to make a folder. You can also right-click an app or folder and choose Move Earlier, Move Later or Move to Start; "Sort Alphabetically" puts everything back. Folders come first unless you switch that off in Settings → Desktop & Stage.
 - **Your own order in the background-apps flyout** (right-click an app → Move Earlier / Move Later).

@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -28,11 +28,16 @@ public sealed class TerminalWindow : Window
         if (_instance == null)
         {
             _instance = new TerminalWindow { _firstTabDirectory = directory }; // its first tab starts in that folder
-            _instance.Show();
+            if (DropMode) _instance.SlideIn(); else _instance.Show();
         }
         else
         {
-            if (!_instance.IsVisible) _instance.Show();
+            if (DropMode) { if (!_instance.IsVisible || _instance._slidingOut) _instance.SlideIn(); }
+            else
+            {
+                _instance.Topmost = false;
+                if (!_instance.IsVisible) _instance.Show();
+            }
             if (_instance.WindowState == WindowState.Minimized) _instance.WindowState = WindowState.Normal;
             // Already open: a folder always gets its own new tab.
             if (newTab || !string.IsNullOrWhiteSpace(directory)) _instance.NewTab(ShellCatalog.Default(), directory);
@@ -47,8 +52,78 @@ public sealed class TerminalWindow : Window
     /// </summary>
     public static void Toggle()
     {
+        // Drop-down mode: the key slides it away whenever it is showing, wherever the focus is.
+        if (_instance != null && DropMode && _instance.IsVisible && !_instance._slidingOut) { _instance.SlideOut(); return; }
         if (_instance != null && _instance.IsVisible && _instance.IsActive && _instance.WindowState != WindowState.Minimized) _instance.Hide();
         else ShowOrActivate();
+    }
+
+    // ================= drop-down mode (like Yakuake) =================
+    private static bool DropMode => SettingsStore.Current.TerminalDropdown;
+    private bool _slidingOut;
+    private DateTime _shownAt;
+
+    /// <summary>The terminal keeps its usual size; it comes to rest in the middle of the usable screen under the pointer.</summary>
+    private void PlaceDropdown(out double hiddenTop, out double shownTop)
+    {
+        var screen = System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position);
+        var wa = screen.WorkingArea;
+        double s = Win32.GetScaleForScreen(screen);
+        double areaW = wa.Width / s, areaH = wa.Height / s;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+        _maximized = false;
+        Width = Math.Min(Width, areaW - 24);
+        Height = Math.Min(Height, areaH - 24);
+        Left = wa.Left / s + (areaW - Width) / 2;
+        shownTop = wa.Top / s + (areaH - Height) / 2;
+        hiddenTop = wa.Top / s - Height - 8;   // just above the top edge of the screen
+    }
+
+    /// <summary>Slides down from the top edge of the screen to the middle, fading in as it arrives.</summary>
+    private void SlideIn()
+    {
+        PlaceDropdown(out double hidden, out double shown);
+        BeginAnimation(TopProperty, null);
+        BeginAnimation(OpacityProperty, null);
+        _slidingOut = false;
+        _shownAt = DateTime.Now;
+        Topmost = true;
+        Top = hidden;
+        Opacity = 0;
+        if (!IsVisible) Show();
+        // Start once the window has been laid out and its first tab has started, so the slide is not interrupted by that work.
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            if (_slidingOut) return;
+            var move = new DoubleAnimation(hidden, shown, TimeSpan.FromMilliseconds(420)) { EasingFunction = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 5 } };
+            move.Completed += (_, _) => { if (_slidingOut) return; BeginAnimation(TopProperty, null); Top = shown; };
+            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+            fade.Completed += (_, _) => { if (_slidingOut) return; BeginAnimation(OpacityProperty, null); Opacity = 1; };
+            BeginAnimation(TopProperty, move);
+            BeginAnimation(OpacityProperty, fade);
+            Activate();
+            FocusActive();
+        }));
+    }
+
+    /// <summary>Slides back up, fading out, and hides (the tabs and running programs stay).</summary>
+    private void SlideOut()
+    {
+        if (_slidingOut) return;
+        _slidingOut = true;
+        double from = Top, to = Top - Height - 8;
+        var move = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+        var fade = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(240)) { BeginTime = TimeSpan.FromMilliseconds(80), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+        move.Completed += (_, _) =>
+        {
+            BeginAnimation(TopProperty, null);
+            BeginAnimation(OpacityProperty, null);
+            if (_slidingOut) { Hide(); Top = to; Opacity = 1; }
+            _slidingOut = false;
+        };
+        BeginAnimation(TopProperty, move);
+        BeginAnimation(OpacityProperty, fade);
     }
 
     private sealed class Tab
@@ -108,6 +183,10 @@ public sealed class TerminalWindow : Window
         Loaded += (_, _) => NewTab(ShellCatalog.Default(), _firstTabDirectory);
         PreviewKeyDown += OnWindowKey;
         Activated += (_, _) => FocusActive();
+        Deactivated += (_, _) =>
+        {
+            if (DropMode && SettingsStore.Current.TerminalDropdownAutoHide && IsVisible && !_slidingOut && (DateTime.Now - _shownAt).TotalMilliseconds > 600) SlideOut();
+        };
         Closed += (_, _) =>
         {
             ThemeManager.ThemeChanged -= OnLookChanged;

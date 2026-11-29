@@ -40,6 +40,10 @@ public class AppSettings
     public bool UseBlur { get; set; } = true;
     /// <summary>How solid the PearUI Terminal window is (30 = very see-through, 100 = solid).</summary>
     public int TerminalOpacity { get; set; } = 60;
+    /// <summary>Drop-down terminal (like Yakuake): Win+T slides it down from the top of the screen and back up.</summary>
+    public bool TerminalDropdown { get; set; }
+    /// <summary>Slide the drop-down terminal away when you click somewhere else.</summary>
+    public bool TerminalDropdownAutoHide { get; set; }
     /// <summary>The shell PearUI Terminal starts with ("bash", "zsh", "cmd"…). Empty = Bash if installed, otherwise Command Prompt.</summary>
     public string TerminalShell { get; set; } = "";
     /// <summary>Key changes for PearUI Terminal's own shortcuts (action id → keys). Missing ones use the defaults.</summary>

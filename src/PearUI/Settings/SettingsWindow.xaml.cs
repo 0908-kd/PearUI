@@ -98,6 +98,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
         AccentBox.SelectedItem = ThemeManager.AccentNames.Contains(S.Accent) ? S.Accent : "System";
         UseBlur.IsChecked = S.UseBlur;
         TerminalOpacity.Value = S.TerminalOpacity;
+        TerminalDropdown.IsChecked = S.TerminalDropdown;
+        TerminalDropdownAutoHide.IsChecked = S.TerminalDropdownAutoHide;
         FillTerminalShells();
 
         MenuBarEnabled.IsChecked = S.MenuBarEnabled;
@@ -166,6 +168,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
             S.TerminalShell = item.Tag as string ?? "";
             Changed();
         };
+        Bool(TerminalDropdown, v => S.TerminalDropdown = v);
+        Bool(TerminalDropdownAutoHide, v => S.TerminalDropdownAutoHide = v);
         TerminalOpacity.ValueChanged += (_, e) => { if (_loading) return; S.TerminalOpacity = (int)Math.Round(e.NewValue); Changed(); };
         Bool(MenuBarEnabled, v => S.MenuBarEnabled = v);
         Bool(MenuBarAllDisplays, v => S.MenuBarAllDisplays = v);
