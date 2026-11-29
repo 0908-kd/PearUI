@@ -88,6 +88,14 @@ public sealed class PcInfo
         return p;
     }
 
+    /// <summary>Only the battery part (health and charge cycles). Slow: call from a background thread.</summary>
+    public static PcInfo GatherBattery()
+    {
+        var p = new PcInfo();
+        p.ReadBattery();
+        return p;
+    }
+
     private void ReadSystem()
     {
         var cs = Query("SELECT Name, Manufacturer, Model, Domain, UserName, TotalPhysicalMemory FROM Win32_ComputerSystem").FirstOrDefault();

@@ -68,7 +68,7 @@
                     <TextBlock x:Name="BatteryPercent" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="WifiButton" Style="{StaticResource BarButton}" Click="Wifi_Click" MouseRightButtonUp="Wifi_RightClick">
+            <Button x:Name="WifiButton" Style="{StaticResource BarButton}" Click="Wifi_Click">
                 <TextBlock x:Name="WifiGlyph" Style="{StaticResource Icon}" Text="&#xE701;" FontSize="15"/>
             </Button>
             <Button x:Name="BluetoothButton" Style="{StaticResource BarButton}" Visibility="Collapsed" Click="Bluetooth_Click" ToolTip="Bluetooth">

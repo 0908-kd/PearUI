@@ -7,7 +7,7 @@ using Forms = System.Windows.Forms;
 
 namespace PearUI.Core;
 
-public record BatteryInfo(bool HasBattery, int Percent, bool Charging, bool PluggedIn);
+public record BatteryInfo(bool HasBattery, int Percent, bool Charging, bool PluggedIn, int SecondsLeft = -1);
 public record NetworkInfo(bool Connected, bool IsWifi, string Name);
 public record MediaInfo(string Title, string Artist, bool Playing, string AppId);
 public record MediaDetail(string Title, string Artist, string Album, bool Playing, TimeSpan Position, TimeSpan Duration,
@@ -25,7 +25,7 @@ public static class SystemStatus
         int pct = (int)Math.Round(ps.BatteryLifePercent * 100);
         bool plugged = ps.PowerLineStatus == Forms.PowerLineStatus.Online;
         bool charging = (ps.BatteryChargeStatus & Forms.BatteryChargeStatus.Charging) != 0;
-        return new BatteryInfo(has, Math.Clamp(pct, 0, 100), charging, plugged);
+        return new BatteryInfo(has, Math.Clamp(pct, 0, 100), charging, plugged, ps.BatteryLifeRemaining);
     }
 
     // ---------- network ----------

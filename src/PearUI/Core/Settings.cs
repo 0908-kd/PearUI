@@ -71,6 +71,8 @@ public class AppSettings
     /// <summary>More menu bar items (each can be switched off).</summary>
     public bool MenuBarShowBrightness { get; set; } = true;
     public bool MenuBarShowDisks { get; set; } = true;
+    public List<string> MenuBarOrder { get; set; } = new();
+    public List<string> MenuBarHidden { get; set; } = new();
     public bool MenuBarShowNotifications { get; set; } = true;
     /// <summary>Windows notifications show in PearUI's own banners and list instead of Windows' pop-ups.</summary>
     public bool CustomNotifications { get; set; } = true;

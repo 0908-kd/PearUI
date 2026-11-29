@@ -44,6 +44,7 @@ public partial class MenuBarWindow : OverlayWindow
         _statusTimer.Tick += (_, _) => UpdateStatus();
 
         BuildMenuTitles();
+        InitStatusItems();
         LogoButton.MouseEnter += Title_MouseEnter;
         AppNameButton.MouseEnter += Title_MouseEnter;
         SizeChanged += (_, _) => FitMedia();
@@ -94,6 +95,7 @@ public partial class MenuBarWindow : OverlayWindow
         CompositionTarget.Rendering -= OnSlideFrame;
         SystemStatus.MediaChanged -= OnMediaChanged;
         BackgroundAppService.Instance.Changed -= OnBackgroundChanged;
+        ItemsChanged -= ApplyItemLayout;
         _appBar?.Dispose();
     }
 
@@ -311,6 +313,7 @@ public partial class MenuBarWindow : OverlayWindow
         if (v >= 0) VolumeButton.ToolTip = mute ? "Muted" : $"Volume {(int)Math.Round(v * 100)}%";
 
         await UpdateMediaAsync();
+        UpdateOverflowButton();
     }
 
     /// <summary>
@@ -378,26 +381,20 @@ public partial class MenuBarWindow : OverlayWindow
 
     // ===================== status item clicks =====================
     private void Clock_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(ClockButton, () => new CalendarPopup());
-    private void Battery_Click(object sender, RoutedEventArgs e) => Launch.Settings("batterysaver");
-    private async void Wifi_RightClick(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        await ShowWifiAsync();
-    }
-
+    private void Battery_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(BatteryButton, () => new BatteryPopup());
     private async void Wifi_Click(object sender, RoutedEventArgs e) => await ShowWifiAsync();
 
     private async Task ShowWifiAsync()
     {
         _popup?.CloseMenu();
-        var p = WifiButton.PointToScreen(new Point(0, ActualHeight));
+        var p = AnchorPoint(WifiButton);
         await NetworkMenus.ShowWifiMenuAsync((int)p.X - 2, (int)p.Y + 2);
     }
 
     private async void Bluetooth_Click(object sender, RoutedEventArgs e)
     {
         _popup?.CloseMenu();
-        var p = BluetoothButton.PointToScreen(new Point(0, ActualHeight));
+        var p = AnchorPoint(BluetoothButton);
         await NetworkMenus.ShowBluetoothMenuAsync((int)p.X - 2, (int)p.Y + 2);
     }
 
@@ -436,7 +433,7 @@ public partial class MenuBarWindow : OverlayWindow
         TurnArrow(owner, true);
         _popup = popup;
         _popupOwner = owner;
-        var pt = owner.PointToScreen(new Point(0, ActualHeight));
+        var pt = AnchorPoint(owner);
         popup.ShowAt((int)pt.X - 2, (int)pt.Y + 4);
     }
 

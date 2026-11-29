@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using PearUI.Core;
 using PearUI.Native;
+using PearUI.Settings;
 using PearUI.Shell;
 
 namespace PearUI.MenuBar;
@@ -51,6 +52,62 @@ internal static class PopupParts
         Grid.SetColumn(right, 1);
         g.Children.Add(right);
         return g;
+    }
+}
+
+/// <summary>The battery: charge, power source, time left, health and charge cycles.</summary>
+public sealed class BatteryPopup : BarPopup
+{
+    private readonly TextBlock _health = Value("…"), _cycles = Value("…");
+
+    public BatteryPopup() : base(290)
+    {
+        FallbackCornerRadius = 14;
+        var bat = SystemStatus.GetBattery();
+        var root = new StackPanel { Margin = new Thickness(14, 14, 14, 10) };
+
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 0, 10) };
+        head.Children.Add(HardwareIcons.Battery(46, bat.Percent, bat.Charging));
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        text.Children.Add(new TextBlock { Text = bat.Percent + "%", FontSize = 22, FontWeight = FontWeights.SemiBold });
+        text.Children.Add(PopupParts.Small(Loc.T(bat.Charging ? "Charging" : bat.PluggedIn ? "Plugged in, not charging" : "On battery")));
+        head.Children.Add(text);
+        root.Children.Add(head);
+
+        root.Children.Add(Line("Power source", Value(Loc.T(bat.PluggedIn ? "Power adapter" : "Battery"))));
+        if (!bat.PluggedIn) root.Children.Add(Line("Time remaining", Value(Left(bat))));
+        root.Children.Add(Line("Health", _health));
+        root.Children.Add(Line("Charge cycles", _cycles));
+
+        var sep = new Border { Height = 1, Margin = new Thickness(0, 8, 0, 4) };
+        sep.SetResourceReference(Border.BackgroundProperty, "Brush.Separator");
+        root.Children.Add(sep);
+        root.Children.Add(PopupParts.Row(new TextBlock { Text = "Battery Settings…", FontSize = 12.5 }, () => { CloseMenu(); Launch.Settings("batterysaver"); }));
+        Content = root;
+        _ = Load();
+    }
+
+    private async Task Load()
+    {
+        var p = await Task.Run(PcInfo.GatherBattery);
+        _health.Text = p.BatteryDesignMwh > 0 && p.BatteryFullMwh > 0 ? ((double)p.BatteryFullMwh / p.BatteryDesignMwh).ToString("P0") : "—";
+        _cycles.Text = p.BatteryCycles > 0 ? p.BatteryCycles.ToString() : "—";
+    }
+
+    private static string Left(BatteryInfo b)
+    {
+        if (b.SecondsLeft < 0) return "—";
+        int minutes = b.SecondsLeft / 60;
+        return minutes >= 60 ? $"{minutes / 60} h {minutes % 60} min" : $"{Math.Max(1, minutes)} min";
+    }
+
+    private static TextBlock Value(string text) => new() { Text = text, FontSize = 12.5, Opacity = 0.65, HorizontalAlignment = HorizontalAlignment.Right };
+
+    private static UIElement Line(string label, TextBlock value)
+    {
+        var row = PopupParts.Line(new TextBlock { Text = Loc.T(label), FontSize = 12.5 }, value);
+        row.Margin = new Thickness(8, 4, 8, 4);
+        return row;
     }
 }
 
