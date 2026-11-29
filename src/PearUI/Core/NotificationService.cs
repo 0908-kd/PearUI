@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using System.Xml.Linq;
 using Microsoft.Win32;
 using PearUI.Native;
+using Windows.UI.Notifications.Management;
 
 namespace PearUI.Core;
 
@@ -67,13 +68,27 @@ internal sealed class NotificationService
     {
         _dismissed.Add(id);
         if (_items.RemoveAll(i => i.Id == id) > 0) Changed?.Invoke();
+        _ = RemoveFromWindowsAsync(new[] { id });
     }
 
     public void Clear()
     {
-        foreach (var i in _items) _dismissed.Add(i.Id);
+        var ids = _items.Select(i => i.Id).ToArray();
+        foreach (var id in ids) _dismissed.Add(id);
         _items.Clear();
         Changed?.Invoke();
+        _ = RemoveFromWindowsAsync(ids);
+    }
+
+    private static async Task RemoveFromWindowsAsync(long[] ids)
+    {
+        try
+        {
+            var listener = UserNotificationListener.Current;
+            if (await listener.RequestAccessAsync() != UserNotificationListenerAccessStatus.Allowed) return;
+            foreach (var id in ids) listener.RemoveNotification((uint)id);
+        }
+        catch { }
     }
 
     // ---------- reading ----------

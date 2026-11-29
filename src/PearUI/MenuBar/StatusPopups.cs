@@ -247,8 +247,6 @@ public sealed class NotificationsPopup : BarPopup
         var scroll = new ScrollViewer { MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _list };
         _root.Children.Add(scroll);
         Fill();
-
-        _root.Children.Add(PopupParts.Row(new TextBlock { Text = "Open Windows notification list…", FontSize = 12, Opacity = 0.7 }, () => { CloseMenu(); Features.NotificationCenter(); }));
     }
 
     private void Fill()
