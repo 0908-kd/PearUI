@@ -857,6 +857,8 @@ public partial class DockWindow : OverlayWindow
                 if (exe != null) Add("Show in File Explorer", () => Launch.RevealInExplorer(exe));
                 m.Items.Add(new Separator());
                 Add(run != null ? "New Window" : "Open", () => LaunchNew(it));
+                string adminExe = Launch.AdminExe(exe);
+                if (adminExe != null) Add("Run as Administrator", () => Launch.RunAsAdmin(adminExe));
                 if (run != null)
                 {
                     Add("Hide", () => { foreach (var w in run.Windows) WindowTracker.Minimize(w.Hwnd); });

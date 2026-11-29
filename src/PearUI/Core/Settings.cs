@@ -108,6 +108,12 @@ public class AppSettings
 
     // All Apps (Launchpad-style grid)
     public bool DockShowAllApps { get; set; } = true;
+    /// <summary>In All Apps, folders come before loose apps (until you arrange them yourself).</summary>
+    public bool AllAppsFoldersFirst { get; set; } = true;
+    /// <summary>The order you gave apps and folders in All Apps (app ids and "folder:" ids). Empty = alphabetical.</summary>
+    public List<string> AllAppsOrder { get; set; } = new();
+    /// <summary>The order you gave the apps in the background-apps flyout.</summary>
+    public List<string> BackgroundAppsOrder { get; set; } = new();
     public string AllAppsHotkey { get; set; } = "Alt+F1";
 
     // Desktop: Stage Manager & Hot Corners

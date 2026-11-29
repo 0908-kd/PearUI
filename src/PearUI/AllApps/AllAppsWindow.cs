@@ -640,6 +640,8 @@ public sealed partial class AllAppsWindow : OverlayWindow
             m.Items.Add(mi);
         }
         Add("Open", () => LaunchApp(app));
+        string adminExe = Launch.AdminExe(app.ExePath, app.Aumid);
+        if (adminExe != null) Add("Run as Administrator", () => { CloseGrid(animated: true); Launch.RunAsAdmin(adminExe); });
         bool pinned = SettingsStore.Current.PinnedApps.Any(p => p.Target.Equals(app.Target, StringComparison.OrdinalIgnoreCase));
         Add(pinned ? "Remove from Dock" : "Keep in Dock", () =>
         {
@@ -652,6 +654,7 @@ public sealed partial class AllAppsWindow : OverlayWindow
         if (app.ExePath != null) Add("Show in File Explorer", () => { CloseGrid(animated: true); Launch.RevealInExplorer(app.ExePath); });
         IconStyles.AddMenuItems(m.Items, app.Name, app.ExePath, AppCatalog.Instance.IconFor(app.Target));
         AddFolderMenuItems(m, app);
+        AddOrderMenuItems(m, app);
         m.IsOpen = true;
     }
 

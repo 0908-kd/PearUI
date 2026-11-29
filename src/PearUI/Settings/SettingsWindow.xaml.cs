@@ -129,6 +129,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
 
         StageManagerEnabled.IsChecked = PearUI.StageManager.StageManager.Instance.Enabled;
         DockShowAllApps.IsChecked = S.DockShowAllApps;
+        AllAppsFoldersFirst.IsChecked = S.AllAppsFoldersFirst;
         foreach (ComboBoxItem i in AllAppsHotkeyBox.Items) if ((string)i.Content == S.AllAppsHotkey) AllAppsHotkeyBox.SelectedItem = i;
         foreach (var (box, value) in new[] { (HotTL, S.HotCornerTopLeft), (HotTR, S.HotCornerTopRight), (HotBL, S.HotCornerBottomLeft), (HotBR, S.HotCornerBottomRight) })
         {
@@ -209,6 +210,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(LauncherEnabled, v => S.LauncherEnabled = v);
         Bool(LauncherSearchFiles, v => S.LauncherSearchFiles = v);
         Bool(DockShowAllApps, v => S.DockShowAllApps = v);
+        Bool(AllAppsFoldersFirst, v => S.AllAppsFoldersFirst = v);
         StageManagerEnabled.Click += (_, _) => PearUI.StageManager.StageManager.Instance.SetEnabled(StageManagerEnabled.IsChecked == true);
         AllAppsHotkeyBox.SelectionChanged += (_, _) =>
         {

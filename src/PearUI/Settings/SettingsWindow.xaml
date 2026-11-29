@@ -194,6 +194,8 @@
                         <StackPanel>
                             <CheckBox x:Name="DockShowAllApps" Content="Show All Apps in the Dock"/>
                             <Separator/>
+                            <CheckBox x:Name="AllAppsFoldersFirst" Content="Show folders first in All Apps (right-click an app to move it)"/>
+                            <Separator/>
                             <Grid Style="{StaticResource Row}">
                                 <TextBlock Text="Keyboard shortcut" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="AllAppsHotkeyBox" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}">

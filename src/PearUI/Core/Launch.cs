@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using PearUI.Native;
@@ -26,6 +26,28 @@ public static class Launch
         catch (Exception ex)
         {
             MessageBox.Show($"Couldn't open \"{target}\".\n\n{ex.Message}", "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>The program file an app is started from (null for Store apps, which have none Windows can elevate).</summary>
+    public static string AdminExe(string exePath, string aumid = null)
+    {
+        string exe = exePath ?? (aumid != null ? AppCatalog.ResolveAppsFolderPath(aumid) : null);
+        return !string.IsNullOrEmpty(exe) && File.Exists(exe) ? exe : null;
+    }
+
+    /// <summary>Starts a program with administrator rights (Windows asks for permission). Cancelling that is not an error.</summary>
+    public static void RunAsAdmin(string exe)
+    {
+        if (string.IsNullOrEmpty(exe)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(exe) ?? "" });
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { }   // the permission prompt was cancelled
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Couldn't start \"{exe}\" as administrator.\n\n{ex.Message}", "PearUI", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

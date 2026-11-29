@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -56,17 +56,53 @@ public sealed partial class AllAppsWindow
         return f.Apps.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
     }
 
-    /// <summary>Folders (with at least 2 installed apps) and the apps not in any folder, sorted by name.</summary>
+    private static string IdOf(object o) => o is AppFolder f ? "folder:" + f.Id : ((AppEntry)o).Aumid;
+
+    /// <summary>Folders (with at least 2 installed apps) and the apps not in any folder: in the order you set, otherwise folders first, then by name.</summary>
     private List<object> GridItems()
     {
         EnsureStarterFolders();
         var apps = AppCatalog.Instance.Apps;
         var folders = Folders.Where(f => AppsIn(f).Count >= 2).ToList();
         var inFolders = new HashSet<string>(folders.SelectMany(f => f.Apps), StringComparer.OrdinalIgnoreCase);
+        var s = SettingsStore.Current;
+        var order = s.AllAppsOrder ?? new List<string>();
+        int Place(object o) { int i = order.IndexOf(IdOf(o)); return i < 0 ? int.MaxValue : i; }
         return folders.Cast<object>()
             .Concat(apps.Where(a => !inFolders.Contains(a.Aumid)))
-            .OrderBy(o => o is AppFolder f ? f.Name : ((AppEntry)o).Name, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(Place)
+            .ThenBy(o => s.AllAppsFoldersFirst && o is AppFolder ? 0 : 1)
+            .ThenBy(o => o is AppFolder f ? f.Name : ((AppEntry)o).Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>Moves an app or folder tile: to the start, one place earlier or one place later. Remembers the whole order.</summary>
+    private void MoveItem(object item, string how)
+    {
+        var list = GridItems();
+        int i = list.FindIndex(o => IdOf(o) == IdOf(item));
+        if (i < 0) return;
+        int j = how switch { "start" => 0, "earlier" => Math.Max(0, i - 1), "later" => Math.Min(list.Count - 1, i + 1), _ => i };
+        if (j == i) return;
+        var x = list[i];
+        list.RemoveAt(i);
+        list.Insert(j, x);
+        SettingsStore.Current.AllAppsOrder = list.Select(IdOf).ToList();
+        SettingsStore.Save(raiseEvent: false);
+        Rebuild();
+    }
+
+    /// <summary>"Move Earlier / Later / to Start" and "Sort Alphabetically" for a tile's right-click menu.</summary>
+    private void AddOrderMenuItems(ContextMenu m, object item)
+    {
+        if (_search.Text.Trim().Length > 0) return;   // while searching the tiles are results, not your arrangement
+        void Add(string h, Action a) { var mi = new MenuItem { Header = h }; mi.Click += (_, _) => a(); m.Items.Add(mi); }
+        m.Items.Add(new Separator());
+        Add("Move Earlier", () => MoveItem(item, "earlier"));
+        Add("Move Later", () => MoveItem(item, "later"));
+        Add("Move to Start", () => MoveItem(item, "start"));
+        if (SettingsStore.Current.AllAppsOrder?.Count > 0)
+            Add("Sort Alphabetically", () => { SettingsStore.Current.AllAppsOrder = new(); SettingsStore.Save(raiseEvent: false); Rebuild(); });
     }
 
     private void SaveFolders()
@@ -166,6 +202,7 @@ public sealed partial class AllAppsWindow
         Add("Rename", () => OpenFolder(folder, rename: true));
         m.Items.Add(new Separator());
         Add("Remove Folder (keep apps)", () => { Folders.Remove(folder); SaveFolders(); Rebuild(); });
+        AddOrderMenuItems(m, folder);
         m.IsOpen = true;
     }
 
@@ -299,16 +336,85 @@ public sealed partial class AllAppsWindow
     private readonly Dictionary<string, Border> _folderTiles = new();
     private Border _dropHighlight;
 
-    /// <summary>Lights up the app or folder that the dragged app would be dropped on.</summary>
+    private Border _insertBar;
+
+    /// <summary>
+    /// What dropping the dragged app here would do: put it into the app or folder under the pointer ("into", the middle of a tile),
+    /// or place it before or after a tile (the edges of a tile, or the gap beside it). Dropping inside an open folder works as before.
+    /// </summary>
+    private (string mode, string tag) DropPlan(Point p)
+    {
+        if (_holdApp == null || _openFolder != null) return (null, null);
+        string self = "app:" + _holdApp.Aumid;
+        string tag = TagUnder(p);
+        if (tag == self) return (null, null);
+        if (tag != null && TileBounds(tag) is Rect r)
+        {
+            double f = (p.X - r.Left) / Math.Max(1, r.Width);
+            return (f < 0.25 ? "before" : f > 0.75 ? "after" : "into", tag);
+        }
+        // In the gap between tiles: the nearest tile on this page decides where it goes.
+        string bestTag = null; Rect best = default; double bestD = double.MaxValue;
+        foreach (var el in _tiles.Values.Concat(_folderTiles.Values))
+        {
+            if (el.Tag is not string tg || tg == self || TileBounds(tg) is not Rect b2) continue;
+            double dx = p.X - (b2.Left + b2.Width / 2), dy = p.Y - (b2.Top + b2.Height / 2);
+            double d = Math.Sqrt(dx * dx + dy * dy);
+            if (d < bestD) { bestD = d; bestTag = tg; best = b2; }
+        }
+        if (bestTag == null || bestD > Math.Max(best.Width, best.Height) * 1.6) return (null, null);
+        return (p.X < best.Left + best.Width / 2 ? "before" : "after", bestTag);
+    }
+
+    /// <summary>Where a tile is on screen (null if it is not currently shown).</summary>
+    private Rect? TileBounds(string tag)
+    {
+        try
+        {
+            FrameworkElement el = null;
+            if (tag.StartsWith("app:") && _tiles.TryGetValue(tag[4..], out var t)) el = t;
+            else if (tag.StartsWith("folder:") && _folderTiles.TryGetValue(tag[7..], out var f)) el = f;
+            if (el == null || !el.IsVisible || PresentationSource.FromVisual(el) == null) return null;
+            var r = new Rect(el.TranslatePoint(new Point(), this), el.RenderSize);
+            return r.Right < 0 || r.Left > ActualWidth ? null : r;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Lights up the tile the dragged app would go into, or shows a bar where it would be placed.</summary>
     private void UpdateDropHighlight(Point p)
     {
+        var (mode, tag) = DropPlan(p);
         Border el = null;
-        string tag = _holdApp == null ? null : TagUnder(p);
-        if (tag != null && tag != "app:" + _holdApp.Aumid)
+        if (mode == "into" && tag != null)
         {
             if (tag.StartsWith("app:") && _tiles.TryGetValue(tag[4..], out var t)) el = t as Border;
             else if (tag.StartsWith("folder:") && _folderTiles.TryGetValue(tag[7..], out var f)) el = f;
         }
+        // An open folder keeps its old behavior: the tile under the pointer lights up.
+        if (_openFolder != null && _holdApp != null)
+        {
+            string tg = TagUnder(p);
+            if (tg != null && tg != "app:" + _holdApp.Aumid && tg.StartsWith("app:") && _tiles.TryGetValue(tg[4..], out var t2)) el = t2 as Border;
+        }
+
+        if (mode == "before" || mode == "after")
+        {
+            if (TileBounds(tag) is Rect r)
+            {
+                if (_insertBar == null)
+                {
+                    _insertBar = new Border { Width = 4, CornerRadius = new CornerRadius(2), IsHitTestVisible = false };
+                    _insertBar.SetResourceReference(Border.BackgroundProperty, "Brush.Accent");
+                }
+                if (!_dragLayer.Children.Contains(_insertBar)) _dragLayer.Children.Add(_insertBar);
+                _insertBar.Height = r.Height * 0.85;
+                Canvas.SetLeft(_insertBar, (mode == "before" ? r.Left : r.Right) - 2);
+                Canvas.SetTop(_insertBar, r.Top + r.Height * 0.075);
+            }
+        }
+        else HideInsertBar();
+
         if (el == _dropHighlight) return;
         if (_dropHighlight != null)
         {
@@ -324,9 +430,34 @@ public sealed partial class AllAppsWindow
         }
     }
 
+    private void HideInsertBar()
+    {
+        if (_insertBar != null) _dragLayer.Children.Remove(_insertBar);
+    }
+
+    /// <summary>Puts the dragged app before or after a tile and remembers the order.</summary>
+    private void ReorderApp(AppEntry app, string targetTag, bool after)
+    {
+        if (FolderOf(app.Aumid) != null) { RemoveFromFolders(app.Aumid); SaveFolders(); }   // dragged out of a folder
+        var list = GridItems();
+        int from = list.FindIndex(o => IdOf(o) == app.Aumid);
+        if (from < 0) { Rebuild(); return; }
+        var moved = list[from];
+        list.RemoveAt(from);
+        string targetId = targetTag.StartsWith("app:") ? targetTag[4..] : targetTag;
+        int idx = list.FindIndex(o => IdOf(o) == targetId);
+        if (idx < 0) { Rebuild(); return; }
+        list.Insert(after ? idx + 1 : idx, moved);
+        SettingsStore.Current.AllAppsOrder = list.Select(IdOf).ToList();
+        SettingsStore.Save(raiseEvent: false);
+        Rebuild();
+    }
+
     private void EndTileDrag(Point p)
     {
+        var plan = DropPlan(p);
         UpdateDropHighlightClear();
+        HideInsertBar();
         var app = _holdApp;
         _tileDragging = false;
         _holdApp = null;
@@ -356,6 +487,7 @@ public sealed partial class AllAppsWindow
             return;
         }
 
+        if (plan.mode is "before" or "after") { ReorderApp(app, plan.tag, plan.mode == "after"); return; }
         if (target == null || target == "app:" + app.Aumid) return;
         if (target.StartsWith("folder:"))
         {

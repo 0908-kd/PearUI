@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -50,7 +50,7 @@ public sealed class BackgroundAppsPopup : BarPopup
 
     private void Render()
     {
-        var apps = BackgroundAppService.Instance.Apps;
+        var apps = Ordered(BackgroundAppService.Instance.Apps);
         string sig = string.Join("|", apps.Select(a => a.Target ?? a.ExePath));
         if (sig == _signature) return;          // nothing changed: leave the tiles alone (no flicker)
         _signature = sig;
@@ -64,6 +64,30 @@ public sealed class BackgroundAppsPopup : BarPopup
         }
         foreach (var app in apps) _grid.Children.Add(MakeTile(app));
         Resize();
+    }
+
+    private static string OrderKey(BackgroundApp a) => a.Target ?? a.ExePath ?? a.Name;
+
+    /// <summary>The apps in the order you arranged them (new ones at the end).</summary>
+    private static List<BackgroundApp> Ordered(IEnumerable<BackgroundApp> apps)
+    {
+        var order = SettingsStore.Current.BackgroundAppsOrder ?? new List<string>();
+        return apps.OrderBy(a => { int i = order.IndexOf(OrderKey(a)); return i < 0 ? int.MaxValue : i; }).ToList();
+    }
+
+    private void Move(BackgroundApp app, int delta)
+    {
+        var list = Ordered(BackgroundAppService.Instance.Apps);
+        int i = list.FindIndex(a => OrderKey(a) == OrderKey(app));
+        int j = Math.Clamp(i + delta, 0, list.Count - 1);
+        if (i < 0 || j == i) return;
+        var x = list[i];
+        list.RemoveAt(i);
+        list.Insert(j, x);
+        SettingsStore.Current.BackgroundAppsOrder = list.Select(OrderKey).ToList();
+        SettingsStore.Save(raiseEvent: false);
+        _signature = null;
+        Render();
     }
 
     /// <summary>The popup does not size itself to its content after it is shown, so do it when the grid changes.</summary>
@@ -128,7 +152,21 @@ public sealed class BackgroundAppsPopup : BarPopup
         var quit = new MenuItem { Header = "Quit" };
         quit.Click += async (_, _) => await QuitAsync(app);
         menu.Items.Add(open);
+        string adminExe = Launch.AdminExe(app.ExePath);
+        if (adminExe != null)
+        {
+            var admin = new MenuItem { Header = "Run as Administrator" };
+            admin.Click += (_, _) => { Launch.RunAsAdmin(adminExe); CloseMenu(); };
+            menu.Items.Add(admin);
+        }
         menu.Items.Add(quit);
+        var earlier = new MenuItem { Header = "Move Earlier" };
+        earlier.Click += (_, _) => Move(app, -1);
+        var later = new MenuItem { Header = "Move Later" };
+        later.Click += (_, _) => Move(app, 1);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(earlier);
+        menu.Items.Add(later);
         if (app.ExePath != null)
         {
             var reveal = new MenuItem { Header = "Show in File Explorer" };
