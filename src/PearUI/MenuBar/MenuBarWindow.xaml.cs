@@ -207,6 +207,7 @@ public partial class MenuBarWindow : OverlayWindow
         var app = WindowTracker.Instance.ForegroundApp;
         AppNameText.Text = app?.Name ?? "Desktop";
         MenuTitles.Visibility = app != null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateMenuProfile(app);   // a browser, File Explorer or VS Code get menus that suit them
     }
 
     // ===================== clock & status =====================
@@ -266,6 +267,14 @@ public partial class MenuBarWindow : OverlayWindow
         var s = SettingsStore.Current;
         ClipboardButton.Visibility = s.ClipboardHistory ? Visibility.Visible : Visibility.Collapsed;
 
+        // More items: notifications, disks, brightness, and the microphone and camera while they are in use.
+        NotificationsButton.Visibility = s.MenuBarShowNotifications ? Visibility.Visible : Visibility.Collapsed;
+        NotificationsGlyph.Text = SystemStatus.GetDoNotDisturb() ? "\uE7ED" : "\uEA8F";   // a bell, crossed out while Do Not Disturb is on
+        DisksButton.Visibility = s.MenuBarShowDisks ? Visibility.Visible : Visibility.Collapsed;
+        if (_brightnessSupported == null) _brightnessSupported = await Task.Run(() => SystemStatus.GetBrightness() != null);
+        BrightnessButton.Visibility = s.MenuBarShowBrightness && _brightnessSupported == true ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePrivacy(s);
+
         // Battery
         var bat = SystemStatus.GetBattery();
         BatteryButton.Visibility = bat.HasBattery ? Visibility.Visible : Visibility.Collapsed;
@@ -296,6 +305,32 @@ public partial class MenuBarWindow : OverlayWindow
         VolumeButton.ToolTip = mute ? "Muted" : $"Volume {(int)Math.Round(v * 100)}%";
 
         await UpdateMediaAsync();
+    }
+
+    private bool? _brightnessSupported;
+
+    /// <summary>The microphone shows orange while an app records (and stays while it is muted), the camera green while one uses it.</summary>
+    private void UpdatePrivacy(AppSettings s)
+    {
+        if (!s.MenuBarShowPrivacy) { MicButton.Visibility = CameraButton.Visibility = Visibility.Collapsed; return; }
+        var orange = new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A));
+        var green = new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58));
+
+        var mic = PrivacyUsage.InUse("microphone");
+        bool muted = AudioVolume.GetMicMute() || PrivacyUsage.AccessOff("microphone");
+        MicButton.Visibility = Visibility.Visible;   // always there, so the mute switch can be reached
+        if (mic.Count > 0) MicGlyph.Foreground = orange; else MicGlyph.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
+        MicGlyph.Text = muted ? "\uF781" : "\uE720";   // a slashed microphone while muted
+        MicGlyph.Opacity = 1;
+        MicButton.ToolTip = (muted ? "Microphone muted" : "Microphone") + (mic.Count > 0 ? " · in use by " + string.Join(", ", mic) : "");
+
+        var cam = PrivacyUsage.InUse("webcam");
+        bool camOff = PrivacyUsage.AccessOff("webcam");
+        CameraButton.Visibility = Visibility.Visible;
+        if (cam.Count > 0) CameraGlyph.Foreground = green; else CameraGlyph.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
+        CameraSlash.Visibility = camOff ? Visibility.Visible : Visibility.Collapsed;
+        CameraGlyph.Opacity = 1;
+        CameraButton.ToolTip = (camOff ? "Camera off for all apps" : "Camera") + (cam.Count > 0 ? " · in use by " + string.Join(", ", cam) : "");
     }
 
     /// <summary>Now-playing item; also runs the instant a track or play state changes.</summary>
@@ -339,6 +374,11 @@ public partial class MenuBarWindow : OverlayWindow
     }
 
     private void Volume_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(VolumeButton, () => new VolumePopup());
+    private void Mic_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(MicButton, () => new PrivacyPopup("microphone"));
+    private void Camera_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(CameraButton, () => new PrivacyPopup("webcam"));
+    private void Disks_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(DisksButton, () => new DisksPopup());
+    private void Brightness_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(BrightnessButton, () => new BrightnessPopup());
+    private void Notifications_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(NotificationsButton, () => new NotificationsPopup());
 
     private void Search_Click(object sender, RoutedEventArgs e) => App.Instance.ToggleLauncher();
     private void ControlCenter_Click(object sender, RoutedEventArgs e) => App.Instance.ToggleControlCenter(_screen);
@@ -396,11 +436,11 @@ public partial class MenuBarWindow : OverlayWindow
     }
 
     // ===================== menus =====================
-    private static readonly string[] Titles = { "File", "Edit", "View", "Window", "Help" };
-
     private void BuildMenuTitles()
     {
-        foreach (var title in Titles)
+        MenuTitles.Items.Clear();
+        _titleButtons.Clear();
+        foreach (var title in TitlesFor(_profile))
         {
             var b = new Button
             {
@@ -515,6 +555,8 @@ public partial class MenuBarWindow : OverlayWindow
     {
         IntPtr t() => _menuTarget;
         const byte C = K.Ctrl, S = K.Shift;
+        var custom = ProfileMenu(title);
+        if (custom != null) return custom;
         return title switch
         {
             "File" => Menu(

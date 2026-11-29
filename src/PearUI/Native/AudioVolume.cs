@@ -11,8 +11,15 @@ public static class AudioVolume
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator
     {
-        int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+        int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices);
         int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+    }
+
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceCollection
+    {
+        int GetCount(out uint count);
+        int Item(uint index, out IMMDevice device);
     }
 
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -39,12 +46,12 @@ public static class AudioVolume
         int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 
-    private static IAudioEndpointVolume GetEndpoint()
+    private static IAudioEndpointVolume GetEndpoint(int dataFlow = 0, int role = 1)
     {
         try
         {
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
-            if (enumerator.GetDefaultAudioEndpoint(0 /*eRender*/, 1 /*eMultimedia*/, out var device) != 0 || device == null)
+            if (enumerator.GetDefaultAudioEndpoint(dataFlow /*0 = playback, 1 = recording*/, role /*1 = multimedia, 0 = console*/, out var device) != 0 || device == null)
                 return null;
             var iid = typeof(IAudioEndpointVolume).GUID;
             device.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out object o);
@@ -77,6 +84,47 @@ public static class AudioVolume
         if (ep == null) return false;
         ep.GetMute(out bool m);
         return m;
+    }
+
+    /// <summary>Every microphone Windows has switched on (apps may use any of them, not only the default one).</summary>
+    private static List<IAudioEndpointVolume> Microphones()
+    {
+        var list = new List<IAudioEndpointVolume>();
+        try
+        {
+            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+            if (enumerator.EnumAudioEndpoints(1 /*recording*/, 1 /*active*/, out var devices) != 0 || devices == null) return list;
+            devices.GetCount(out uint n);
+            var iid = typeof(IAudioEndpointVolume).GUID;
+            for (uint i = 0; i < n; i++)
+            {
+                try
+                {
+                    devices.Item(i, out var d);
+                    d.Activate(ref iid, 23, IntPtr.Zero, out object o);
+                    if (o is IAudioEndpointVolume ep) list.Add(ep);
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    /// <summary>True when every microphone is muted.</summary>
+    public static bool GetMicMute()
+    {
+        var eps = Microphones();
+        if (eps.Count == 0) return false;
+        foreach (var ep in eps) { ep.GetMute(out bool m); if (!m) return false; }
+        return true;
+    }
+
+    /// <summary>Mutes or unmutes every microphone.</summary>
+    public static void SetMicMute(bool mute)
+    {
+        var g = Guid.Empty;
+        foreach (var ep in Microphones()) { try { ep.SetMute(mute, ref g); } catch { } }
     }
 
     public static void SetMute(bool mute)

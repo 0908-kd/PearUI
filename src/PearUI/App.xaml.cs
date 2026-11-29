@@ -221,6 +221,13 @@ public partial class App : Application
 
         if (changed(x => x.StageManager)) StageManager.StageManager.Instance.SetEnabled(s.StageManager);
 
+        // Notifications in PearUI's own look (Windows' own banners are turned off while this is on).
+        if (changed(x => x.CustomNotifications))
+        {
+            if (s.CustomNotifications) { Core.NotificationService.Instance.Start(); MenuBar.NotificationBanners.Start(); }
+            else { MenuBar.NotificationBanners.Stop(); Core.NotificationService.Instance.Stop(); }
+        }
+
         if (changed(x => x.ReplaceStartMenu))
         {
             _startBlocker?.Dispose();
@@ -547,6 +554,7 @@ public partial class App : Application
         try { Core.ClipboardHistory.Instance.SaveNow(); } catch { }
         try { Shell.CursorFinder.Instance.Stop(); } catch { }
         try { Shell.QuickLook.Instance.Stop(); } catch { }
+        try { MenuBar.NotificationBanners.Stop(); Core.NotificationService.RestoreBanners(); } catch { }   // Windows' banners come back
         try { Shell.MacContextMenu.Instance.Stop(); } catch { }
         try { TaskbarController.Show(); } catch { }
         try { _hotCorners?.Dispose(); } catch { }

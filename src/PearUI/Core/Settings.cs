@@ -66,6 +66,13 @@ public class AppSettings
     public bool Clock24Hour { get; set; }
     public bool ShowBatteryPercent { get; set; } = true;
     public bool ClipboardHistory { get; set; } = true;
+    /// <summary>More menu bar items (each can be switched off).</summary>
+    public bool MenuBarShowBrightness { get; set; } = true;
+    public bool MenuBarShowDisks { get; set; } = true;
+    public bool MenuBarShowNotifications { get; set; } = true;
+    /// <summary>Windows notifications show in PearUI's own banners and list instead of Windows' pop-ups.</summary>
+    public bool CustomNotifications { get; set; } = true;
+    public bool MenuBarShowPrivacy { get; set; } = true;
 
     // macOS-style icons from macOSicons.com (each person uses their own free API key)
     /// <summary>"Original", "BigSur" (rounded-square tiles) or "WhiteSur" (the WhiteSur icon theme) for every app.</summary>

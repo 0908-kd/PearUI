@@ -283,6 +283,15 @@
                             <CheckBox x:Name="ShowBatteryPercent" Content="Show battery percentage"/>
                             <Separator/>
                             <CheckBox x:Name="ClipboardHistoryBox" Content="Clipboard history (text only, kept until you clear it)"/>
+                            <Separator/>
+                            <CheckBox x:Name="MenuBarShowNotifications" Content="Notifications (a bell with the list and Do Not Disturb)"/>
+                            <CheckBox x:Name="CustomNotifications" Content="Show notifications in PearUI instead of Windows' pop-ups" Margin="22,4,0,0"/>
+                            <Separator/>
+                            <CheckBox x:Name="MenuBarShowDisks" Content="Disks (how full each drive is)"/>
+                            <Separator/>
+                            <CheckBox x:Name="MenuBarShowBrightness" Content="Brightness (when the screen supports it)"/>
+                            <Separator/>
+                            <CheckBox x:Name="MenuBarShowPrivacy" Content="Microphone and camera (shown while in use, with a mute switch)"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>

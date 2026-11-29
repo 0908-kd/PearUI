@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace PearUI.Native;
@@ -30,8 +30,15 @@ public static class AppAudio
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator
     {
-        int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+        int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices);
         int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+    }
+
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceCollection
+    {
+        int GetCount(out uint count);
+        int Item(uint index, out IMMDevice device);
     }
 
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -131,6 +138,46 @@ public static class AppAudio
         }
         catch (Exception ex) { Log(ex); }
         return result.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Names of the apps that are recording from a microphone right now (an active capture session on any microphone).</summary>
+    public static List<string> ActiveRecorders()
+    {
+        var names = new List<string>();
+        try
+        {
+            var enumerator = (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
+            if (enumerator.EnumAudioEndpoints(1 /*recording*/, 1 /*active devices*/, out var devices) != 0 || devices == null) return names;
+            devices.GetCount(out uint devCount);
+            var iid = typeof(IAudioSessionManager2).GUID;
+            for (uint d = 0; d < devCount; d++)
+            {
+                try
+                {
+                    devices.Item(d, out var device);
+                    device.Activate(ref iid, 23, IntPtr.Zero, out object o);
+                    ((IAudioSessionManager2)o).GetSessionEnumerator(out var sessions);
+                    sessions.GetCount(out int count);
+                    for (int i = 0; i < count; i++)
+                    {
+                        try
+                        {
+                            sessions.GetSession(i, out var ctl);
+                            ctl.GetState(out int state);
+                            if (state != 1 /*active*/ || ctl.IsSystemSoundsSession() == 0) continue;
+                            ctl.GetProcessId(out uint pid);
+                            if (pid == 0 || pid == (uint)Environment.ProcessId) continue;
+                            var (name, _) = Describe(pid);
+                            if (!string.IsNullOrWhiteSpace(name)) names.Add(name);
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+            }
+        }
+        catch (Exception ex) { Log(ex); }
+        return names.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private static void Log(Exception ex)
