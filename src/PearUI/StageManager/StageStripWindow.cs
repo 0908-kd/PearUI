@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -50,6 +50,8 @@ public sealed class StageStripWindow : OverlayWindow
         Closed += (_, _) =>
         {
             _tick.Stop();
+            _thumbTimer.Stop();
+            foreach (var c in _cards.Values) DropThumb(c);
             _manager.StripChanged -= OnStripChanged;
         };
     }
@@ -172,6 +174,7 @@ public sealed class StageStripWindow : OverlayWindow
         public readonly Grid Face = new();
         public Image Badge;
         public ImageSource Snap;
+        public IntPtr Thumb;   // a live Windows window preview, used while there is no saved picture
         public string IconSource;
         public AxisAngleRotation3D Rotation;
         public readonly ScaleTransform Scale = new(1, 1);
@@ -179,6 +182,64 @@ public sealed class StageStripWindow : OverlayWindow
     }
 
     private readonly Dictionary<IntPtr, Card> _cards = new();
+
+    // ===================== live pictures for windows without a saved one =====================
+    // A window nobody has seen come off the stage (minimized by hand, opened before Stage Manager started) has no saved picture.
+    // Instead of its icon, the window itself is shown through Windows' own live window previews.
+    private readonly DispatcherTimer _thumbTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private bool _thumbTimerHooked;
+
+    private void EnsureThumb(Card card)
+    {
+        if (card.Thumb == IntPtr.Zero)
+        {
+            try
+            {
+                if (Win32.DwmRegisterThumbnail(Handle, card.Window.Hwnd, out var th) == 0 && th != IntPtr.Zero) card.Thumb = th;
+            }
+            catch { }
+        }
+        if (card.Thumb == IntPtr.Zero) return;
+        if (!_thumbTimerHooked) { _thumbTimerHooked = true; _thumbTimer.Tick += (_, _) => SyncThumbs(); _thumbTimer.Start(); }
+    }
+
+    private static void DropThumb(Card card)
+    {
+        if (card.Thumb == IntPtr.Zero) return;
+        try { Win32.DwmUnregisterThumbnail(card.Thumb); } catch { }
+        card.Thumb = IntPtr.Zero;
+    }
+
+    /// <summary>Puts each live picture where its card is now (cards slide, grow and fade, and so does the picture).</summary>
+    private void SyncThumbs()
+    {
+        double s = Win32.GetScaleForWindow(Handle);
+        foreach (var card in _cards.Values)
+        {
+            if (card.Thumb == IntPtr.Zero) continue;
+            try
+            {
+                Win32.DwmQueryThumbnailSourceSize(card.Thumb, out var src);
+                double fade = Math.Min(_list.Opacity, card.Root.Opacity);
+                bool show = _shown && IsVisible && src.X > 0 && src.Y > 0 && fade > 0.04 && card.Root.IsVisible && _list.Children.Contains(card.Root);
+                var props = new Win32.DWM_THUMBNAIL_PROPERTIES { dwFlags = Win32.DWM_TNP_VISIBLE, fVisible = show };
+                if (show)
+                {
+                    // the card as drawn now (including its slide and zoom), inset a little, with the window's own proportions
+                    var area = card.Root.TransformToAncestor(this).TransformBounds(new Rect(0, 0, card.Root.Width, card.Root.Height));
+                    double bw = area.Width * 0.9, bh = area.Height * 0.78;
+                    double k = Math.Min(bw / src.X, bh / src.Y);
+                    double tw = src.X * k, th = src.Y * k;
+                    double left = area.Left + (area.Width - tw) / 2, top = area.Top + (area.Height - th) / 2 - 2;
+                    props.dwFlags |= Win32.DWM_TNP_RECTDESTINATION | Win32.DWM_TNP_OPACITY;
+                    props.rcDestination = new Win32.RECT { Left = (int)Math.Round(left * s), Top = (int)Math.Round(top * s), Right = (int)Math.Round((left + tw) * s), Bottom = (int)Math.Round((top + th) * s) };
+                    props.opacity = (byte)Math.Clamp((int)(255 * fade), 0, 255);
+                }
+                Win32.DwmUpdateThumbnailProperties(card.Thumb, ref props);
+            }
+            catch { }
+        }
+    }
 
     /// <summary>
     /// Brings the cards in line with the manager. Existing cards are kept (no flicker): new ones slide in,
@@ -199,6 +260,7 @@ public sealed class StageStripWindow : OverlayWindow
 
         foreach (var gone in _cards.Keys.Where(k => !keep.Contains(k)).ToList())
         {
+            DropThumb(_cards[gone]);
             _list.Children.Remove(_cards[gone].Root);
             _cards.Remove(gone);
         }
@@ -314,6 +376,8 @@ public sealed class StageStripWindow : OverlayWindow
             LoadIcon(card.Badge, icon);
         }
 
+        if (snap != null) DropThumb(card); else EnsureThumb(card);
+
         if (!ReferenceEquals(snap, card.Snap) || card.Face.Children.Count == 0)
         {
             card.Snap = snap;
@@ -339,6 +403,7 @@ public sealed class StageStripWindow : OverlayWindow
                 var bigIcon = new Image { Width = 40, Height = 40 };
                 placeholder.Child = bigIcon;
                 LoadIcon(bigIcon, icon);
+                if (card.Thumb != IntPtr.Zero) placeholder.Opacity = 0;   // the window itself is shown instead
                 card.Face.Children.Add(placeholder);
             }
         }

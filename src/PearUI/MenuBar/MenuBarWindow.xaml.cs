@@ -46,6 +46,7 @@ public partial class MenuBarWindow : OverlayWindow
         BuildMenuTitles();
         LogoButton.MouseEnter += Title_MouseEnter;
         AppNameButton.MouseEnter += Title_MouseEnter;
+        SizeChanged += (_, _) => FitMedia();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }
@@ -208,6 +209,7 @@ public partial class MenuBarWindow : OverlayWindow
         AppNameText.Text = app?.Name ?? "Desktop";
         MenuTitles.Visibility = app != null ? Visibility.Visible : Visibility.Collapsed;
         UpdateMenuProfile(app);   // a browser, File Explorer or VS Code get menus that suit them
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FitMedia));
     }
 
     // ===================== clock & status =====================
@@ -299,15 +301,40 @@ public partial class MenuBarWindow : OverlayWindow
 
         // Volume
         float v = AudioVolume.GetVolume();
+        if (v < 0) { await Task.Delay(150); v = AudioVolume.GetVolume(); }   // Windows briefly has no answer while it reshuffles audio devices: ask again
         bool mute = AudioVolume.GetMute();
-        VolumeButton.Visibility = v < 0 ? Visibility.Collapsed : Visibility.Visible;
-        VolumeGlyph.Text = mute ? "" : v <= 0.001 ? "" : v < 0.34 ? "" : v < 0.67 ? "" : "";
-        VolumeButton.ToolTip = mute ? "Muted" : $"Volume {(int)Math.Round(v * 100)}%";
+        // Once the sound item has shown, it stays: while Windows has no answer (headphones connecting, devices switching) it keeps its last look.
+        // It is only hidden on a PC that has never had a sound device.
+        if (v >= 0) { _volumeSeen = true; VolumeButton.Visibility = Visibility.Visible; }
+        else if (!_volumeSeen) VolumeButton.Visibility = Visibility.Collapsed;
+        if (v >= 0) VolumeGlyph.Text = mute ? "" : v <= 0.001 ? "" : v < 0.34 ? "" : v < 0.67 ? "" : "";
+        if (v >= 0) VolumeButton.ToolTip = mute ? "Muted" : $"Volume {(int)Math.Round(v * 100)}%";
 
         await UpdateMediaAsync();
     }
 
+    /// <summary>
+    /// The song's name is only shown while there is room for it. When the app menus on the left and the items on the right
+    /// would run into each other, only the play or pause icon is left.
+    /// </summary>
+    private void FitMedia()
+    {
+        try
+        {
+            if (MediaButton.Visibility != Visibility.Visible || ActualWidth <= 0) return;
+            MediaText.Visibility = Visibility.Visible;   // measure with the name in place
+            var inf = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            LeftPanel.Measure(inf);
+            RightPanel.Measure(inf);
+            bool crowded = LeftPanel.DesiredSize.Width + RightPanel.DesiredSize.Width + 40 > ActualWidth;
+            MediaText.Visibility = crowded ? Visibility.Collapsed : Visibility.Visible;
+            MediaGlyph.Margin = crowded ? new Thickness(0) : new Thickness(0, 0, 6, 0);
+        }
+        catch { }
+    }
+
     private bool? _brightnessSupported;
+    private bool _volumeSeen;
 
     /// <summary>The microphone shows orange while an app records (and stays while it is muted), the camera green while one uses it.</summary>
     private void UpdatePrivacy(AppSettings s)
@@ -344,6 +371,7 @@ public partial class MenuBarWindow : OverlayWindow
             MediaText.Text = string.IsNullOrWhiteSpace(media.Artist) ? media.Title : $"{media.Title} — {media.Artist}";
         }
         else MediaButton.Visibility = Visibility.Collapsed;
+        FitMedia();
     }
 
     private void OnMediaChanged() => Dispatcher.BeginInvoke(async () => { try { await UpdateMediaAsync(); } catch { } });
@@ -521,6 +549,7 @@ public partial class MenuBarWindow : OverlayWindow
         Item("Welcome to PearUI…", () => App.Instance.ShowOnboarding()),
         Item("PearUI Settings…", () => App.Instance.ShowSettings()),
         Item("Check for Updates…", async () => Shell.ShortcutToast.Show("", await App.Instance.CheckForUpdates(manual: true))),
+        Item("Restart PearUI", () => App.Instance.Restart()),
         Item("Quit PearUI", () => App.Instance.Quit()));
 
     private List<GlassMenu.Entry> BuildAppMenu()

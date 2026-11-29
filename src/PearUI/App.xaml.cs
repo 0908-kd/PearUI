@@ -541,6 +541,24 @@ public partial class App : Application
     private static Drawing.Icon CreateTrayIcon() => Shell.PearLogo.CreateIcon(32);
 
     // ===================== shutdown =====================
+    /// <summary>Quits and starts PearUI again a moment later.</summary>
+    public void Restart()
+    {
+        try
+        {
+            string exe = Environment.ProcessPath;
+            // Started through the .NET host (dotnet PearUI.dll): start it the same way.
+            string args = System.IO.Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+                ? "\"" + typeof(App).Assembly.Location + "\" " : "";
+            // A little helper waits a couple of seconds, so this copy has let go of its single-instance lock first.
+            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c ping 127.0.0.1 -n 3 >nul & start \"\" \"{exe}\" {args}")
+            { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
+            System.Diagnostics.Process.Start(psi);
+        }
+        catch { return; }   // could not set up the restart: stay running
+        Quit();
+    }
+
     public void Quit()
     {
         if (_quitting) return;

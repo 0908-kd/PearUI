@@ -19,11 +19,15 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Run as Administrator** in the right-click menu of an app in All Apps, in the Dock and in the background-apps flyout.
 
 ### Changed
+- The song in the menu bar shows its name only while there is room: when the app menus and the items on the right would run into each other, only the play or pause icon is left.
+- The pear menu has **Restart PearUI**.
 - **Control Center** has a new look, closer to macOS Big Sur: one card for Wi-Fi, Bluetooth and Dark Mode, a Focus card, Stage Manager and Screen Mirroring as square tiles, then Display, Sound and now-playing, all in one frosted-glass panel. The row of shortcut buttons and the right-click lists on Wi-Fi and Bluetooth are gone.
 - **Rearranging Dock icons** is animated like macOS: the icon you drag lifts and follows the pointer, the others slide out of its way, and it settles into place when you let go.
 - The **update window** is frosted glass like Settings and About This PC.
 
 ### Fixed
+- Stage Manager shows the window itself in its strip instead of just the app icon, even for windows you minimized yourself or that were open before it started (it no longer needs the window to be opened first). Those previews are live and flat; windows it tucked away itself keep their tilted picture.
+- The sound item in the menu bar no longer disappears and comes back now and then: it is only hidden when there really is no sound device, not when Windows misses one answer.
 - **Focus** (Control Center) now really silences notifications. Windows only reads that setting when its notification service starts, so PearUI restarts the service when you turn Focus on or off. Before, banners from apps such as WhatsApp kept popping up until the next sign-in.
 
 ### Removed

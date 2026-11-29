@@ -1,4 +1,4 @@
-using PearUI.Core;
+﻿using PearUI.Core;
 using PearUI.Native;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
@@ -155,6 +155,17 @@ public sealed class StageManager
                 g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                 g.DrawImage(bmp, new System.Drawing.Rectangle(0, 0, tw, th), crop, System.Drawing.GraphicsUnit.Pixel);
             }
+            // A blank picture (some windows only give black or white when they are minimized) is worse than none: the strip then shows the window itself.
+            double sum = 0, sum2 = 0; int count = 0;
+            for (int y = 0; y < th; y += Math.Max(1, th / 12))
+                for (int x = 0; x < tw; x += Math.Max(1, tw / 12))
+                {
+                    var c = small.GetPixel(x, y);
+                    double l = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B;
+                    sum += l; sum2 += l * l; count++;
+                }
+            double mean = count > 0 ? sum / count : 0, sd = count > 0 ? Math.Sqrt(Math.Max(0, sum2 / count - mean * mean)) : 0;
+            if (sd < 2.5) { _snapshots.Remove(hwnd); return; }
             IntPtr hb = small.GetHbitmap();
             try
             {
