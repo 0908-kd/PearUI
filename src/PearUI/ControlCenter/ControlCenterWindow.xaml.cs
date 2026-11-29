@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -22,9 +22,12 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
     private readonly DispatcherTimer _sync = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private bool _syncing;
 
-    public ControlCenterWindow() : base(Shell.SurfaceKind.Transparent, noActivate: false) // no outer panel: tiles float on the desktop
+    /// <summary>Frosted glass that stays readable in the light theme.</summary>
+    protected override System.Windows.Media.Color GlassTint => ThemeManager.ReadableGlassTint;
+
+    public ControlCenterWindow() : base(Shell.SurfaceKind.Popup, noActivate: false) // an outer frosted box holds the cards
     {
-        FallbackCornerRadius = 16;
+        FallbackCornerRadius = 14;
         InitializeComponent();
         ApplyTileBrushes();
         ThemeManager.ThemeChanged += () => Dispatcher.BeginInvoke(ApplyTileBrushes); // follow dark/light switches live
@@ -48,16 +51,17 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
         ShowPanel(screen);
     }
 
-    // The panel has no frosted backdrop of its own, so the tiles need to be solid enough to read on any wallpaper.
+    // The cards sit on the frosted panel, so they are only lightly tinted.
     private void ApplyTileBrushes()
     {
         bool dark = ThemeManager.IsDark;
         static System.Windows.Media.SolidColorBrush B(byte a, byte r, byte g, byte b) =>
             new(System.Windows.Media.Color.FromArgb(a, r, g, b));
-        Resources["Brush.Tile"] = dark ? B(0xE6, 0x2A, 0x2A, 0x2E) : B(0xEB, 0xFF, 0xFF, 0xFF);
+        Resources["Brush.Tile"] = dark ? B(0x2E, 0xFF, 0xFF, 0xFF) : B(0xA8, 0xFF, 0xFF, 0xFF);   // soft cards on the frosted panel
         Resources["Brush.TileIcon"] = dark ? B(0x4D, 0xFF, 0xFF, 0xFF) : B(0x26, 0x00, 0x00, 0x00);
         Resources["Brush.SliderTrack"] = dark ? B(0x59, 0xFF, 0xFF, 0xFF) : B(0x33, 0x00, 0x00, 0x00);
         Resources["Brush.Separator"] = dark ? B(0x80, 0xFF, 0xFF, 0xFF) : B(0x55, 0x00, 0x00, 0x00);
+        Resources["Brush.CardEdge"] = dark ? B(0x30, 0xFF, 0xFF, 0xFF) : B(0x22, 0x00, 0x00, 0x00);   // the thin edge of each card
     }
 
     private void ShowPanel(Forms.Screen screen)
@@ -74,7 +78,6 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
         Activate();
         Win32.SetForegroundWindow(hwnd);
         _ = RefreshAsync(lightweight: false);
-        _ = Shell.NetworkMenus.PrescanWifiAsync(); // fresh network list for a right-click
         _refresh.Start();
         _sync.Start();
     }
@@ -113,6 +116,9 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
 
             FocusToggle.IsChecked = SystemStatus.GetDoNotDisturb();
             DarkToggle.IsChecked = ThemeManager.IsDark; // what PearUI shows, not only what Windows is set to
+            FocusSub.Text = FocusToggle.IsChecked == true ? "Do Not Disturb" : "Off";
+            BluetoothSub.Text = !BluetoothToggle.IsEnabled ? "Unavailable" : BluetoothToggle.IsChecked == true ? "On" : "Off";
+            DarkSub.Text = DarkToggle.IsChecked == true ? "On" : "Off";
 
             SyncVolume();
 
@@ -160,16 +166,11 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
         if (b != null) { BrightnessSlider.Value = b.Value; _lastBrightness = b.Value; }
     }
 
-    // ---------- shortcuts row ----------
-    private static void Launch(string target)
+    private void Focus_Click(object sender, RoutedEventArgs e)
     {
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true }); } catch { }
+        SystemStatus.SetDoNotDisturb(FocusToggle.IsChecked == true);
+        FocusSub.Text = FocusToggle.IsChecked == true ? "Do Not Disturb" : "Off";
     }
-    private void Calc_Click(object sender, RoutedEventArgs e) { HidePanel(); Launch("calc.exe"); }
-    private void Clock_Click(object sender, RoutedEventArgs e) { HidePanel(); Launch("ms-clock:"); }
-    private void Snip_Click(object sender, RoutedEventArgs e) { HidePanel(); Launch("ms-screenclip:"); }
-    private void Settings_Click(object sender, RoutedEventArgs e) { HidePanel(); Launch("ms-settings:"); }
-    private void Focus_Click(object sender, RoutedEventArgs e) => SystemStatus.SetDoNotDisturb(FocusToggle.IsChecked == true);
 
     // ---------- toggles ----------
     private async void Wifi_Click(object sender, RoutedEventArgs e)
@@ -186,21 +187,6 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
         await RefreshAsync(false);
     }
 
-    // Right-click: choose a Wi‑Fi network / Bluetooth device (the panel closes as the menu takes focus).
-    private async void Wifi_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        var p = WifiToggle.PointToScreen(new Point(0, WifiToggle.ActualHeight));
-        await Shell.NetworkMenus.ShowWifiMenuAsync((int)p.X, (int)p.Y);
-    }
-
-    private async void Bluetooth_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        var p = BluetoothToggle.PointToScreen(new Point(0, BluetoothToggle.ActualHeight));
-        await Shell.NetworkMenus.ShowBluetoothMenuAsync((int)p.X, (int)p.Y);
-    }
-
     private void Dark_Click(object sender, RoutedEventArgs e)
     {
         bool dark = DarkToggle.IsChecked == true;
@@ -213,6 +199,7 @@ public partial class ControlCenterWindow : Shell.OverlayWindow
             SettingsStore.Save();
         }
         ThemeManager.Apply();
+        DarkSub.Text = dark ? "On" : "Off";
     }
 
     // ---------- sliders ----------

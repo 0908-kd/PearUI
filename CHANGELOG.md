@@ -10,6 +10,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Your own order in the background-apps flyout** (right-click an app → Move Earlier / Move Later).
 
 ### Changed
+- Control Center has a new look, closer to macOS Big Sur: one card for Wi-Fi, Bluetooth and Dark Mode (blue icons when on, with the current state beneath), a Focus card, Stage Manager and Screen Mirroring as square tiles, then Display, Sound and now-playing cards. The cards sit in one frosted-glass panel and have gently rounded corners.
 - Rearranging Dock icons is animated like macOS: the icon you drag lifts slightly and follows the pointer, the others slide smoothly out of its way, and it settles into its place when you let go. The Dock stops magnifying while you drag so the icons stay steady.
 
 ### Removed
