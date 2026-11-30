@@ -341,7 +341,7 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
             var line = new Grid { Margin = new Thickness(6, 2, 6, 2) };
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var l = new TextBlock { Text = label, FontSize = 12, Opacity = 0.75 };
+            var l = new TextBlock { Text = Loc.T(label), FontSize = 12, Opacity = 0.75 };
             var v = new TextBlock { Text = value, FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right, Foreground = color };
             if (color == null) v.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
             l.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
@@ -377,11 +377,11 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
             case "Energy":
             {
                 var power = System.Windows.Forms.SystemInformation.PowerStatus;
-                string battery = power.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) ? "No battery"
+                string battery = power.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) ? Loc.T("No battery")
                                : $"{Math.Round(power.BatteryLifePercent * 100)}%";
                 Rows(_left, ("Total Energy Impact:", _energySum.ToString("0.0", CultureInfo.CurrentCulture), null), ("Estimated from CPU and disk use", "", null));
                 Rows(_right, ("Battery:", battery, null),
-                     ("Power Source:", power.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online ? "AC Power" : "Battery", null));
+                     ("Power Source:", power.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online ? Loc.T("AC Power") : Loc.T("Battery"), null));
                 break;
             }
             case "Disk":

@@ -820,5 +820,7 @@ internal static class LocVi
         ["Threads:  {0}     Handles:  {1}"] = "Luồng:  {0}     Handles:  {1}",
         ["Disk:  {0} read, {1} written"] = "Ổ đĩa:  đọc {0}, ghi {1}",
         ["Network:  {0} connections, {1} listening ports"] = "Mạng:  {0} kết nối, {1} cổng đang mở",
+        ["macOS Icon…"] = "Biểu tượng macOS…",
+        ["macOS Icon… (add a key in Settings → Dock)"] = "Biểu tượng macOS… (thêm khóa API trong Cài đặt → Dock)",
     };
 }
