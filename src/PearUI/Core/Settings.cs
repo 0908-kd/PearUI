@@ -32,7 +32,8 @@ public class AppSettings
 
     // General
     public bool StartWithWindows { get; set; }
-    public bool HideTaskbar { get; set; }
+    /// <summary>Hide the Windows taskbar so the Dock is the only one. On by default; the taskbar returns when PearUI quits.</summary>
+    public bool HideTaskbar { get; set; } = true;
     /// <summary>The Windows key opens All Apps instead of the Start menu.</summary>
     public bool ReplaceStartMenu { get; set; }
     /// <summary>The language of the text in PearUI: "System" (follow Windows), "en" or "pt".</summary>
@@ -142,6 +143,9 @@ public class AppSettings
     public string HotCornerBottomLeft { get; set; } = "Mission Control";
     public string HotCornerBottomRight { get; set; } = "Desktop";
 
+    /// <summary>Which settings migrations have run on this file (see SettingsStore.Migrate). 0 = a file from before versioning.</summary>
+    public int SettingsVersion { get; set; }
+
     // Windows
     public bool WindowControlsEnabled { get; set; } = true;
     /// <summary>"Left" (macOS) or "Right" (in place of the Windows buttons, never covers app content).</summary>
@@ -198,6 +202,42 @@ public static class SettingsStore
             Current.PinnedApps = DefaultPins();
             Save(raiseEvent: false);
         }
+
+        Migrate();
+    }
+
+    /// <summary>Bump when a default changes in a way that existing settings files must follow (see <see cref="Migrate"/>).</summary>
+    private const int CurrentVersion = 2;
+
+    /// <summary>
+    /// A new default only reaches people who have no settings file yet: everyone upgrading keeps the value an older version saved.
+    /// Each step below runs once per settings file, then the version is stamped so later choices are never overridden.
+    /// </summary>
+    private static void Migrate()
+    {
+        if (Current.SettingsVersion >= CurrentVersion) return;
+
+        // v1: the Mac window buttons were off and on the left until 1.5.x; they are now on and on the right, in place of the Windows
+        // buttons. Before this version Settings had no switch or position for them, so the old saved values were only ever the old
+        // defaults, never a choice.
+        if (Current.SettingsVersion < 1)
+        {
+            Current.WindowControlsEnabled = true;
+            Current.WindowControlsPosition = "Right";
+            Current.InjectWindowControls = true;
+        }
+
+        // v2: PearUI's own taskbar (the Dock) is the default experience: the Dock is shown and the Windows taskbar is hidden while PearUI runs.
+        // Both were off by default for older installs (HideTaskbar) or could have been switched off (DockEnabled); everyone is moved
+        // to the new default once, and can still switch either off afterwards in Settings.
+        if (Current.SettingsVersion < 2)
+        {
+            Current.DockEnabled = true;
+            Current.HideTaskbar = true;
+        }
+
+        Current.SettingsVersion = CurrentVersion;
+        Save(raiseEvent: false);
     }
 
     public static void Save(bool raiseEvent = true)

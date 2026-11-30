@@ -4,6 +4,9 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+- **Mac window buttons were off, and on the left, after updating.** A new default only reached people with no settings file, so everyone upgrading kept the old saved values (off, left). PearUI now carries out a one-time settings migration on the first start of this version that turns the buttons on and puts them on the right, in place of the Windows buttons. The same one-time migration also turns on the Dock and hides the Windows taskbar while PearUI runs (the taskbar comes back when you quit), which are now the defaults. After that, your own choices in Settings are never overridden.
+
 ## [1.5.8] - 2026-11-30
 
 ### Added
