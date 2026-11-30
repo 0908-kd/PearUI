@@ -139,6 +139,8 @@ internal static class Loc
                 case HeaderedContentControl hc when hc.Header is string hcs: hc.Header = T(hcs); break;
                 case ContentControl cc when cc.Content is string cs: cc.Content = T(cs); break;
             }
+            if (fe is System.Windows.Controls.Primitives.ToggleButton tbBtn && tbBtn.Tag is string tag && tag.Length > 1)
+                tbBtn.Tag = T(tag);
             if (fe.ToolTip is string tip) fe.ToolTip = T(tip);
         }
         catch { }

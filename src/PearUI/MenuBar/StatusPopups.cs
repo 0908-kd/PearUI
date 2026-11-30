@@ -98,7 +98,7 @@ public sealed class BatteryPopup : BarPopup
     {
         if (b.SecondsLeft < 0) return "—";
         int minutes = b.SecondsLeft / 60;
-        return minutes >= 60 ? $"{minutes / 60} h {minutes % 60} min" : $"{Math.Max(1, minutes)} min";
+        return minutes >= 60 ? Loc.F("{0} h {1} min", minutes / 60, minutes % 60) : Loc.F("{0} min", Math.Max(1, minutes));
     }
 
     private static TextBlock Value(string text) => new() { Text = text, FontSize = 12.5, Opacity = 0.65, HorizontalAlignment = HorizontalAlignment.Right };

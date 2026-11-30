@@ -148,8 +148,14 @@ public partial class SettingsWindow : Shell.OverlayWindow
         foreach (ComboBoxItem i in AllAppsHotkeyBox.Items) if ((string)i.Content == S.AllAppsHotkey) AllAppsHotkeyBox.SelectedItem = i;
         foreach (var (box, value) in new[] { (HotTL, S.HotCornerTopLeft), (HotTR, S.HotCornerTopRight), (HotBL, S.HotCornerBottomLeft), (HotBR, S.HotCornerBottomRight) })
         {
-            box.ItemsSource = Shell.Features.HotCornerActions;
-            box.SelectedItem = Shell.Features.HotCornerActions.Contains(value) ? value : "None";
+            box.Items.Clear();
+            string sel = Shell.Features.HotCornerActions.Contains(value) ? value : "None";
+            foreach (var a in Shell.Features.HotCornerActions)
+            {
+                var item = new ComboBoxItem { Tag = a, Content = Loc.T(a) };
+                box.Items.Add(item);
+                if (a == sel) box.SelectedItem = item;
+            }
         }
         TransparencyWarning.Visibility = Backdrop.SystemTransparencyEnabled ? Visibility.Collapsed : Visibility.Visible;
 
@@ -251,12 +257,12 @@ public partial class SettingsWindow : Shell.OverlayWindow
             S.AllAppsHotkey = (string)item.Content;
             Changed();
         };
-        HotTL.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerTopLeft = HotTL.SelectedItem as string; Changed(); } };
-        HotTR.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerTopRight = HotTR.SelectedItem as string; Changed(); } };
-        HotBL.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerBottomLeft = HotBL.SelectedItem as string; Changed(); } };
-        HotBR.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerBottomRight = HotBR.SelectedItem as string; Changed(); } };
+        HotTL.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerTopLeft = (HotTL.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
+        HotTR.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerTopRight = (HotTR.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
+        HotBL.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerBottomLeft = (HotBL.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
+        HotBR.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerBottomRight = (HotBR.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
 
-        ThemeBox.SelectionChanged += (_, _) => { if (_loading) return; S.Theme = ((ComboBoxItem)ThemeBox.SelectedItem).Content as string; Changed(); };
+        ThemeBox.SelectionChanged += (_, _) => { if (_loading) return; S.Theme = ThemeBox.SelectedIndex switch { 1 => "Light", 2 => "Dark", _ => "System" }; Changed(); };
         AccentBox.SelectionChanged += (_, _) => { if (_loading) return; S.Accent = AccentBox.SelectedItem as string ?? "System"; Changed(); };
         HotkeyBox.SelectionChanged += (_, _) =>
         {
