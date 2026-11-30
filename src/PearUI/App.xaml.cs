@@ -160,6 +160,7 @@ public partial class App : Application
         _windowFitter = new WindowFitter();
         _captionHider = new WindowControls.CaptionButtonHider();
         _hookInjector = new WindowControls.WindowHookInjector();
+        WindowControls.WindowAnimator.Warm();
 
         SettingsStore.Changed += () => Dispatcher.BeginInvoke(() => ApplySettings(false));
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(OnDisplaysChanged);
@@ -324,8 +325,36 @@ public partial class App : Application
     private static AppSettings Clone(AppSettings s) =>
         JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(s));
 
+    // A game entering full screen changes the display mode, and Windows reports that as a display change: PearUI then rebuilds the menu
+    // bar and the Dock. Those are new windows, and new windows on top of a full-screen game make it give up full screen and minimise
+    // itself (about two seconds after it started, every time). So nothing is rebuilt while a game is in front: it waits until it has gone.
+    private bool _rebuildPending;
+    private DispatcherTimer _rebuildRetry;
+
+    private bool DeferWhileGameInFront()
+    {
+        if (!GameDetector.IsGameInFront()) return false;
+        _rebuildPending = true;
+        _rebuildRetry ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _rebuildRetry.Tick -= RetryRebuild;
+        _rebuildRetry.Tick += RetryRebuild;
+        _rebuildRetry.Start();
+        return true;
+    }
+
+    private void RetryRebuild(object sender, EventArgs e)
+    {
+        if (GameDetector.IsGameInFront()) return;
+        _rebuildRetry.Stop();
+        if (!_rebuildPending) return;
+        _rebuildPending = false;
+        RebuildMenuBars();
+        RebuildDock();
+    }
+
     private void RebuildMenuBars()
     {
+        if (DeferWhileGameInFront()) return;
         foreach (var m in _menuBars) m.Close();
         _menuBars.Clear();
         if (!SettingsStore.Current.MenuBarEnabled) return;
@@ -341,6 +370,7 @@ public partial class App : Application
 
     private void RebuildDock()
     {
+        if (DeferWhileGameInFront()) return;
         _dock?.Close();
         _dock = null;
         if (!SettingsStore.Current.DockEnabled) return;
@@ -394,6 +424,16 @@ public partial class App : Application
         var p = Forms.Cursor.Position;
         popup.ShowAt(p.X, p.Y);
     }
+
+    /// <summary>Screen position of the Dock icon for a window's app, or false when it has none (not running there, Dock hidden).</summary>
+    public bool TryGetDockIconCenter(IntPtr hwnd, out System.Windows.Point center)
+    {
+        center = default;
+        return _dock != null && _dock.TryGetIconCenter(hwnd, out center);
+    }
+
+    /// <summary>A window to insert other topmost windows below, so they never cover the Dock; zero when there is no Dock showing.</summary>
+    public IntPtr DockZAnchor() => _dock?.ZAnchor() ?? IntPtr.Zero;
 
     public bool ControlCenterOpen => _controlCenter?.IsVisible == true;
 

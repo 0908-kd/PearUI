@@ -84,8 +84,22 @@ public sealed class StageStripWindow : OverlayWindow
     });
 
     // ===================== visibility =====================
+    private bool _suspendedForGame;
+
     private void Tick()
     {
+        // Nothing of ours may sit over a game: even a see-through window on top of it can knock it out of full screen.
+        {
+            bool game = GameDetector.IsGameInFront();
+            if (game != _suspendedForGame)
+            {
+                _suspendedForGame = game;
+                if (game) { SetShown(false); Hide(); }
+                else { Show(); Place(); }
+            }
+        }
+        if (_suspendedForGame) { _tickCount++; return; }
+
         if (++_tickCount % 8 == 0) _hasCards = _manager.StripWindows.Count > 0; // 0.5 s; changes also refresh it in Rebuild
         if (!_hasCards) { SetShown(false); return; }
 

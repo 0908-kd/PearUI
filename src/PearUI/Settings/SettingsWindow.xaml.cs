@@ -95,6 +95,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
         WindowButtonsBox.IsChecked = S.WindowControlsEnabled;
         WindowButtonsInAppBox.IsChecked = S.InjectWindowControls;
         WindowButtonsInAppBox.IsEnabled = S.WindowControlsEnabled;
+        WindowAnimationsBox.IsChecked = S.WindowAnimations;
+        WindowAnimationsBox.IsEnabled = S.WindowControlsEnabled;
         MacContextMenuBox.IsChecked = S.MacContextMenu;
         ReplaceStartMenu.IsChecked = S.ReplaceStartMenu;
         AutoCheckUpdates.IsChecked = S.AutoCheckUpdates;
@@ -173,7 +175,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(QuickLookBox, v => S.QuickLook = v);
         Bool(AppSwitcherBox, v => S.MacAppSwitcher = v);
         Bool(ActivityMonitorBox, v => S.ActivityMonitorForTaskManager = v);
-        Bool(WindowButtonsBox, v => { S.WindowControlsEnabled = v; WindowButtonsInAppBox.IsEnabled = v; });
+        Bool(WindowButtonsBox, v => { S.WindowControlsEnabled = v; WindowButtonsInAppBox.IsEnabled = v; WindowAnimationsBox.IsEnabled = v; });
+        Bool(WindowAnimationsBox, v => S.WindowAnimations = v);
         Bool(WindowButtonsInAppBox, v => S.InjectWindowControls = v);
         Bool(MacContextMenuBox, v => S.MacContextMenu = v);
         Bool(ReplaceStartMenu, v => S.ReplaceStartMenu = v);

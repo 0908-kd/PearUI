@@ -31,24 +31,15 @@ public sealed class WindowHookInjector : IDisposable
     private const string BlockName = @"Local\PearUI.WindowControls.v1";
     private const string RefreshMessage = "PearUI.WindowControls.Refresh";
     private const string LightsProp = "PearUI.Lights";
-    private const string OverlayTitle = "PearUI Window Buttons v15";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
-    private const int BlockSize = 1044, BlockVersion = 1, ExcludedChars = 512;
+    private const string AnimateMessage = "PearUI.WindowControls.Animate";   // PEAR_ANIMATE_MSG
+    private const string OverlayTitle = "PearUI Window Buttons v16";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
+    private const int BlockSize = 1048, AnimThreadOffset = 1044, BlockVersion = 1, ExcludedChars = 512;
     private const int WH_GETMESSAGE = 3;
-
-    private static readonly string[] GameFolders =
-    {
-        @"\steamapps\", @"\epic games\", @"\xboxgames\", @"\gog galaxy\games\", @"\gog games\", @"\riot games\",
-        @"\ubisoft game launcher\games\", @"\ea games\", @"\origin games\", @"\battle.net\games\",
-    };
-    private static readonly string[] GameFiles =
-    {
-        "UnityPlayer.dll", "GameAssembly.dll", "steam_api64.dll", "steam_api.dll", "EOSSDK-Win64-Shipping.dll",
-        "EasyAntiCheat", "BattlEye", "BEService.exe", "EasyAntiCheat_Launcher.exe", "Galaxy64.dll",
-    };
 
     private readonly IntPtr _module;
     private readonly IntPtr _proc;
     private readonly uint _refreshMsg;
+    private readonly uint _animMsg;
     private readonly MemoryMappedFile _file;
     private readonly MemoryMappedViewAccessor _block;
     private readonly Dictionary<uint, IntPtr> _hooks = new();           // UI thread id -> hook handle
@@ -80,10 +71,29 @@ public sealed class WindowHookInjector : IDisposable
             _block.Write(4, BlockVersion);
             _block.Write(16, (uint)Environment.ProcessId);
             _selfElevated = IsElevated(System.Diagnostics.Process.GetCurrentProcess().Handle);
+
+            // The buttons inside other apps ask PearUI to animate a close or minimise (and do it afterwards): they post this message to
+            // the UI thread. Written last, so the DLL only sees a thread that is ready to receive it.
+            _animMsg = Win32.RegisterWindowMessage(AnimateMessage);
+            System.Windows.Interop.ComponentDispatcher.ThreadFilterMessage += OnThreadMessage;
+            _block.Write(AnimThreadOffset, GetCurrentThreadId());
             Available = true;
         }
         catch { /* no native part: PearUI's own overlay carries on alone */ }
     }
+
+    private void OnThreadMessage(ref System.Windows.Interop.MSG msg, ref bool handled)
+    {
+        if (_animMsg == 0 || msg.message != _animMsg) return;
+        handled = true;
+        var hwnd = msg.wParam;
+        // Only windows that really carry our buttons: anything else posting this message gets ignored.
+        if (!Win32.IsWindow(hwnd) || !IsHandledByHook(hwnd)) return;
+        if ((int)msg.lParam == 0) WindowAnimator.Close(hwnd);
+        else WindowAnimator.Minimize(hwnd);
+    }
+
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 
     /// <summary>True when the window already has buttons from inside its app, so PearUI's overlay must not draw a second set.</summary>
     public static bool IsHandledByHook(IntPtr hwnd) => hwnd != IntPtr.Zero && GetProp(hwnd, LightsProp) != IntPtr.Zero;
@@ -231,13 +241,7 @@ public sealed class WindowHookInjector : IDisposable
         // Store launchers sit in the same folders as the games they start (Epic: "Epic Games\<Game>" and "Epic Games\Launcher") and carry
         // the same SDK files. The launcher itself is an app like any other.
         bool launcher = lower.Contains(@"\epic games\launcher\");
-        if (!launcher && GameFolders.Any(f => lower.Contains(f))) return false;
-        try
-        {
-            string dir = Path.GetDirectoryName(exePath);
-            if (!launcher && dir != null && GameFiles.Any(f => File.Exists(Path.Combine(dir, f)) || Directory.Exists(Path.Combine(dir, f)))) return false;
-        }
-        catch { return false; }
+        if (!launcher && GameDetector.IsGameExe(exePath)) return false;   // games are never touched (the same rules as the rest of PearUI)
 
         IntPtr h = Win32.OpenProcess(Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (h == IntPtr.Zero) return false;
@@ -279,6 +283,8 @@ public sealed class WindowHookInjector : IDisposable
     public void Dispose()
     {
         if (!Available) return;
+        try { _block.Write(AnimThreadOffset, 0u); } catch { }   // the buttons in apps go back to acting on their own
+        System.Windows.Interop.ComponentDispatcher.ThreadFilterMessage -= OnThreadMessage;
         if (_on)
         {
             _on = false;

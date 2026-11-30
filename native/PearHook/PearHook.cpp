@@ -626,12 +626,23 @@ int ButtonAt(Lights* L, int mx, int my)
     return -1;
 }
 
+UINT g_animMsg;
+
+// Asks PearUI to play the close / minimise animation and then do the action itself. False when it cannot (PearUI is not running,
+// or does not animate): the caller then acts directly, so the buttons always work.
+bool AskPearToAnimate(HWND owner, int button)
+{
+    if (!g_block || g_ownerGone || !g_block->animThread) return false;
+    if (!g_animMsg) g_animMsg = RegisterWindowMessageW(PEAR_ANIMATE_MSG);
+    return g_animMsg && PostThreadMessageW(g_block->animThread, g_animMsg, (WPARAM)owner, (LPARAM)button) != 0;
+}
+
 void Press(Lights* L, int button)
 {
     // WM_SYSCOMMAND would need the window's system menu, which we take away on windows with a normal title bar.
     LONG_PTR st = GetWindowLongPtrW(L->owner, GWL_STYLE);
-    if (button == 0) PostMessageW(L->owner, WM_CLOSE, 0, 0);
-    else if (button == 1 && (st & WS_MINIMIZEBOX)) ShowWindow(L->owner, SW_MINIMIZE);
+    if (button == 0) { if (!AskPearToAnimate(L->owner, 0)) PostMessageW(L->owner, WM_CLOSE, 0, 0); }
+    else if (button == 1 && (st & WS_MINIMIZEBOX)) { if (!AskPearToAnimate(L->owner, 1)) ShowWindow(L->owner, SW_MINIMIZE); }
     else if (button == 2 && (st & WS_MAXIMIZEBOX)) ShowWindow(L->owner, IsZoomed(L->owner) ? SW_RESTORE : SW_MAXIMIZE);
 }
 

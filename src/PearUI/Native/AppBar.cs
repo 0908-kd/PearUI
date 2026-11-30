@@ -46,9 +46,30 @@ public sealed class AppBar : IDisposable
         Register();
     }
 
+    private bool _suspended;
+
+    /// <summary>
+    /// Gives the reserved screen space back (Windows' usable desktop is the whole display again) until <see cref="Resume"/>. Games ask
+    /// Windows how big the desktop is when they start or come back to full screen; a desktop that is a bar's height short can make them
+    /// fail to enter full screen.
+    /// </summary>
+    public void Suspend()
+    {
+        if (_suspended) return;
+        _suspended = true;
+        Unregister();
+    }
+
+    public void Resume()
+    {
+        if (!_suspended) return;
+        _suspended = false;
+        Register();
+    }
+
     private void Register()
     {
-        if (ReserveSpace && !_registered)
+        if (ReserveSpace && !_registered && !_suspended)
         {
             var abd = NewData();
             abd.uCallbackMessage = _callbackMsg;

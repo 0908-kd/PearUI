@@ -148,6 +148,8 @@
                             <TextBlock Style="{StaticResource Hint}" Text="Replaces the Windows minimize, maximize and close buttons at the top right of each window with the Mac ones. Turn this off to get the Windows buttons back."/>
                             <CheckBox x:Name="WindowButtonsInAppBox" Content="Put them inside each app (recommended)" Margin="22,6,0,0"/>
                             <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,0" Text="Loads a small helper into ordinary apps so every window gets the buttons, not only the one in front. Games are never touched. If an app misbehaves, turn this off for a simpler overlay on the front window only."/>
+                            <CheckBox x:Name="WindowAnimationsBox" Content="Animate closing and minimizing" Margin="22,6,0,0"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,0" Text="Closing fades the window out; minimizing pulls it into its Dock icon like the genie effect on a Mac. Turn this off if it ever feels slow."/>
                             <Separator/>
                             <CheckBox x:Name="ShakeToFindCursor" Content="Shake the mouse to find the pointer"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Wiggle the mouse back and forth quickly and the pointer grows so it is easy to spot."/>

@@ -22,7 +22,8 @@ public static class FullScreenGuard
         try
         {
             long style = Win32.GetWindowLongPtr(hwnd, Win32.GWL_STYLE).ToInt64();
-            if ((style & 0x00C00000L) == 0x00C00000L) return false; // has a title bar: an ordinary (maybe maximized) window
+            // A title bar means an ordinary (maybe maximized) window, unless it is a game's: many run full screen in a captioned window.
+            if ((style & 0x00C00000L) == 0x00C00000L && !GameDetector.IsGameProcess(hwnd)) return false;
             if (!Win32.GetWindowRect(hwnd, out var r)) return false;
             var mon = Win32.GetMonitorInfoFor(hwnd).rcMonitor;
             if (r.Left <= mon.Left && r.Top <= mon.Top && r.Right >= mon.Right && r.Bottom >= mon.Bottom) return true;

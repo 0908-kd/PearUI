@@ -157,6 +157,8 @@ public class AppSettings
     public bool InjectWindowControls { get; set; } = true;
     /// <summary>Program names (for example "obs64.exe") that never get in-app buttons.</summary>
     public List<string> WindowControlsExcludedApps { get; set; } = new();
+    /// <summary>Play a Mac-style animation when the window buttons close or minimise a window: a quick fade on close, a genie towards the Dock on minimise.</summary>
+    public bool WindowAnimations { get; set; } = true;
     /// <summary>Hide the standard Windows minimize / maximize / close buttons.</summary>
     public bool HideWindowsCaptionButtons { get; set; }
     /// <summary>Keep app windows out of the menu bar / Dock / Stage Manager area.</summary>

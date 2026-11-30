@@ -198,6 +198,41 @@ public partial class DockWindow : OverlayWindow
     }
 
     // ===================== items =====================
+    /// <summary>
+    /// The lowest window of the Dock, for placing other topmost windows (the close / minimise animation) just below it, so the Dock is never
+    /// covered by them. Zero when the Dock is not showing.
+    /// </summary>
+    public IntPtr ZAnchor()
+    {
+        try
+        {
+            if (_backdrop != null && _backdrop.IsVisible && _backdrop.Handle != IntPtr.Zero) return _backdrop.Handle;
+            if (IsVisible && Handle != IntPtr.Zero) return Handle;
+        }
+        catch { }
+        return IntPtr.Zero;
+    }
+
+    /// <summary>Where the Dock icon of the app that owns this window is, in screen pixels, so a minimised window can fly into it.</summary>
+    public bool TryGetIconCenter(IntPtr hwnd, out System.Windows.Point center)
+    {
+        center = default;
+        try
+        {
+            if (!IsVisible) return false;
+            foreach (var it in _items)
+            {
+                if (it.Running == null || it.View?.Root == null || !it.Running.Windows.Any(w => w.Hwnd == hwnd)) continue;
+                var root = it.View.Root;
+                if (root.ActualWidth <= 0) return false;
+                center = root.PointToScreen(new System.Windows.Point(root.ActualWidth / 2, root.ActualHeight / 2));
+                return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
     public void RebuildItems()
     {
         var apps = WindowTracker.Instance.Apps;
@@ -668,6 +703,7 @@ public partial class DockWindow : OverlayWindow
 
     private void EdgeTick()
     {
+        CheckFullScreen();
         PreviewTick();
         if (!S.DockAutoHide || _fullScreenHidden) return;
         Win32.GetCursorPos(out var p);
@@ -716,17 +752,31 @@ public partial class DockWindow : OverlayWindow
         StartRendering(0.35);
     }
 
-    private void SlowTick()
+    /// <summary>
+    /// Full-screen apps (videos, games, presentations) hide the dock. Checked every 100 ms: a window left on top of a game for even a
+    /// second can knock it out of full screen.
+    /// </summary>
+    private DateTime _lastFullScreen = DateTime.MinValue;
+
+    private void CheckFullScreen()
     {
-        // Full-screen apps (videos, games, presentations) hide the dock.
         var mon = new Win32.RECT(_screen.Bounds.Left, _screen.Bounds.Top, _screen.Bounds.Right, _screen.Bounds.Bottom);
         bool full = WindowTracker.Instance.IsFullScreenOn(mon);
+        if (full) { _lastFullScreen = DateTime.Now; _appBar?.Suspend(); }
+        // Hide at once; come back only after a calm moment (focus flickers while a game starts or switches).
+        if (!full && _fullScreenHidden && (DateTime.Now - _lastFullScreen).TotalMilliseconds < 700) return;
+        if (!full) _appBar?.Resume();
         if (full != _fullScreenHidden)
         {
             _fullScreenHidden = full;
             if (full) { Hide(); if (_backdrop != null) _backdrop.Visibility = Visibility.Hidden; }
             else { Show(); Layout(false); }
         }
+    }
+
+    private void SlowTick()
+    {
+        CheckFullScreen();
 
         // Recycle Bin: switch between empty/full icons.
         var info = new Win32.SHQUERYRBINFO { cbSize = Marshal.SizeOf<Win32.SHQUERYRBINFO>() };
@@ -762,12 +812,11 @@ public partial class DockWindow : OverlayWindow
             if (!isActive && run.Windows.Count > 1) ShowPreview(it);
             else if (!isActive)
             {
-                // Bring every window of the app forward (like macOS), most recent on top.
-                foreach (var w in run.Windows.Where(w => w.Minimized)) Win32.ShowWindowAsync(w.Hwnd, Win32.SW_RESTORE);
-                WindowTracker.ActivateApp(run);
+                // Bring every window of the app forward (like macOS), most recent on top; minimised ones open out of the icon.
+                PearUI.WindowControls.WindowAnimator.ShowApp(run);
             }
             else if (run.Windows.Count > 1) ShowPreview(it); // pick a window
-            else WindowTracker.Minimize(run.Windows[0].Hwnd);
+            else PearUI.WindowControls.WindowAnimator.Minimize(run.Windows[0].Hwnd);
             return;
         }
         LaunchNew(it);
@@ -848,8 +897,8 @@ public partial class DockWindow : OverlayWindow
                         if (title.Length > 60) title = title[..57] + "…";
                         var mi = Add(title, () =>
                         {
-                            if (Win32.IsIconic(hwnd)) Win32.ShowWindowAsync(hwnd, Win32.SW_RESTORE);
-                            Win32.ActivateWindow(hwnd);
+                            if (Win32.IsIconic(hwnd)) PearUI.WindowControls.WindowAnimator.Restore(hwnd, activate: true);
+                            else Win32.ActivateWindow(hwnd);
                         });
                         if (hwnd == WindowTracker.Instance.ForegroundWindow) mi.IsChecked = true;
                     }
@@ -858,8 +907,7 @@ public partial class DockWindow : OverlayWindow
                         m.Items.Add(new Separator());
                         Add("Show All Windows", () =>
                         {
-                            foreach (var w in run.Windows.Where(w => w.Minimized)) Win32.ShowWindowAsync(w.Hwnd, Win32.SW_RESTORE);
-                            WindowTracker.ActivateApp(run);
+                            PearUI.WindowControls.WindowAnimator.ShowApp(run);
                         });
                         break;
                     }
@@ -885,7 +933,7 @@ public partial class DockWindow : OverlayWindow
                 if (adminExe != null) Add("Run as Administrator", () => Launch.RunAsAdmin(adminExe));
                 if (run != null)
                 {
-                    Add("Hide", () => { foreach (var w in run.Windows) WindowTracker.Minimize(w.Hwnd); });
+                    Add("Hide", () => { foreach (var w in run.Windows) PearUI.WindowControls.WindowAnimator.Minimize(w.Hwnd); });
                     Add("Quit", () => WindowTracker.QuitApp(run));
                     Add("Force Quit", () => WindowTracker.ForceQuitApp(run));
                 }

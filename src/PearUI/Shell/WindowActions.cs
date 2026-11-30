@@ -53,13 +53,13 @@ internal static class WindowActions
     public static void Minimize()
     {
         var h = Target();
-        if (h != IntPtr.Zero) WindowTracker.Minimize(h);
+        if (h != IntPtr.Zero) WindowControls.WindowAnimator.Minimize(h);
     }
 
     public static void Close()
     {
         var h = Target();
-        if (h != IntPtr.Zero) WindowTracker.Close(h);
+        if (h != IntPtr.Zero) WindowControls.WindowAnimator.Close(h);
     }
 
     /// <summary>Sends the window to the next display, keeping its place and size relative to the screen.</summary>

@@ -318,8 +318,14 @@ public static class Win32
     }
 
     /// <summary>Brings a window to the front, working around the foreground-lock rules.</summary>
+    [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
+
     public static void ActivateWindow(IntPtr hWnd)
     {
+        // A game is brought back exactly the way Alt+Tab does it. A plain restore puts it into its small windowed size, and the fake Alt key
+        // tap below reaches the game as a key press: either can knock a full-screen game out (it then minimises itself).
+        if (PearUI.Core.GameDetector.IsGameProcess(hWnd)) { PearUI.Core.GameDetector.RaiseAboutToActivate(); SwitchToThisWindow(hWnd, true); return; }
+
         if (IsIconic(hWnd)) ShowWindow(hWnd, SW_RESTORE);
         if (!SetForegroundWindow(hWnd))
         {

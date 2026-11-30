@@ -40,9 +40,9 @@ public sealed class TrafficLightsWindow : OverlayWindow
         };
         // Glyph geometry is drawn in a 12×12 box.
         _close = MakeButton(Color.FromRgb(0xFF, 0x5F, 0x57), Color.FromRgb(0x4D, 0x00, 0x00),
-            "M3.6,3.6 L8.4,8.4 M8.4,3.6 L3.6,8.4", false, () => WindowTracker.Close(_target));
+            "M3.6,3.6 L8.4,8.4 M8.4,3.6 L3.6,8.4", false, () => WindowAnimator.Close(_target));
         _min = MakeButton(Color.FromRgb(0xFE, 0xBC, 0x2E), Color.FromRgb(0x99, 0x57, 0x00),
-            "M3,6 L9,6", false, () => WindowTracker.Minimize(_target));
+            "M3,6 L9,6", false, () => WindowAnimator.Minimize(_target));
         _zoom = MakeButton(Color.FromRgb(0x28, 0xC8, 0x40), Color.FromRgb(0x00, 0x65, 0x00),
             "M3.4,3.4 L7.2,3.4 L3.4,7.2 Z M8.6,8.6 L4.8,8.6 L8.6,4.8 Z", true, () => WindowTracker.ToggleZoom(_target));
         panel.Children.Add(_close);
@@ -172,7 +172,9 @@ public sealed class TrafficLightsWindow : OverlayWindow
             UpdateCover(default, 1, false);
             return;
         }
+        // Games get no buttons and no cover over their title bar: a window drawn over a full-screen game knocks it out of full screen.
         if (_target == IntPtr.Zero || !Win32.IsWindow(_target) || Win32.IsIconic(_target) || !HasCaption(_target)
+            || GameDetector.IsGameProcess(_target)
             || WindowTracker.Instance.IsFullScreenOn(Win32.GetMonitorInfoFor(_target).rcMonitor))
         {
             if (IsVisible) Hide();

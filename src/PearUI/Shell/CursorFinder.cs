@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using PearUI.Core;
 using PearUI.Native;
 
 namespace PearUI.Shell;
@@ -125,10 +126,23 @@ public sealed class CursorFinder
         }
     }
 
+    private long _gameCheckedAt;
+    private bool _gameInFront;
+
     private void Tick()
     {
         long now = Environment.TickCount64;
         if (!Win32.GetCursorPos(out var p)) return;
+
+        // Never in a game: moving the mouse around in its menus looks like a shake, and the grown pointer is a window on top of everything.
+        // A window appearing over a full-screen game makes it give up full screen and minimise itself.
+        if (now - _gameCheckedAt > 250) { _gameCheckedAt = now; _gameInFront = GameDetector.IsGameInFront(); }
+        if (_gameInFront)
+        {
+            if (_grown || _shrinking || _realHidden) Shrink(true);
+            _x.Reset(); _y.Reset();
+            return;
+        }
 
         // Dragging (windows, selections) must never count as shaking.
         bool dragging = (GetAsyncKeyState(0x01) & 0x8000) != 0 || (GetAsyncKeyState(0x02) & 0x8000) != 0;

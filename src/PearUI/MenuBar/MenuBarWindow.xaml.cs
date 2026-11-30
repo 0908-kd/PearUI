@@ -42,6 +42,12 @@ public partial class MenuBarWindow : OverlayWindow
         _clockTimer.Tick += (_, _) => UpdateClock();
         _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _statusTimer.Tick += (_, _) => UpdateStatus();
+        // Looks for a game or other full-screen app several times a second, whether or not auto-hide is on: a bar left on top of a game
+        // for even a moment makes the game give up full screen.
+        _fullScreenTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+        _fullScreenTimer.Tick += (_, _) => QuickFullScreenCheck();
+        _fullScreenTimer.Start();
+        GameDetector.AboutToActivate += OnGameAboutToActivate;
 
         BuildMenuTitles();
         InitStatusItems();
@@ -92,6 +98,8 @@ public partial class MenuBarWindow : OverlayWindow
         WindowTracker.Instance.ForegroundChanged -= ReassertOnTop;
         _clockTimer.Stop();
         _statusTimer.Stop();
+        _fullScreenTimer.Stop();
+        GameDetector.AboutToActivate -= OnGameAboutToActivate;
         _edgeTimer.Stop();
         CompositionTarget.Rendering -= OnSlideFrame;
         SystemStatus.MediaChanged -= OnMediaChanged;
@@ -123,9 +131,7 @@ public partial class MenuBarWindow : OverlayWindow
     private void CheckFullScreen()
     {
         ReassertOnTop();
-        bool full = WindowTracker.Instance.IsFullScreenOn(MonitorRect);
-        if (full && IsVisible) Hide();
-        else if (!full && !IsVisible && !_autoHidden) { Show(); _appBar?.UpdatePosition(); }
+        QuickFullScreenCheck();
     }
 
     // ===================== auto-hide =====================
@@ -136,6 +142,35 @@ public partial class MenuBarWindow : OverlayWindow
     private double _slideFrom, _slideTo;
     private DateTime _slideStart;
     private bool _sliding;
+
+    private readonly DispatcherTimer _fullScreenTimer;
+
+    private void OnGameAboutToActivate()
+    {
+        _lastFullScreen = DateTime.Now;   // stays given back until the game is up (or it did not come)
+        _appBar?.Suspend();
+    }
+
+    /// <summary>A light full-screen check, a few times a second: the bar must be gone the moment a game covers the screen.</summary>
+    private DateTime _lastFullScreen = DateTime.MinValue;
+
+    private void QuickFullScreenCheck()
+    {
+        bool full = WindowTracker.Instance.IsFullScreenOn(MonitorRect);
+        if (full)
+        {
+            _lastFullScreen = DateTime.Now;
+            _appBar?.Suspend();   // the desktop is the whole display again while a game is in front
+            if (IsVisible) Hide();
+            return;
+        }
+
+        // Back only after the game has been gone for a moment: focus flickers while a game starts or switches (overlays, Alt+Tab), and a bar
+        // that pops up over a full-screen game knocks it out.
+        if ((DateTime.Now - _lastFullScreen).TotalMilliseconds <= 700) return;
+        _appBar?.Resume();
+        if (!IsVisible && !_autoHidden) { Show(); _appBar?.UpdatePosition(); }
+    }
 
     private void EdgeTick()
     {
@@ -171,7 +206,7 @@ public partial class MenuBarWindow : OverlayWindow
         IntPtr fg = Win32.GetForegroundWindow();
         if (fg == IntPtr.Zero || fg == Win32.GetShellWindow()) return false;
         long style = Win32.GetWindowLongPtr(fg, Win32.GWL_STYLE).ToInt64();
-        if ((style & 0x00C00000L) != 0 || (style & 0x00040000L) != 0) return false; // title bar or resize frame: a normal window
+        if (((style & 0x00C00000L) != 0 || (style & 0x00040000L) != 0) && !GameDetector.IsGameProcess(fg)) return false; // title bar or resize frame: a normal window (a game's is full screen all the same)
         Win32.GetWindowRect(fg, out var r);
         var m = MonitorRect;
         return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;

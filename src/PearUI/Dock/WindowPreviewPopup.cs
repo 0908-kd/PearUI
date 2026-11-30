@@ -76,8 +76,8 @@ internal sealed class WindowPreviewPopup : OverlayWindow
         };
         frame.MouseLeftButtonUp += (_, _) =>
         {
-            if (Win32.IsIconic(hwnd)) Win32.ShowWindowAsync(hwnd, Win32.SW_RESTORE);
-            Win32.ActivateWindow(hwnd);
+            if (Win32.IsIconic(hwnd)) PearUI.WindowControls.WindowAnimator.Restore(hwnd, activate: true);
+            else Win32.ActivateWindow(hwnd);
             Close();
         };
         return frame;
