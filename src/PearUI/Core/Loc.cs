@@ -71,6 +71,7 @@ internal static class Loc
         {
             _hooked = true;
             EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => Translate(s as FrameworkElement)), true);
+            EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((s, _) => TranslateTree(s as DependencyObject)), true);
         }
     }
 
@@ -112,6 +113,9 @@ internal static class Loc
         if (!Active) return;
         if (d is FrameworkElement fe) TranslateOne(fe);
         else if (d is FrameworkContentElement fce && fce.ToolTip is string ft) fce.ToolTip = T(ft);
+        if (d is ItemsControl ic && d is ContextMenu or MenuItem)
+            foreach (var item in ic.Items)
+                if (item is DependencyObject child) TranslateTree(child);
         try
         {
             if (d is System.Windows.Media.Visual)
@@ -135,6 +139,8 @@ internal static class Loc
                 case HeaderedContentControl hc when hc.Header is string hcs: hc.Header = T(hcs); break;
                 case ContentControl cc when cc.Content is string cs: cc.Content = T(cs); break;
             }
+            if (fe is System.Windows.Controls.Primitives.ToggleButton tbBtn && tbBtn.Tag is string tag && tag.Length > 1)
+                tbBtn.Tag = T(tag);
             if (fe.ToolTip is string tip) fe.ToolTip = T(tip);
         }
         catch { }

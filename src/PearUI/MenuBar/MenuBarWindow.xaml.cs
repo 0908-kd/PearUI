@@ -484,7 +484,7 @@ public partial class MenuBarWindow : OverlayWindow
     private void OnBackgroundChanged() => Dispatcher.BeginInvoke(() =>
     {
         int n = BackgroundAppService.Instance.Apps.Count;
-        BackgroundButton.ToolTip = n == 0 ? "Background apps" : $"Background apps ({n})";
+        BackgroundButton.ToolTip = n == 0 ? Loc.T("Background apps") : Loc.F("Background apps ({0})", n);
     });
 
     private void Background_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(BackgroundButton, () => new BackgroundAppsPopup());
@@ -611,15 +611,15 @@ public partial class MenuBarWindow : OverlayWindow
         // Grab the full window list for this app (ForegroundApp only describes the app).
         var running = WindowTracker.Instance.Apps.FirstOrDefault(a => a.Key == app.Key) ?? app;
         return Menu(
-            Item($"About {app.Name}", () => { if (app.ExePath != null) Launch.RevealInExplorer(app.ExePath); }, enabled: app.ExePath != null),
+            Item(Loc.F("About {0}", app.Name), () => { if (app.ExePath != null) Launch.RevealInExplorer(app.ExePath); }, enabled: app.ExePath != null),
             null,
             Item("Keep in Dock", () => App.Instance.PinApp(running), isChecked: App.Instance.IsPinned(running)),
             null,
-            Item($"Hide {app.Name}", () => { foreach (var w in running.Windows) WindowTracker.Minimize(w.Hwnd); }, "Win+↓"),
+            Item(Loc.F("Hide {0}", app.Name), () => { foreach (var w in running.Windows) WindowTracker.Minimize(w.Hwnd); }, "Win+↓"),
             Item("Hide Others", () => HideOthers(app.Key)),
             Item("Show All", ShowAll),
             null,
-            Item($"Quit {app.Name}", () => WindowTracker.QuitApp(running), "Alt+F4"));
+            Item(Loc.F("Quit {0}", app.Name), () => WindowTracker.QuitApp(running), "Alt+F4"));
     }
 
     private List<GlassMenu.Entry> BuildMenu(string title)
@@ -682,7 +682,7 @@ public partial class MenuBarWindow : OverlayWindow
             _ => Menu(
                 Item("Search…", () => App.Instance.ToggleLauncher(), SettingsStore.Current.LauncherHotkey),
                 null,
-                Item($"{WindowTracker.Instance.ForegroundApp?.Name ?? "App"} Help", () => K.SendTo(t(), 0x70 /*F1*/), "F1"),
+                Item(Loc.F("{0} Help", WindowTracker.Instance.ForegroundApp?.Name ?? Loc.T("App")), () => K.SendTo(t(), 0x70 /*F1*/), "F1"),
                 Item("Windows Tips", () => Launch.Open("ms-get-started:")),
                 Item("PearUI Settings…", () => App.Instance.ShowSettings())),
         };

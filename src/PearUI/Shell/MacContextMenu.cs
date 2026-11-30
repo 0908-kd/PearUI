@@ -246,7 +246,7 @@ public sealed class MacContextMenu : IDisposable
         string first = paths[0];
         bool multiple = paths.Count > 1;
         bool isDir = Directory.Exists(first);
-        string label = multiple ? $"{paths.Count} Items" : "“" + Path.GetFileName(first.TrimEnd('\\')) + "”";
+        string label = multiple ? Loc.F("{0} Items", paths.Count) : "“" + Path.GetFileName(first.TrimEnd('\\')) + "”";
 
         var list = new List<GlassMenu.Entry>
         {
@@ -256,20 +256,20 @@ public sealed class MacContextMenu : IDisposable
         {
             if (isDir) list.Add(Item("Open in Terminal", () => Launch.Terminal(true, first)));
             if (!isDir) list.Add(Item("Open With…", () => Process.Start(new ProcessStartInfo("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + first) { UseShellExecute = false })));
-            list.Add(Item("Quick Look " + label, () => QuickLook.Instance.ShowFor(first, window), "Space"));
+            list.Add(Item(Loc.F("Quick Look {0}", label), () => QuickLook.Instance.ShowFor(first, window), "Space"));
         }
         list.Add(null);
-        list.Add(Item(multiple ? $"Move {paths.Count} Items to Trash" : "Move to Trash", () => _ = FileOps.RecycleAsync(paths), "Del"));
+        list.Add(Item(multiple ? Loc.F("Move {0} Items to Trash", paths.Count) : "Move to Trash", () => _ = FileOps.RecycleAsync(paths), "Del"));
         list.Add(null);
         if (!multiple)
         {
             list.Add(Item("Get Info", () => ShowProperties(first), "Alt+Enter"));
             list.Add(Item("Rename", () => Keys.SendTo(window, 0x71 /*F2*/), "F2"));
-            list.Add(Item("Compress " + label, () => Compress(first)));
+            list.Add(Item(Loc.F("Compress {0}", label), () => Compress(first)));
             if (!isDir) list.Add(Item("Duplicate", () => Duplicate(first)));
             list.Add(null);
         }
-        list.Add(Item("Copy " + label, () => Keys.SendTo(window, Keys.Ctrl, (byte)'C'), "Ctrl+C"));
+        list.Add(Item(Loc.F("Copy {0}", label), () => Keys.SendTo(window, Keys.Ctrl, (byte)'C'), "Ctrl+C"));
         list.Add(Item(multiple ? "Copy Paths" : "Copy as Path", () => System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, paths))));
         if (!multiple) list.Add(Item("Show in Folder", () => Launch.RevealInExplorer(first)));
         list.Add(null);
