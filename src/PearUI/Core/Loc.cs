@@ -41,6 +41,7 @@ internal static class Loc
         ("nl", "Nederlands", () => LocNl.Strings),
         ("pl", "Polski", () => LocPl.Strings),
         ("id", "Bahasa Indonesia", () => LocId.Strings),
+        ("vi", "Tiếng Việt", () => LocVi.Strings),
     };
 
     /// <summary>The language that matches Windows' display language, or "en".</summary>
