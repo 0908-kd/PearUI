@@ -134,8 +134,8 @@ public sealed class CursorFinder
         long now = Environment.TickCount64;
         if (!Win32.GetCursorPos(out var p)) return;
 
-        // Never in a game: moving the mouse around in its menus looks like a shake, and the grown pointer is a window on top of everything.
-        // A window appearing over a full-screen game makes it give up full screen and minimise itself.
+        // Not in a game: moving the mouse in its menus looks like a shake, and the big pointer is a window over the game, which knocks it out of
+        // full screen.
         if (now - _gameCheckedAt > 250) { _gameCheckedAt = now; _gameInFront = GameDetector.IsGameInFront(); }
         if (_gameInFront)
         {

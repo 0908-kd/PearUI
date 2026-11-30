@@ -172,7 +172,7 @@ public sealed class TrafficLightsWindow : OverlayWindow
             UpdateCover(default, 1, false);
             return;
         }
-        // Games get no buttons and no cover over their title bar: a window drawn over a full-screen game knocks it out of full screen.
+        // Games get no buttons or title-bar cover (a window over a full-screen game knocks it out of full screen).
         if (_target == IntPtr.Zero || !Win32.IsWindow(_target) || Win32.IsIconic(_target) || !HasCaption(_target)
             || GameDetector.IsGameProcess(_target)
             || WindowTracker.Instance.IsFullScreenOn(Win32.GetMonitorInfoFor(_target).rcMonitor))

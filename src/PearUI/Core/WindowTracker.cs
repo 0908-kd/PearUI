@@ -171,8 +171,7 @@ public sealed class WindowTracker : IDisposable
     /// <summary>Re-enumerates windows; raises AppsChanged if anything relevant changed.</summary>
     public void Refresh()
     {
-        // A close / minimise animation is playing: rebuilding the Dock, the Stage Manager strip and the menu bar now would make it stutter.
-        // The animation asks for a refresh when it ends.
+        // Rebuilding the Dock, Stage Manager and menu bar mid-animation makes it stutter; the animation asks for a refresh when it ends.
         if (PearUI.WindowControls.WindowAnimator.IsPlaying) return;
 
         var apps = new Dictionary<string, RunningApp>(StringComparer.OrdinalIgnoreCase);
@@ -485,9 +484,8 @@ public sealed class WindowTracker : IDisposable
         if (pid == _ownPid) return false;
         string cls = Win32.GetClass(fg);
         if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd") return false;
-        // A game in front: everything of PearUI's that floats over the screen goes away at once, not only when the window exactly covers
-        // the display. A game's window changes size several times while it enters full screen, and a bar or the Dock left on top during
-        // that moment makes it give up and minimise itself.
+        // A game in front counts as full screen whatever its window size is right now: it resizes several times on the way into full screen,
+        // and anything of ours left on top at that moment makes it minimise itself.
         if (!Win32.IsIconic(fg) && GameDetector.IsGameProcess(fg)) return true;
         // A window with a normal title bar is just a big window (WindowFitter shrinks it), not full screen.
         long style = Win32.GetWindowLongPtr(fg, Win32.GWL_STYLE).ToInt64();

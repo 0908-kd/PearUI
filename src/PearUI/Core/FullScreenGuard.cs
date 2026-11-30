@@ -22,7 +22,7 @@ public static class FullScreenGuard
         try
         {
             long style = Win32.GetWindowLongPtr(hwnd, Win32.GWL_STYLE).ToInt64();
-            // A title bar means an ordinary (maybe maximized) window, unless it is a game's: many run full screen in a captioned window.
+            // A title bar means an ordinary window, unless it belongs to a game: many run full screen with one.
             if ((style & 0x00C00000L) == 0x00C00000L && !GameDetector.IsGameProcess(hwnd)) return false;
             if (!Win32.GetWindowRect(hwnd, out var r)) return false;
             var mon = Win32.GetMonitorInfoFor(hwnd).rcMonitor;

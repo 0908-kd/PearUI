@@ -49,9 +49,8 @@ public sealed class AppBar : IDisposable
     private bool _suspended;
 
     /// <summary>
-    /// Gives the reserved screen space back (Windows' usable desktop is the whole display again) until <see cref="Resume"/>. Games ask
-    /// Windows how big the desktop is when they start or come back to full screen; a desktop that is a bar's height short can make them
-    /// fail to enter full screen.
+    /// Releases the reserved screen space (the usable desktop becomes the whole display) until <see cref="Resume"/>. A game that sees a desktop
+    /// a bar's height short can fail to enter full screen.
     /// </summary>
     public void Suspend()
     {

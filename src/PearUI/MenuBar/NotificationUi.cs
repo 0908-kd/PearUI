@@ -194,7 +194,7 @@ internal static class NotificationBanners
     private static void Show(NotificationItem n)
     {
         if (SystemStatus.GetDoNotDisturb() || !SettingsStore.Current.CustomNotifications) return;   // Focus: nothing pops up (it is still in the list)
-        if (GameDetector.IsGameInFront()) return;   // never a banner over a game: it is still in the list afterwards
+        if (GameDetector.IsGameInFront()) return;   // never over a game; it stays in the list
         var b = new Banner(n, (banner, clicked) =>
         {
             if (clicked) { NotificationCards.OpenApp(n); NotificationService.Instance.Dismiss(n.Id); }

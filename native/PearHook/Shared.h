@@ -12,9 +12,8 @@
 // Posted by the DLL's own watchdog to a window when PearUI is gone: the window takes its buttons away on its own thread.
 // (An old copy of the DLL stays in an app after PearUI is updated, and nothing else would ever remove its buttons.)
 #define PEAR_DETACH_MSG   L"PearUI.WindowControls.Detach"
-// Posted by the DLL (PostThreadMessage to PearUI's UI thread, see PearBlock::animThread) when a close or minimise button is pressed:
-// wParam = the window, lParam = 0 close / 1 minimise. PearUI plays the animation and then does the close or minimise itself.
-// If the post fails (PearUI is not running), the DLL does the action directly, as it always did.
+// Posted by the DLL to PearUI's UI thread (PearBlock::animThread) when a close or minimise button is pressed: wParam = the window,
+// lParam = 0 close / 1 minimise. PearUI animates, then acts. If the post fails (PearUI not running) the DLL acts directly.
 #define PEAR_ANIMATE_MSG  L"PearUI.WindowControls.Animate"
 // Title of every strip window. PearUI closes strips with another title: they belong to an older copy of the DLL that is still loaded
 // in an app (a loaded DLL cannot be replaced) and that would keep the app on the old behaviour. Change it when behaviour changes.
@@ -30,5 +29,5 @@ struct PearBlock
     LONG    position;    // 0 = left, like macOS; 1 = right, in place of the Windows buttons
     DWORD   ownerPid;    // PearUI's process: when it is gone the overlays hide themselves
     wchar_t excluded[512]; // ";name.exe;other.exe;" in lower case: apps the user wants left alone
-    DWORD   animThread;  // PearUI's UI thread: receives PEAR_ANIMATE_MSG. 0 = PearUI does not animate, so the DLL acts on its own
+    DWORD   animThread;  // PearUI's UI thread, receiver of PEAR_ANIMATE_MSG. 0 = no animation: the DLL acts itself
 };

@@ -88,7 +88,7 @@ public sealed class StageStripWindow : OverlayWindow
 
     private void Tick()
     {
-        // Nothing of ours may sit over a game: even a see-through window on top of it can knock it out of full screen.
+        // No window of ours over a game, even a see-through one.
         {
             bool game = GameDetector.IsGameInFront();
             if (game != _suspendedForGame)

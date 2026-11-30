@@ -325,9 +325,8 @@ public partial class App : Application
     private static AppSettings Clone(AppSettings s) =>
         JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(s));
 
-    // A game entering full screen changes the display mode, and Windows reports that as a display change: PearUI then rebuilds the menu
-    // bar and the Dock. Those are new windows, and new windows on top of a full-screen game make it give up full screen and minimise
-    // itself (about two seconds after it started, every time). So nothing is rebuilt while a game is in front: it waits until it has gone.
+    // A game entering full screen changes the display mode, which would rebuild the menu bar and the Dock: new windows over the game, and it
+    // minimises itself. So rebuilds wait until no game is in front.
     private bool _rebuildPending;
     private DispatcherTimer _rebuildRetry;
 
@@ -425,14 +424,15 @@ public partial class App : Application
         popup.ShowAt(p.X, p.Y);
     }
 
-    /// <summary>Screen position of the Dock icon for a window's app, or false when it has none (not running there, Dock hidden).</summary>
-    public bool TryGetDockIconCenter(IntPtr hwnd, out System.Windows.Point center)
+    /// <summary>Screen position and visible width (pixels) of a window's Dock icon; false when it has none.</summary>
+    public bool TryGetDockIconCenter(IntPtr hwnd, out System.Windows.Point center, out double iconWidthPx)
     {
         center = default;
-        return _dock != null && _dock.TryGetIconCenter(hwnd, out center);
+        iconWidthPx = 0;
+        return _dock != null && _dock.TryGetIconCenter(hwnd, out center, out iconWidthPx);
     }
 
-    /// <summary>A window to insert other topmost windows below, so they never cover the Dock; zero when there is no Dock showing.</summary>
+    /// <summary>A Dock window to place other topmost windows just below, so they never cover the Dock. Zero when the Dock is hidden.</summary>
     public IntPtr DockZAnchor() => _dock?.ZAnchor() ?? IntPtr.Zero;
 
     public bool ControlCenterOpen => _controlCenter?.IsVisible == true;

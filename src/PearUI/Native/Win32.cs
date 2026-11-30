@@ -322,8 +322,8 @@ public static class Win32
 
     public static void ActivateWindow(IntPtr hWnd)
     {
-        // A game is brought back exactly the way Alt+Tab does it. A plain restore puts it into its small windowed size, and the fake Alt key
-        // tap below reaches the game as a key press: either can knock a full-screen game out (it then minimises itself).
+        // A game is brought back the way Alt+Tab does it. A plain restore puts it in its small windowed size, and the Alt key tap below reaches
+        // it as a key press; either can knock it out of full screen.
         if (PearUI.Core.GameDetector.IsGameProcess(hWnd)) { PearUI.Core.GameDetector.RaiseAboutToActivate(); SwitchToThisWindow(hWnd, true); return; }
 
         if (IsIconic(hWnd)) ShowWindow(hWnd, SW_RESTORE);

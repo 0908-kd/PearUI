@@ -72,8 +72,8 @@ public sealed class WindowHookInjector : IDisposable
             _block.Write(16, (uint)Environment.ProcessId);
             _selfElevated = IsElevated(System.Diagnostics.Process.GetCurrentProcess().Handle);
 
-            // The buttons inside other apps ask PearUI to animate a close or minimise (and do it afterwards): they post this message to
-            // the UI thread. Written last, so the DLL only sees a thread that is ready to receive it.
+            // The in-app buttons post this to the UI thread to have PearUI animate a close/minimise and then do it. Written last, so the DLL only
+            // sees a thread that is ready.
             _animMsg = Win32.RegisterWindowMessage(AnimateMessage);
             System.Windows.Interop.ComponentDispatcher.ThreadFilterMessage += OnThreadMessage;
             _block.Write(AnimThreadOffset, GetCurrentThreadId());
@@ -87,7 +87,7 @@ public sealed class WindowHookInjector : IDisposable
         if (_animMsg == 0 || msg.message != _animMsg) return;
         handled = true;
         var hwnd = msg.wParam;
-        // Only windows that really carry our buttons: anything else posting this message gets ignored.
+        // Only windows that carry our buttons.
         if (!Win32.IsWindow(hwnd) || !IsHandledByHook(hwnd)) return;
         if ((int)msg.lParam == 0) WindowAnimator.Close(hwnd);
         else WindowAnimator.Minimize(hwnd);
@@ -241,7 +241,7 @@ public sealed class WindowHookInjector : IDisposable
         // Store launchers sit in the same folders as the games they start (Epic: "Epic Games\<Game>" and "Epic Games\Launcher") and carry
         // the same SDK files. The launcher itself is an app like any other.
         bool launcher = lower.Contains(@"\epic games\launcher\");
-        if (!launcher && GameDetector.IsGameExe(exePath)) return false;   // games are never touched (the same rules as the rest of PearUI)
+        if (!launcher && GameDetector.IsGameExe(exePath)) return false;   // games are never touched
 
         IntPtr h = Win32.OpenProcess(Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (h == IntPtr.Zero) return false;
@@ -283,7 +283,7 @@ public sealed class WindowHookInjector : IDisposable
     public void Dispose()
     {
         if (!Available) return;
-        try { _block.Write(AnimThreadOffset, 0u); } catch { }   // the buttons in apps go back to acting on their own
+        try { _block.Write(AnimThreadOffset, 0u); } catch { }   // the in-app buttons act on their own again
         System.Windows.Interop.ComponentDispatcher.ThreadFilterMessage -= OnThreadMessage;
         if (_on)
         {

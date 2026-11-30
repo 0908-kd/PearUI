@@ -187,7 +187,7 @@ public sealed class StageManager
         {
             if (except != null && except.Contains(w.Hwnd)) continue;
             if (w.Minimized || Win32.IsIconic(w.Hwnd) || !Win32.IsOnMonitor(w.Hwnd, Screen)) continue;
-            if (GameDetector.IsGameWindow(w.Hwnd)) continue;   // a game is never minimised for the stage: that takes it out of full screen
+            if (GameDetector.IsGameWindow(w.Hwnd)) continue;   // never minimise a game for the stage
             TakeSnapshot(w.Hwnd);
             // SHOWMINNOACTIVE: minimizing must not hand focus to yet another app.
             Win32.ShowWindowAsync(w.Hwnd, SW_SHOWMINNOACTIVE);
@@ -212,8 +212,8 @@ public sealed class StageManager
         var fg = Tracker.ForegroundWindow;
         if (app == null || fg == IntPtr.Zero || !Win32.IsOnMonitor(fg, Screen)) return;
 
-        // A game or a full-screen video in front: leave everything exactly as it is. Moving other windows aside while it starts, or
-        // swapping the stage when focus flickers during its launch, knocks it out of full screen.
+        // A game or full-screen app in front: leave everything as it is. Tucking windows away or swapping the stage while it starts knocks it
+        // out of full screen.
         if (GameDetector.IsGameWindow(fg) || FullScreenGuard.IsFullScreenAppActive()) return;
 
         // Popups, menus, tooltips, notifications, splash screens and tiny tool windows are not apps: never swap the stage for them.

@@ -198,10 +198,7 @@ public partial class DockWindow : OverlayWindow
     }
 
     // ===================== items =====================
-    /// <summary>
-    /// The lowest window of the Dock, for placing other topmost windows (the close / minimise animation) just below it, so the Dock is never
-    /// covered by them. Zero when the Dock is not showing.
-    /// </summary>
+    /// <summary>The Dock's lowest window, so other topmost windows (the close/minimise animation) can sit just below it. Zero when hidden.</summary>
     public IntPtr ZAnchor()
     {
         try
@@ -213,10 +210,11 @@ public partial class DockWindow : OverlayWindow
         return IntPtr.Zero;
     }
 
-    /// <summary>Where the Dock icon of the app that owns this window is, in screen pixels, so a minimised window can fly into it.</summary>
-    public bool TryGetIconCenter(IntPtr hwnd, out System.Windows.Point center)
+    /// <summary>Screen position and visible width (pixels) of a window's Dock icon, for a minimised window to fly into.</summary>
+    public bool TryGetIconCenter(IntPtr hwnd, out System.Windows.Point center, out double iconWidthPx)
     {
         center = default;
+        iconWidthPx = 0;
         try
         {
             if (!IsVisible) return false;
@@ -226,6 +224,7 @@ public partial class DockWindow : OverlayWindow
                 var root = it.View.Root;
                 if (root.ActualWidth <= 0) return false;
                 center = root.PointToScreen(new System.Windows.Point(root.ActualWidth / 2, root.ActualHeight / 2));
+                iconWidthPx = Math.Max(20, it.Size * _scale * 0.72);   // the icon itself, narrower than its slot
                 return true;
             }
         }
@@ -752,10 +751,7 @@ public partial class DockWindow : OverlayWindow
         StartRendering(0.35);
     }
 
-    /// <summary>
-    /// Full-screen apps (videos, games, presentations) hide the dock. Checked every 100 ms: a window left on top of a game for even a
-    /// second can knock it out of full screen.
-    /// </summary>
+    /// <summary>Hides the Dock while a full-screen app or game is in front. Checked every 100 ms: a window left over a game for a moment can knock it out.</summary>
     private DateTime _lastFullScreen = DateTime.MinValue;
 
     private void CheckFullScreen()
@@ -763,7 +759,7 @@ public partial class DockWindow : OverlayWindow
         var mon = new Win32.RECT(_screen.Bounds.Left, _screen.Bounds.Top, _screen.Bounds.Right, _screen.Bounds.Bottom);
         bool full = WindowTracker.Instance.IsFullScreenOn(mon);
         if (full) { _lastFullScreen = DateTime.Now; _appBar?.Suspend(); }
-        // Hide at once; come back only after a calm moment (focus flickers while a game starts or switches).
+        // Hide at once; come back only after a calm moment (focus flickers around game launches).
         if (!full && _fullScreenHidden && (DateTime.Now - _lastFullScreen).TotalMilliseconds < 700) return;
         if (!full) _appBar?.Resume();
         if (full != _fullScreenHidden)

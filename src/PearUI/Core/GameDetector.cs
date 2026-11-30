@@ -4,8 +4,8 @@ using PearUI.Native;
 namespace PearUI.Core;
 
 /// <summary>
-/// "Is this a game?" Used wherever PearUI would otherwise move, resize, minimise or draw over another program's window: a game must be
-/// left completely alone, because anything that changes its window or puts another window over it can knock it out of full screen.
+/// Recognises games, which PearUI must leave completely alone: moving, resizing, minimising or covering a game's window can knock it
+/// out of full screen.
 /// </summary>
 public static class GameDetector
 {
@@ -23,11 +23,11 @@ public static class GameDetector
 
     private static readonly Dictionary<uint, bool> ByProcess = new();
 
-    /// <summary>Raised (UI thread) just before PearUI brings a game's window forward, so the bars can give up their reserved space first.</summary>
+    /// <summary>Raised just before PearUI brings a game forward, so the bars can release their reserved space first.</summary>
     public static event Action AboutToActivate;
     public static void RaiseAboutToActivate() => AboutToActivate?.Invoke();
 
-    /// <summary>The program lives in a game store's folder, or has a game engine / anti-cheat / store SDK file next to it.</summary>
+    /// <summary>Installed in a game store's folder, or with a game engine, anti-cheat or store SDK file next to it.</summary>
     public static bool IsGameExe(string exePath)
     {
         if (string.IsNullOrEmpty(exePath)) return false;
@@ -41,10 +41,7 @@ public static class GameDetector
         catch { return false; }
     }
 
-    /// <summary>
-    /// A window of a game: the program is a game (see <see cref="IsGameExe"/>), or the window itself covers its display without a title
-    /// bar. The store launchers (Steam, Epic) are ordinary apps and are not counted, only what they start.
-    /// </summary>
+    /// <summary>The window belongs to a game, or covers its display without a title bar. Store launchers (Steam, Epic) don't count.</summary>
     public static bool IsGameWindow(IntPtr hwnd)
     {
         try
@@ -56,8 +53,7 @@ public static class GameDetector
     }
 
     /// <summary>
-    /// The window belongs to a game program (by where it is installed), whatever the window looks like. Many games, DiRT Rally 2.0 among them,
-    /// run full screen in an ordinary window that still has a title bar, so "no title bar" cannot be what recognises a game.
+    /// The window belongs to a game, judged by install location alone. Many games run full screen in a window that still has a title bar.
     /// </summary>
     public static bool IsGameProcess(IntPtr hwnd)
     {
@@ -81,6 +77,6 @@ public static class GameDetector
         catch { return false; }
     }
 
-    /// <summary>A game or other full-screen program is in front right now.</summary>
+    /// <summary>A game or other full-screen program is in front.</summary>
     public static bool IsGameInFront() => FullScreenGuard.IsFullScreenAppActive() || IsGameWindow(Win32.GetForegroundWindow());
 }

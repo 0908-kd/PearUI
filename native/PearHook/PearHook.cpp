@@ -628,8 +628,7 @@ int ButtonAt(Lights* L, int mx, int my)
 
 UINT g_animMsg;
 
-// Asks PearUI to play the close / minimise animation and then do the action itself. False when it cannot (PearUI is not running,
-// or does not animate): the caller then acts directly, so the buttons always work.
+// Hands a close / minimise to PearUI so it can animate it. False when PearUI can't (not running, animations off): the caller then acts itself.
 bool AskPearToAnimate(HWND owner, int button)
 {
     if (!g_block || g_ownerGone || !g_block->animThread) return false;

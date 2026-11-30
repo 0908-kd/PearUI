@@ -19,22 +19,17 @@ using PearUI.Native;
 namespace PearUI.WindowControls;
 
 /// <summary>
-/// The macOS close and minimise animations for the red and yellow buttons.
-///
-/// The window is photographed (PrintWindow), the picture is shown in a click-through overlay exactly where the window is, and the real
-/// close or minimise happens underneath it: Windows' own animation for that window is switched off for a moment so the two do not
-/// play on top of each other. Close fades and shrinks a little. Minimise is a genie: the picture is cut into thin strips that are pulled
-/// towards the app's Dock icon (the bottom strips first), like on a Mac.
-///
-/// If anything cannot be done (animations off in Settings or in Windows, no picture, a tiny window, an exception) the close or
-/// minimise simply happens without it, so the buttons never stop working.
+/// The close and minimise animations of the red and yellow buttons, and the genie back out of the Dock on restore.
+/// The window is photographed and the picture is animated in a click-through overlay while the real close or minimise happens underneath,
+/// with Windows' own transition switched off for that window. Anything that fails falls back to a plain close or minimise.
 /// </summary>
 public static class WindowAnimator
 {
-    private const int Rows = 120;   // mesh rows: the funnel edge is straight between them, so this many is smooth
-    private const double CloseMs = 170, MinimizeMs = 420;
+    private const int Rows = 120;   // mesh rows: enough for a smooth funnel edge
+    private const double CloseMs = 170, MinimizeMs = 410, RestoreMs = 370;
     private static readonly HashSet<IntPtr> Busy = new();
 
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
     [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
     [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
@@ -51,8 +46,8 @@ public static class WindowAnimator
 
 
     // ---------- the animation thread
-    // Closing or minimising a window makes PearUI's own thread busy (the Dock, Stage Manager and menu bar all update), which would make
-    // the animation stutter. It runs on a thread of its own instead, so that work cannot hold a frame back.
+    // Runs on its own thread: closing or minimising makes PearUI's UI thread busy (the Dock, Stage Manager and menu bar refresh), which
+    // would stall the frames.
     private static readonly object Gate = new();
     private static System.Windows.Threading.Dispatcher _disp;
 
@@ -78,7 +73,7 @@ public static class WindowAnimator
         }
     }
 
-    /// <summary>Starts the thread and gets WPF ready on it, so the first animation is as quick as the others.</summary>
+    /// <summary>Starts the thread and warms up WPF on it, so the first animation is as quick as the others.</summary>
     public static void Warm()
     {
         try
@@ -93,19 +88,19 @@ public static class WindowAnimator
         catch { }
     }
 
-    /// <summary>True while an animation is playing. PearUI holds back its own refresh of the Dock, Stage Manager and menu bar until it ends.</summary>
+    /// <summary>True while an animation is playing; PearUI holds back its own window refresh until it ends.</summary>
     public static bool IsPlaying { get { lock (Busy) return Busy.Count > 0; } }
 
     private static void Release(IntPtr hwnd)
     {
         bool last;
         lock (Busy) { Busy.Remove(hwnd); last = Busy.Count == 0; }
-        // The window list was not refreshed while the animation played: catch up now, once.
+        // The window list was not refreshed during the animation: catch up once.
         if (last) try { System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => WindowTracker.Instance.Refresh()); } catch { }
     }
 
     // ---------- opening a minimised window again: the genie in reverse
-    // A minimised window cannot be photographed, so the picture taken when it was minimised is kept and played backwards.
+    // A minimised window can't be photographed, so the picture from when it was minimised is kept and played backwards.
     private sealed record Snap(BitmapSource Picture, Win32.RECT Frame, DateTime At);
     private static readonly Dictionary<IntPtr, Snap> Snaps = new();
 
@@ -114,16 +109,16 @@ public static class WindowAnimator
         lock (Snaps)
         {
             Snaps[hwnd] = new Snap(picture, frame, DateTime.Now);
-            while (Snaps.Count > 8) Snaps.Remove(Snaps.OrderBy(kv => kv.Value.At).First().Key);   // pictures are big: keep the latest few
+            while (Snaps.Count > 8) Snaps.Remove(Snaps.OrderBy(kv => kv.Value.At).First().Key);   // pictures are big: keep a few
         }
     }
 
-    /// <summary>Brings a minimised window back out of its Dock icon (and activates it); a plain restore when it has no picture to play.</summary>
+    /// <summary>Brings a minimised window back out of its Dock icon; a plain restore when there is no picture to play.</summary>
     public static void Restore(IntPtr hwnd, bool activate = true)
     {
         void PlainRestore()
         {
-            // A game is never restored with SW_RESTORE (it would come back windowed): ActivateWindow brings it back the way Alt+Tab does.
+            // A game is never restored with SW_RESTORE (it would come back windowed): ActivateWindow does it the way Alt+Tab does.
             if (!GameDetector.IsGameProcess(hwnd)) Win32.ShowWindowAsync(hwnd, Win32.SW_RESTORE);
             if (activate || GameDetector.IsGameProcess(hwnd)) Win32.ActivateWindow(hwnd);
         }
@@ -135,20 +130,20 @@ public static class WindowAnimator
         if (snap == null || DateTime.Now - snap.At > TimeSpan.FromHours(6)) { PlainRestore(); return; }
 
         lock (Busy) { if (!Busy.Add(hwnd)) return; }
-        bool hasDock = App.Instance.TryGetDockIconCenter(hwnd, out var dock);   // UI thread only
+        bool hasDock = App.Instance.TryGetDockIconCenter(hwnd, out var dock, out double dockWidth);   // UI thread only
         IntPtr anchor = App.Instance.DockZAnchor();
         try
         {
             AnimDispatcher.BeginInvoke(() =>
             {
-                try { new Player(hwnd, false, snap.Frame, snap.Picture, hasDock, dock, () => Release(hwnd), restore: true, activate: activate, anchor: anchor).Start(); }
+                try { new Player(hwnd, false, snap.Frame, snap.Picture, hasDock, dock, () => Release(hwnd), restore: true, activate: activate, anchor: anchor, dockWidthPx: dockWidth).Start(); }
                 catch (Exception ex) { Log(ex); Release(hwnd); PlainRestore(); }
             });
         }
         catch (Exception ex) { Log(ex); Release(hwnd); PlainRestore(); }
     }
 
-    /// <summary>A click on an app's Dock icon: bring all its minimised windows back and put the app in front.</summary>
+    /// <summary>A click on an app's Dock icon: bring its minimised windows back and put the app in front.</summary>
     public static void ShowApp(RunningApp app)
     {
         if (app.Windows.Count == 0) return;
@@ -166,7 +161,8 @@ public static class WindowAnimator
 
         // Only the UI thread may ask the Dock where the icon is.
         System.Windows.Point dock = default;
-        bool hasDock = minimize && App.Instance.TryGetDockIconCenter(hwnd, out dock);
+        double dockWidth = 0;
+        bool hasDock = minimize && App.Instance.TryGetDockIconCenter(hwnd, out dock, out dockWidth);
         IntPtr anchor = App.Instance.DockZAnchor();
         Win32.RECT frame;
         try { frame = Win32.GetFrameBounds(hwnd); }
@@ -181,7 +177,7 @@ public static class WindowAnimator
                     var picture = Capture(hwnd, frame);
                     if (picture == null) { Release(hwnd); Plain(hwnd, minimize); return; }
                     if (minimize) Remember(hwnd, picture, frame);
-                    new Player(hwnd, minimize, frame, picture, hasDock, dock, () => Release(hwnd), anchor: anchor).Start();
+                    new Player(hwnd, minimize, frame, picture, hasDock, dock, () => Release(hwnd), anchor: anchor, dockWidthPx: dockWidth).Start();
                 }
                 catch (Exception ex)
                 {
@@ -199,7 +195,7 @@ public static class WindowAnimator
         }
     }
 
-    // Fall back to the plain action, but leave a trace so a broken animation can be found.
+    // Fall back to the plain action, and leave a trace in the error log.
     private static void Log(Exception ex)
     {
         try { System.IO.File.AppendAllText(System.IO.Path.Combine(SettingsStore.Folder, "error.log"), $"[{DateTime.Now:O}] window animation: {ex}{Environment.NewLine}{Environment.NewLine}"); } catch { }
@@ -220,9 +216,8 @@ public static class WindowAnimator
     }
 
     /// <summary>
-    /// PrintWindow draws the window alone. The red, yellow and green buttons (and the cover that hides the Windows buttons behind them) are
-    /// separate windows of PearUI, so they are missing from it, and the Windows buttons would show instead while the window shrinks.
-    /// The title bar band is therefore copied from the screen as it really looks, buttons included.
+    /// PrintWindow doesn't include PearUI's own button windows, so the Windows buttons would show instead while the window shrinks. The title
+    /// bar band is therefore copied from the screen as it really looks.
     /// </summary>
     private static void PasteTitleBarFromScreen(IntPtr dstDc, Win32.RECT windowRect, Win32.RECT frame)
     {
@@ -231,13 +226,13 @@ public static class WindowAnimator
         if (screen == IntPtr.Zero) return;
         try
         {
-            // SRCCOPY | CAPTUREBLT: CAPTUREBLT also takes in layered windows such as PearUI's buttons.
+            // CAPTUREBLT includes layered windows such as the buttons.
             BitBlt(dstDc, frame.Left - windowRect.Left, frame.Top - windowRect.Top, frame.Width, band, screen, frame.Left, frame.Top, 0x00CC0020 | 0x40000000);
         }
         finally { ReleaseDC(IntPtr.Zero, screen); }
     }
 
-    /// <summary>A picture of the window's visible area, or null when it cannot be taken.</summary>
+    /// <summary>A picture of the window's visible area, or null when it can't be taken.</summary>
     private static BitmapSource Capture(IntPtr hwnd, Win32.RECT frame)
     {
         if (!GetWindowRectNative(hwnd, out var wr) || wr.Width <= 0 || wr.Height <= 0) return null;
@@ -261,18 +256,17 @@ public static class WindowAnimator
         finally { bmp.UnlockBits(data); }
         full.Freeze();
 
-        // The window rectangle includes the invisible resize border and shadow area; keep only what is drawn.
+        // The window rectangle includes the invisible resize border and shadow: keep only what is drawn.
         int x = Math.Clamp(frame.Left - wr.Left, 0, bmp.Width - 1), y = Math.Clamp(frame.Top - wr.Top, 0, bmp.Height - 1);
         int w = Math.Min(frame.Width, bmp.Width - x), h = Math.Min(frame.Height, bmp.Height - y);
         if (w < 50 || h < 50) return null;
         var cropped = new CroppedBitmap(full, new Int32Rect(x, y, w, h));
-        // PrintWindow leaves the alpha bytes at 0: make the picture opaque, or the 3D surface of the genie draws it see-through.
+        // PrintWindow leaves alpha at 0: make the picture opaque, or the genie's 3D surface draws it see-through.
         var opaque = new FormatConvertedBitmap(cropped, PixelFormats.Pbgra32, null, 0);
         opaque.Freeze();
         return opaque;
     }
 
-    // ------------------------------------------------------------------------------------------------------------------------------
     private sealed class Player
     {
         private readonly IntPtr _hwnd;
@@ -284,8 +278,8 @@ public static class WindowAnimator
         private readonly System.Windows.Point _dock;
         private readonly Window _win = new()
         {
-            // Not AllowsTransparency: a layered window has to copy every frame back from the graphics card, which is far too slow for a
-            // big window. A normal window with a glass frame over its whole area is see-through just the same and stays on the GPU.
+            // Not AllowsTransparency: a layered window copies every frame back from the GPU, far too slow for a big window. A glass-frame window is
+            // just as see-through and stays on the GPU.
             WindowStyle = WindowStyle.None, Background = Brushes.Transparent, ShowInTaskbar = false,
             ShowActivated = false, Topmost = true, ResizeMode = ResizeMode.NoResize, Focusable = false,
         };
@@ -298,13 +292,17 @@ public static class WindowAnimator
         private int _frames;
 
         private readonly bool _restore, _activate;
-        private readonly IntPtr _anchor;   // the animation sits just below this window (the Dock), or at the top when zero
+        private readonly IntPtr _anchor;   // the animation sits just below this window (the Dock); topmost when zero
         private bool _restoreIssued, _shownSeen;
         private double _issuedAt, _shownAt;
 
+        private readonly double _dockWidthPx;
+        private double _tw = 44, _slow = 1;   // Dock icon width in DIPs; 4.3 while Shift is held (slow motion)
+
         public Player(IntPtr hwnd, bool minimize, Win32.RECT frame, BitmapSource picture, bool hasDock, System.Windows.Point dock, Action done,
-                      bool restore = false, bool activate = false, IntPtr anchor = default)
+                      bool restore = false, bool activate = false, IntPtr anchor = default, double dockWidthPx = 0)
         {
+            _dockWidthPx = dockWidthPx;
             _anchor = anchor;
             _restore = restore; _activate = activate;
             _hwnd = hwnd; _minimize = minimize || restore; _frame = frame; _picture = picture; _hasDock = hasDock; _dock = dock; _done = done;
@@ -316,7 +314,7 @@ public static class WindowAnimator
             var rect = _frame;
             double fw = _frame.Width / _s, fh = _frame.Height / _s;
 
-            // Where a minimised window goes: its app's Dock icon, otherwise the bottom centre of the screen.
+            // A minimised window goes to its Dock icon, otherwise the bottom centre of the screen.
             double tx = (_frame.Left + _frame.Right) / 2.0, ty;
             if (_minimize)
             {
@@ -332,6 +330,8 @@ public static class WindowAnimator
             _oy = (_frame.Top - rect.Top) / _s;
             _tx = (tx - rect.Left) / _s;
             _ty = (ty - rect.Top) / _s;
+            _tw = (_hasDock && _dockWidthPx > 0 ? _dockWidthPx : 44 * _s) / _s;
+            if ((GetAsyncKeyState(0x10 /*VK_SHIFT*/) & 0x8000) != 0) _slow = 1750.0 / 410.0;
 
             _win.Width = rect.Width / _s;
             _win.Height = rect.Height / _s;
@@ -349,9 +349,9 @@ public static class WindowAnimator
             if (source?.CompositionTarget != null) source.CompositionTarget.BackgroundColor = Colors.Transparent;
             var margins = new Win32.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
             Win32.DwmExtendFrameIntoClientArea(handle, ref margins);
-            Backdrop.EnableClear(handle);                    // fully see-through, nothing blurred behind it
-            Backdrop.SetCorners(handle, false, null);        // no rounded corners, no border
-            // Clicks go through to whatever is underneath (a layered window would do this with an extended style; this one answers the hit test).
+            Backdrop.EnableClear(handle);                    // see-through, nothing blurred
+            Backdrop.SetCorners(handle, false, null);        // no corners, no border
+            // Clicks go through: the window answers the hit test as transparent.
             source?.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
             {
                 if (msg == 0x0084 /*WM_NCHITTEST*/) { handled = true; return new IntPtr(-1) /*HTTRANSPARENT*/; }
@@ -373,7 +373,7 @@ public static class WindowAnimator
                     Source = _picture, Width = fw, Height = fh, Stretch = Stretch.Fill,
                     RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
                     RenderTransform = new ScaleTransform(1, 1),
-                    Clip = new RectangleGeometry(new Rect(0, 0, fw, fh), 8, 8),   // Windows 11's rounded corners
+                    Clip = new RectangleGeometry(new Rect(0, 0, fw, fh), 8, 8),   // Windows 11 corners
                 };
                 Canvas.SetLeft(_image, _ox);
                 Canvas.SetTop(_image, _oy);
@@ -381,7 +381,7 @@ public static class WindowAnimator
                 return;
             }
 
-            // One textured mesh instead of many rectangles: its edges are straight lines between rows, so the funnel is smooth.
+            // One textured mesh: its edges are straight between rows, so the funnel is smooth.
             double w = _win.Width, h = _win.Height;
             _mesh = new MeshGeometry3D();
             for (int j = 0; j <= Rows; j++)
@@ -398,7 +398,7 @@ public static class WindowAnimator
             }
             var brush = new ImageBrush(_picture) { Stretch = Stretch.Fill };
             brush.Freeze();
-            var material = new DiffuseMaterial(brush);    // with a full white ambient light below it is the picture as it is, and it keeps the alpha
+            var material = new DiffuseMaterial(brush);    // with a white ambient light: the picture as it is, alpha included
             var model = new GeometryModel3D(_mesh, material) { BackMaterial = material };
             var group = new Model3DGroup();
             group.Children.Add(new AmbientLight(Colors.White));
@@ -406,7 +406,7 @@ public static class WindowAnimator
             _viewport = new Viewport3D
             {
                 Width = w, Height = h, ClipToBounds = true, IsHitTestVisible = false,
-                // World x/y are the window's DIP coordinates (y up), so the camera looks straight at it from the front.
+                // World x/y are the overlay's DIP coordinates (y up); the camera looks straight at it.
                 Camera = new OrthographicCamera(new Point3D(w / 2, -h / 2, 10), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), w),
             };
             _viewport.Children.Add(new ModelVisual3D { Content = group });
@@ -426,21 +426,21 @@ public static class WindowAnimator
 
             if (_restore) { OnRestoreFrame(); return; }
 
-            double ms = _minimize ? MinimizeMs : CloseMs;
+            double ms = _minimize ? MinimizeMs * _slow : CloseMs;
             double t = Math.Min(_clock.Elapsed.TotalMilliseconds / ms, 1);
             if (_minimize) Layout(t); else Fade(t);
 
             if (t >= 1) Finish();
         }
 
-        /// <summary>The genie backwards: the funnel opens up out of the Dock icon; only then does the real window come back, under the full picture.</summary>
+        /// <summary>The genie backwards: the funnel opens out of the Dock icon, then the real window comes back under the full picture.</summary>
         private void OnRestoreFrame()
         {
             double el = _clock.Elapsed.TotalMilliseconds;
             if (!_restoreIssued)
             {
-                double t = Math.Min(el / MinimizeMs, 1);
-                Layout(1 - t);
+                double t = Math.Min(el / (RestoreMs * _slow), 1);
+                Layout(1 - EaseOutCubic(t));   // opens fast, settles gently
                 if (t >= 1)
                 {
                     _restoreIssued = true;
@@ -456,7 +456,7 @@ public static class WindowAnimator
                 return;
             }
 
-            // The picture stays until the window is really back and has had a moment to paint, or a second has gone by.
+            // The picture stays until the window is back and has painted, or a second has gone by.
             if (!_shownSeen && !Win32.IsIconic(_hwnd))
             {
                 _shownSeen = true;
@@ -468,43 +468,59 @@ public static class WindowAnimator
 
         private void Fade(double t)
         {
-            double e = t * t;                       // ease in: starts gently, leaves quickly
+            double e = t * t;                       // ease in
             double k = 1 - 0.07 * e;
             var st = (ScaleTransform)_image.RenderTransform;
             st.ScaleX = st.ScaleY = k;
             _image.Opacity = 1 - e;
         }
 
-        /// <summary>The genie: every row of the picture is pulled towards the target; the bottom rows lead, so the window narrows into a funnel.</summary>
-        private void Layout(double t)
+        private static double Lerp(double a, double b, double t) => a + (b - a) * t;
+        private static double Clamp01(double t) => Math.Clamp(t, 0, 1);
+        private static double EaseInCubic(double t) { t = Clamp01(t); return t * t * t; }
+        private static double EaseOutCubic(double t) { t = Clamp01(t); return 1 - Math.Pow(1 - t, 3); }
+        private static double EaseInOutCubic(double t) { t = Clamp01(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2; }
+
+        /// <summary>
+        /// The genie. p: 0 = the window as it is, 1 = swallowed by the Dock icon. The bottom edge reaches the icon first and the top follows;
+        /// each row narrows towards the icon's width along a cosine of its height, ending in a thin neck.
+        /// </summary>
+        private void Layout(double p)
         {
             double fw = _frame.Width / _s, fh = _frame.Height / _s;
-            const double lead = 0.7;
+            double x0 = _ox, x1 = _ox + fw, y0 = _oy, y1 = _oy + fh;
+
+            double tBottom = EaseInOutCubic(p / 0.62);
+            double tTop = EaseInCubic((p - 0.26) / 0.74);
+            double curTop = Lerp(y0, _ty, tTop);
+            double curBottom = Lerp(y1, _ty, tBottom);
+            double pinch = EaseOutCubic(p / 0.38);
+            double span = Math.Max(_ty - y0, 80);
+
             var pts = new Point3DCollection(2 * (Rows + 1));
             double prevY = double.NegativeInfinity;
             for (int j = 0; j <= Rows; j++)
             {
-                double y = (double)j / Rows;                                     // 0 = top edge of the window, 1 = bottom edge
-                double u = Math.Clamp(t * (1 + lead) - (1 - y) * lead, 0, 1);    // the bottom is ahead of the top
-                double e = u * u * (3 - 2 * u);
-                double y0 = _oy + y * fh;
-                double sy = y0 + (_ty - y0) * e;
-                sy = Math.Max(sy, prevY + 0.01);                                 // rows never cross, even when the target is above the window's bottom
+                double v = (double)j / Rows;                       // 0 = top of the picture, 1 = bottom
+                double sy = Lerp(curTop, curBottom, v);
+                sy = Math.Max(sy, prevY + 0.01);                   // rows never cross, even if the Dock is above the window's bottom
                 prevY = sy;
-                double c = (_ox + fw / 2) + (_tx - (_ox + fw / 2)) * e;
-                double hw = fw * (1 - 0.95 * e) / 2;
-                pts.Add(new Point3D(c - hw, -sy, 0));
-                pts.Add(new Point3D(c + hw, -sy, 0));
+                double h = Clamp01((sy - y0) / span);              // how far down towards the icon this row is
+                double narrow = (0.5 - 0.5 * Math.Cos(Math.PI * h)) * pinch;
+                double left = Lerp(x0, _tx - _tw / 2, narrow);
+                double right = Lerp(x1, _tx + _tw / 2, narrow);
+                pts.Add(new Point3D(left, -sy, 0));
+                pts.Add(new Point3D(right, -sy, 0));
             }
             _mesh.Positions = pts;
-            _viewport.Opacity = t > 0.85 ? 1 - (t - 0.85) / 0.15 : 1;
+            _viewport.Opacity = p > 0.88 ? Clamp01((1 - p) / 0.12) : 1;
         }
 
         private void DoAction()
         {
             try
             {
-                // Windows' own close / minimise animation would play under ours: turn it off for this window for a moment.
+                // Windows' own close/minimise animation would play under ours: switch it off for this window for a moment.
                 int on = 1;
                 Win32.DwmSetWindowAttribute(_hwnd, 3 /*DWMWA_TRANSITIONS_FORCEDISABLED*/, ref on, sizeof(int));
             }
@@ -518,7 +534,7 @@ public static class WindowAnimator
             try { _win.Close(); } catch { }
             _done();
 
-            // Give the window time to go (or to refuse: a "save changes?" box), then restore Windows' transitions for it.
+            // Give the window time to go (or to refuse, e.g. a "save changes?" box), then restore Windows' transitions.
             var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
             timer.Tick += (_, _) =>
             {
