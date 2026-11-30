@@ -67,9 +67,14 @@ public sealed class WindowTracker : IDisposable
 
     private readonly uint _ownPid = (uint)Environment.ProcessId;
     private readonly ConcurrentDictionary<string, string> _nameCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<IntPtr, Win32.RECT> _lastKnownRects = new();
+    private readonly ConcurrentDictionary<IntPtr, long> _suppressedMinimizes = new();
     private readonly Win32.WinEventDelegate _winEventProc; // keep alive for the native hook
     private readonly List<IntPtr> _hooks = new();
     private DispatcherTimer _timer;
+    private DispatcherTimer _cacheTimer;
+    private long _lastFgCacheTick;
+    private IntPtr _lastCachedFg;
     private string _lastSignature = "";
 
     public IReadOnlyList<RunningApp> Apps { get; private set; } = Array.Empty<RunningApp>();
@@ -101,8 +106,47 @@ public sealed class WindowTracker : IDisposable
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
+        _cacheTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(220) };
+        _cacheTimer.Tick += (_, _) => ProbeForegroundForCache();
+        _cacheTimer.Start();
         Refresh();
         UpdateForeground(Win32.GetForegroundWindow());
+    }
+
+    public static void SuppressNextMinimizeAnimation(IntPtr hwnd)
+    {
+        if (hwnd != IntPtr.Zero)
+            Instance._suppressedMinimizes[hwnd] = Environment.TickCount64 + 700;
+    }
+
+    public static bool TryGetLastKnownRect(IntPtr hwnd, out Win32.RECT rect)
+    {
+        rect = default;
+        return hwnd != IntPtr.Zero && Instance._lastKnownRects.TryGetValue(hwnd, out rect) && rect.Width > 0 && rect.Height > 0;
+    }
+
+    private static bool ConsumeSuppressedMinimize(IntPtr hwnd)
+    {
+        if (!Instance._suppressedMinimizes.TryRemove(hwnd, out long expiry)) return false;
+        return Environment.TickCount64 <= expiry;
+    }
+
+    private void ProbeForegroundForCache()
+    {
+        var fg = ForegroundWindow;
+        if (fg == IntPtr.Zero || !Win32.IsWindow(fg) || Win32.IsIconic(fg)) return;
+        var r = Win32.GetFrameBounds(fg);
+        if (r.Width >= 32 && r.Height >= 32) _lastKnownRects[fg] = r;
+
+        long now = Environment.TickCount64;
+        bool nearTitlebar = Win32.GetCursorPos(out var pt) &&
+            pt.X >= r.Left && pt.X <= r.Right && pt.Y >= r.Top && pt.Y <= r.Top + 68;
+        if (fg != _lastCachedFg || (nearTitlebar && now - _lastFgCacheTick >= 220) || now - _lastFgCacheTick >= 1500)
+        {
+            _lastCachedFg = fg;
+            _lastFgCacheTick = now;
+            Shell.WindowMotionOverlay.CacheWindowAsync(fg);
+        }
     }
 
     private void Hook(uint min, uint max)
@@ -123,6 +167,26 @@ public sealed class WindowTracker : IDisposable
             case Win32.EVENT_SYSTEM_FOREGROUND:
                 UpdateForeground(hwnd);
                 QueueRefresh();
+                break;
+            case Win32.EVENT_SYSTEM_MINIMIZESTART:
+                if (Win32.GetAncestor(hwnd, 2 /*GA_ROOT*/) == hwnd)
+                {
+                    Win32.GetWindowThreadProcessId(hwnd, out uint pid);
+                    if (pid != _ownPid && !ConsumeSuppressedMinimize(hwnd))
+                    {
+                        var stage = StageManager.StageManager.Instance;
+                        if (stage.Enabled && stage.IsManagedScreen(hwnd))
+                        {
+                            stage.OnExternalMinimize(hwnd);
+                        }
+                        else if (PearAnimNative.HasCache(hwnd))
+                        {
+                            var (target, targetW) = App.Instance.GetDockMinimizeTarget(hwnd);
+                            Shell.WindowMotionOverlay.PlayGenieFromCache(hwnd, target, targetW);
+                        }
+                    }
+                    QueueRefresh();
+                }
                 break;
             case Win32.EVENT_OBJECT_LOCATIONCHANGE:
                 if (hwnd == ForegroundWindow) ForegroundMoved?.Invoke(hwnd);
@@ -164,6 +228,11 @@ public sealed class WindowTracker : IDisposable
         {
             ForegroundWindow = hwnd;
             ForegroundApp = Describe(hwnd, pid);
+            var r = Win32.GetFrameBounds(hwnd);
+            if (r.Width >= 32 && r.Height >= 32) _lastKnownRects[hwnd] = r;
+            _lastCachedFg = hwnd;
+            _lastFgCacheTick = Environment.TickCount64;
+            Shell.WindowMotionOverlay.CacheWindowAsync(hwnd);
         }
         ForegroundChanged?.Invoke();
     }
@@ -491,7 +560,54 @@ public sealed class WindowTracker : IDisposable
     // ---------- window actions ----------
     public static void Close(IntPtr hwnd) => Win32.PostMessage(hwnd, Win32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
     // ShowWindow works even when the window has no system menu / caption buttons (see CaptionButtonHider).
-    public static void Minimize(IntPtr hwnd) => Win32.ShowWindowAsync(hwnd, Win32.SW_MINIMIZE);
+    public static void Minimize(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd) || Win32.IsIconic(hwnd)) return;
+        SuppressNextMinimizeAnimation(hwnd);
+        var app = System.Windows.Application.Current;
+        if (app == null) { Win32.ShowWindowAsync(hwnd, Win32.SW_MINIMIZE); return; }
+
+        app.Dispatcher.BeginInvoke(() =>
+        {
+            if (!Win32.IsWindow(hwnd) || Win32.IsIconic(hwnd)) return;
+            var stage = StageManager.StageManager.Instance;
+            if (stage.Enabled && stage.IsManagedScreen(hwnd))
+            {
+                stage.MinimizeToStrip(hwnd);
+                return;
+            }
+            var frame = Win32.GetFrameBounds(hwnd);
+            if (frame.Width > 0 && frame.Height > 0) Instance._lastKnownRects[hwnd] = frame;
+            var (target, targetW) = App.Instance.GetDockMinimizeTarget(hwnd);
+            Shell.WindowMotionOverlay.PlayGenieMinimize(hwnd, frame, target, targetW,
+                onStart: () => Win32.ShowWindowAsync(hwnd, Win32.SW_MINIMIZE));
+        });
+    }
+
+    public static void RestoreFromDock(IntPtr hwnd, System.Drawing.Point dockPt, int targetWidthPx = 44)
+    {
+        if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd)) return;
+        if (!Win32.IsIconic(hwnd)) { Win32.ActivateWindow(hwnd); return; }
+
+        Win32.RECT toPx = default;
+        bool hasRect = Instance._lastKnownRects.TryGetValue(hwnd, out toPx) && toPx.Width > 0 && toPx.Height > 0;
+        if (!hasRect) hasRect = PearAnimNative.TryGetCachedRect(hwnd, out toPx) && toPx.Width > 0 && toPx.Height > 0;
+
+        if (hasRect && PearAnimNative.HasCache(hwnd))
+        {
+            Shell.WindowMotionOverlay.PlayGenieRestore(hwnd, dockPt, toPx, targetWidthPx,
+                onReveal: () =>
+                {
+                    if (!Win32.IsWindow(hwnd)) return;
+                    Win32.ShowWindowAsync(hwnd, Win32.SW_RESTORE);
+                    Win32.ActivateWindow(hwnd);
+                });
+            return;
+        }
+
+        Win32.ShowWindowAsync(hwnd, Win32.SW_RESTORE);
+        Win32.ActivateWindow(hwnd);
+    }
     public static void ToggleZoom(IntPtr hwnd) =>
         Win32.ShowWindowAsync(hwnd, Win32.IsZoomed(hwnd) ? Win32.SW_RESTORE : Win32.SW_MAXIMIZE);
 
@@ -523,5 +639,6 @@ public sealed class WindowTracker : IDisposable
         foreach (var h in _hooks) Win32.UnhookWinEvent(h);
         _hooks.Clear();
         _timer?.Stop();
+        _cacheTimer?.Stop();
     }
 }

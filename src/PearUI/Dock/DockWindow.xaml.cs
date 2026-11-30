@@ -763,8 +763,20 @@ public partial class DockWindow : OverlayWindow
             else if (!isActive)
             {
                 // Bring every window of the app forward (like macOS), most recent on top.
-                foreach (var w in run.Windows.Where(w => w.Minimized)) Win32.ShowWindowAsync(w.Hwnd, Win32.SW_RESTORE);
-                WindowTracker.ActivateApp(run);
+                var stage = StageManager.StageManager.Instance;
+                if (run.Windows.Count == 1 && run.Windows[0].Minimized && stage.Enabled && stage.IsManagedScreen(run.Windows[0].Hwnd))
+                {
+                    stage.Bring(run, run.Windows[0]);
+                }
+                else if (run.Windows.Count == 1 && run.Windows[0].Minimized && TryGetTargetPx(run.Windows[0].Hwnd, out var dockPt, out int targetW))
+                {
+                    WindowTracker.RestoreFromDock(run.Windows[0].Hwnd, dockPt, targetW);
+                }
+                else
+                {
+                    foreach (var w in run.Windows.Where(w => w.Minimized)) Win32.ShowWindowAsync(w.Hwnd, Win32.SW_RESTORE);
+                    WindowTracker.ActivateApp(run);
+                }
             }
             else if (run.Windows.Count > 1) ShowPreview(it); // pick a window
             else WindowTracker.Minimize(run.Windows[0].Hwnd);
@@ -779,6 +791,22 @@ public partial class DockWindow : OverlayWindow
         if (target == null) return;
         Launch.Open(target);
         Bounce(it);
+    }
+
+    public bool TryGetTargetPx(IntPtr hwnd, out System.Drawing.Point pt, out int iconWidthPx)
+    {
+        var it = _items.FirstOrDefault(i => i.Running?.Windows.Any(w => w.Hwnd == hwnd) == true);
+        if (it != null)
+        {
+            pt = new System.Drawing.Point(
+                _winLeftPx + (int)Math.Round((it.X + it.Size / 2) * _scale),
+                _winTopPx + (int)Math.Round((it.Top + it.Size * 0.55) * _scale));
+            iconWidthPx = Math.Max(20, (int)Math.Round(it.Size * _scale * 0.72));
+            return true;
+        }
+        pt = default;
+        iconWidthPx = 44;
+        return false;
     }
 
     private void Bounce(Item it)

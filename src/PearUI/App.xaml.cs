@@ -136,6 +136,7 @@ public partial class App : Application
         MacIcons.Migrate();
         Loc.Init();
         ThemeManager.Initialize();
+        Shell.WindowMotionOverlay.Initialize();
         WindowTracker.Instance.Start();
         _ = AppCatalog.Instance.LoadAsync();
         AppCatalog.Instance.Loaded += () => Dispatcher.BeginInvoke(() => WindowTracker.Instance.Refresh());
@@ -346,6 +347,14 @@ public partial class App : Application
         if (!SettingsStore.Current.DockEnabled) return;
         _dock = new DockWindow(Forms.Screen.PrimaryScreen);
         _dock.ShowDock();
+    }
+
+    public (Drawing.Point Target, int TargetWidthPx) GetDockMinimizeTarget(IntPtr hwnd)
+    {
+        if (_dock != null && _dock.IsVisible && _dock.TryGetTargetPx(hwnd, out var pt, out int widthPx))
+            return (pt, widthPx);
+        var wa = Forms.Screen.FromHandle(hwnd).WorkingArea;
+        return (new Drawing.Point(wa.Left + wa.Width / 2, wa.Bottom - 24), 44);
     }
 
     private void RegisterLauncherHotkey()
@@ -610,7 +619,7 @@ public partial class App : Application
             // Hand back windows Stage Manager tucked away (keeps the saved preference).
             if (StageManager.StageManager.Instance.Enabled)
             {
-                StageManager.StageManager.Instance.SetEnabled(false);
+                StageManager.StageManager.Instance.SetEnabled(false, animate: false);
                 SettingsStore.Current.StageManager = true;
                 SettingsStore.Save(raiseEvent: false);
             }
@@ -626,6 +635,7 @@ public partial class App : Application
         catch { }
         try { _hotkeys?.Dispose(); } catch { }
         try { WindowTracker.Instance.Dispose(); } catch { }
+        try { Shell.WindowMotionOverlay.Shutdown(); } catch { }
         try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); _tray = null; } } catch { }
     }
 

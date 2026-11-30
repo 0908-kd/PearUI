@@ -36,7 +36,42 @@ public sealed class StageStripWindow : OverlayWindow
     private DateTime _atEdgeSince = DateTime.MaxValue, _awaySince = DateTime.MaxValue;
     private DateTime _lastSnapshots = DateTime.MinValue;
     private bool _hasCards;
+    private bool _suppressEnterAnim;
+    private readonly HashSet<IntPtr> _gpuLanding = new();
+    private Card _dragCard;
+    private Win32.POINT _dragStartPx;
+    private Win32.RECT _dragCurrentRect;
+    private float _dragCurrentTilt;
+    private bool _dragging;
+    private bool _gpuDragActive;
+    private double _dragAspect = 16.0 / 10.0;
     private int _tickCount;
+
+    public void SuppressNextEnterAnimation() => _suppressEnterAnim = true;
+
+    public void BeginGpuLanding(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return;
+        _gpuLanding.Add(hwnd);
+        if (_cards.TryGetValue(hwnd, out var card))
+        {
+            card.Root.BeginAnimation(OpacityProperty, null);
+            card.Root.Opacity = 0;
+        }
+    }
+
+    public void FinishGpuLanding(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return;
+        _gpuLanding.Remove(hwnd);
+        if (_cards.TryGetValue(hwnd, out var card))
+        {
+            card.Move.BeginAnimation(TranslateTransform.XProperty, null);
+            card.Root.BeginAnimation(OpacityProperty, null);
+            card.Move.X = 0;
+            card.Root.Opacity = 1;
+        }
+    }
 
     public StageStripWindow(StageManager manager) : base(SurfaceKind.Transparent, noActivate: true)
     {
@@ -86,6 +121,7 @@ public sealed class StageStripWindow : OverlayWindow
     // ===================== visibility =====================
     private void Tick()
     {
+        if (_dragging) return;
         if (++_tickCount % 8 == 0) _hasCards = _manager.StripWindows.Count > 0; // 0.5 s; changes also refresh it in Rebuild
         if (!_hasCards) { SetShown(false); return; }
 
@@ -143,10 +179,51 @@ public sealed class StageStripWindow : OverlayWindow
                 (int)Math.Ceiling(StripWidth * Win32.GetScaleForScreen(Screen)), Screen.WorkingArea.Height);
         }
         _root.IsHitTestVisible = show;
-        var ease = new CubicEase { EasingMode = show ? EasingMode.EaseOut : EasingMode.EaseIn };
-        var dur = TimeSpan.FromMilliseconds(show ? 260 : 180);
+        var ease = new ExponentialEase { Exponent = 4.5, EasingMode = show ? EasingMode.EaseOut : EasingMode.EaseIn };
+        var dur = TimeSpan.FromMilliseconds(show ? 300 : 190);
         _slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(show ? 0 : -StripWidth, dur) { EasingFunction = ease });
         _list.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, dur) { EasingFunction = ease });
+    }
+
+    public static Win32.RECT ComputeSlotScreenRect(int slotIndex, int totalCount)
+    {
+        double s = Win32.GetScaleForScreen(Screen);
+        var b = Screen.Bounds;
+        var wa = Screen.WorkingArea;
+        int cap = Math.Max(3, (int)((wa.Height / s - 40) / (CardH + 14)));
+        int count = Math.Clamp(totalCount, 1, cap);
+        int idx = Math.Clamp(slotIndex, 0, count - 1);
+
+        double slotPitchDip = CardH + 14;
+        double totalDip = count * slotPitchDip;
+        double startYDip = Math.Max(8, (wa.Height / s - totalDip) * 0.5) + 4;
+
+        int x = b.Left + (int)Math.Round(14 * s);
+        int y = wa.Top + (int)Math.Round((startYDip + idx * slotPitchDip) * s);
+        int w = (int)Math.Round(CardW * s);
+        int h = (int)Math.Round(CardH * s);
+        return new Win32.RECT(x, y, x + w, y + h);
+    }
+
+    public Win32.RECT GetCardScreenRect(IntPtr hwnd, int fallbackSlotIndex = 0, int fallbackTotal = 1)
+    {
+        double s = Win32.GetScaleForScreen(Screen);
+        var b = Screen.Bounds;
+        var wa = Screen.WorkingArea;
+        if (_shown && _cards.TryGetValue(hwnd, out var card) && _list.Children.Contains(card.Root) && IsVisible)
+        {
+            try
+            {
+                var pt = card.Root.TransformToAncestor(this).Transform(new Point(0, 0));
+                int x = b.Left + (int)Math.Round(pt.X * s);
+                int y = wa.Top + (int)Math.Round(pt.Y * s);
+                int w = (int)Math.Round(card.Root.Width * s);
+                int h = (int)Math.Round(card.Root.Height * s);
+                if (w > 0 && h > 0) return new Win32.RECT(x, y, x + w, y + h);
+            }
+            catch { }
+        }
+        return ComputeSlotScreenRect(fallbackSlotIndex, fallbackTotal);
     }
 
     public void Conceal()
@@ -324,9 +401,19 @@ public sealed class StageStripWindow : OverlayWindow
         if (!_shown) return;
         _list.UpdateLayout();
 
+        bool skipEnter = _suppressEnterAnim;
+        _suppressEnterAnim = false;
         int n = 0;
         foreach (var card in added)
         {
+            if (skipEnter || _gpuLanding.Contains(card.Hwnd))
+            {
+                card.Move.BeginAnimation(TranslateTransform.XProperty, null);
+                card.Root.BeginAnimation(OpacityProperty, null);
+                card.Move.X = 0;
+                card.Root.Opacity = _gpuLanding.Contains(card.Hwnd) ? 0 : 1;
+                continue;
+            }
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             var delay = TimeSpan.FromMilliseconds(n++ * 45);
             card.Move.BeginAnimation(TranslateTransform.XProperty,
@@ -378,20 +465,138 @@ public sealed class StageStripWindow : OverlayWindow
 
         root.MouseEnter += (_, _) =>
         {
-            card.Rotation?.BeginAnimation(AxisAngleRotation3D.AngleProperty, new DoubleAnimation(TiltDeg * 0.35, TimeSpan.FromMilliseconds(180)));
-            ScaleTo(1.06, 180);
+            var ease = new ExponentialEase { Exponent = 4, EasingMode = EasingMode.EaseOut };
+            card.Rotation?.BeginAnimation(AxisAngleRotation3D.AngleProperty, new DoubleAnimation(8, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
+            card.Move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(10, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
+            ScaleTo(1.09, 200);
         };
         root.MouseLeave += (_, _) =>
         {
-            card.Rotation?.BeginAnimation(AxisAngleRotation3D.AngleProperty, new DoubleAnimation(TiltDeg, TimeSpan.FromMilliseconds(220)));
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            card.Rotation?.BeginAnimation(AxisAngleRotation3D.AngleProperty, new DoubleAnimation(TiltDeg, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+            card.Move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
             ScaleTo(1, 220);
         };
-        root.MouseLeftButtonDown += (_, _) => ScaleTo(0.97, 90);
+        root.MouseLeftButtonDown += (_, _) =>
+        {
+            _dragCard = card;
+            _dragging = false;
+            _gpuDragActive = false;
+            Win32.GetCursorPos(out _dragStartPx);
+            root.CaptureMouse();
+            ScaleTo(0.97, 90);
+        };
+        root.MouseMove += (_, _) =>
+        {
+            if (_dragCard != card || !root.IsMouseCaptured) return;
+            Win32.GetCursorPos(out var cur);
+            double s = Win32.GetScaleForScreen(Screen);
+            double dx = cur.X - _dragStartPx.X;
+            double dy = cur.Y - _dragStartPx.Y;
+            if (!_dragging && Math.Sqrt(dx * dx + dy * dy) / s > 10)
+            {
+                _dragging = true;
+                _manager.TryGetPreferredSize(card.Hwnd, out int ow, out int oh);
+                _dragAspect = Math.Clamp((double)ow / Math.Max(1, oh), 0.65, 2.2);
+                _dragCurrentRect = GetCardScreenRect(card.Hwnd);
+                _dragCurrentTilt = (float)TiltDeg;
+                if (Shell.WindowMotionOverlay.DragBegin(card.Hwnd, _dragCurrentRect, _dragCurrentTilt))
+                {
+                    _gpuDragActive = true;
+                    card.Root.BeginAnimation(OpacityProperty, null);
+                    card.Root.Opacity = 0;
+                }
+            }
+            if (!_dragging) return;
+
+            double pull = Math.Clamp(Math.Sqrt(dx * dx + dy * dy) / (300.0 * s), 0.0, 1.0);
+            double w = CardW * s + (Math.Clamp(380 * s, CardW * s * 1.45, 440 * s) - CardW * s) * pull;
+            double h = w / _dragAspect;
+            _dragCurrentTilt = (float)(TiltDeg * (1.0 - pull));
+            int rx = cur.X - (int)Math.Round(w * 0.5);
+            int ry = cur.Y - (int)Math.Round(h * 0.5);
+            _dragCurrentRect = new Win32.RECT(rx, ry, rx + (int)Math.Round(w), ry + (int)Math.Round(h));
+
+            if (_gpuDragActive)
+            {
+                Shell.WindowMotionOverlay.DragUpdate(_dragCurrentRect, _dragCurrentTilt, 0.96f);
+            }
+            else
+            {
+                card.Move.BeginAnimation(TranslateTransform.XProperty, null);
+                card.Move.X = Math.Clamp(dx / s, 0, 56);
+            }
+        };
         root.MouseLeftButtonUp += (_, _) =>
         {
-            ScaleTo(1.06, 120);
-            Conceal();
-            if (card.App != null && card.Window != null) _manager.Bring(card.App, card.Window);
+            if (_dragCard != card && !root.IsMouseCaptured) return;
+            bool wasDragging = _dragging;
+            bool wasGpuDrag = _gpuDragActive;
+            var dragRect = _dragCurrentRect;
+            float dragTilt = _dragCurrentTilt;
+            _dragging = false;
+            _gpuDragActive = false;
+            _dragCard = null;
+            if (root.IsMouseCaptured) root.ReleaseMouseCapture();
+            if (wasGpuDrag) Shell.WindowMotionOverlay.DragEnd();
+
+            Win32.GetCursorPos(out var cur);
+            double s = Win32.GetScaleForScreen(Screen);
+            bool inStrip = cur.X >= Screen.Bounds.Left
+                && cur.X < Screen.Bounds.Left + (int)((StripWidth - 10) * s)
+                && cur.Y >= Screen.WorkingArea.Top
+                && cur.Y <= Screen.WorkingArea.Bottom;
+            bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+
+            card.Move.BeginAnimation(TranslateTransform.XProperty, null);
+            card.Move.X = 0;
+
+            if (wasDragging && !inStrip)
+            {
+                Conceal();
+                if (card.App != null && card.Window != null)
+                {
+                    if (wasGpuDrag)
+                        _manager.AddToStageFromDrag(card.App, card.Window, dragRect, dragTilt, cur);
+                    else
+                        _manager.AddToStage(card.App, card.Window);
+                }
+            }
+            else if (wasDragging)
+            {
+                int slotIdx = Math.Max(0, _list.Children.IndexOf(card.Root));
+                if (wasGpuDrag)
+                    _manager.CancelStripDrag(card.Hwnd, dragRect, dragTilt, slotIdx, Math.Max(1, _list.Children.Count));
+                else
+                    card.Root.Opacity = 1;
+                ScaleTo(1, 180);
+            }
+            else if (shift)
+            {
+                ScaleTo(1.06, 120);
+                Conceal();
+                if (card.App != null && card.Window != null) _manager.AddToStage(card.App, card.Window);
+            }
+            else
+            {
+                ScaleTo(1.06, 120);
+                Conceal();
+                if (card.App != null && card.Window != null) _manager.Bring(card.App, card.Window);
+            }
+        };
+        root.LostMouseCapture += (_, _) =>
+        {
+            if (_dragCard != card) return;
+            bool wasGpuDrag = _gpuDragActive;
+            _dragging = false;
+            _gpuDragActive = false;
+            _dragCard = null;
+            if (wasGpuDrag) Shell.WindowMotionOverlay.DragEnd();
+            card.Root.BeginAnimation(OpacityProperty, null);
+            card.Root.Opacity = 1;
+            card.Move.X = 0;
+            if (card.Rotation != null) card.Rotation.Angle = TiltDeg;
+            ScaleTo(1, 150);
         };
         return card;
     }

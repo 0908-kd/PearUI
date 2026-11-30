@@ -17,6 +17,7 @@ public sealed class StageManager
     private const int SW_SHOWMINNOACTIVE = 7;
     private readonly List<string> _recent = new();        // app keys, most recent first
     private readonly HashSet<IntPtr> _minimizedByUs = new();
+    private readonly Dictionary<IntPtr, Win32.RECT> _lastRects = new();
     private string _stageKey;                              // the app in front
     private HashSet<string> _stageKeys = new();            // every app on stage (several when windows are snapped side by side)
     private StageStripWindow _strip;
@@ -28,9 +29,21 @@ public sealed class StageManager
     private static WindowTracker Tracker => WindowTracker.Instance;
     private static Forms.Screen Screen => Forms.Screen.PrimaryScreen;
 
+    public bool IsManagedScreen(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd)) return false;
+        if (!Win32.IsIconic(hwnd)) return Win32.IsOnMonitor(hwnd, Screen);
+        if (_lastRects.TryGetValue(hwnd, out var r) && r.Width > 0 && r.Height > 0)
+            return Screen.Bounds.Contains((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2);
+        if (_minimizedByUs.Contains(hwnd)) return true;
+        if (WindowTracker.TryGetLastKnownRect(hwnd, out var lr))
+            return Screen.Bounds.Contains((lr.Left + lr.Right) / 2, (lr.Top + lr.Bottom) / 2);
+        return true;
+    }
+
     public void Toggle() => SetEnabled(!Enabled);
 
-    public void SetEnabled(bool on)
+    public void SetEnabled(bool on, bool animate = true)
     {
         if (on == Enabled) return;
         Enabled = on;
@@ -48,15 +61,52 @@ public sealed class StageManager
             _stageKey = Tracker.ForegroundApp?.Key ?? _recent.FirstOrDefault();
             _stageKeys = _stageKey == null ? new() : new() { _stageKey };
 
-            // Everything except the current app moves to the strip.
-            foreach (var app in Tracker.Apps.Where(a => a.Key != _stageKey)) TuckAway(app);
+            var toTuck = new List<IntPtr>();
+            foreach (var key in _recent)
+            {
+                if (key == _stageKey) continue;
+                var app = Tracker.Apps.FirstOrDefault(a => a.Key == key);
+                if (app == null) continue;
+                foreach (var w in app.Windows)
+                {
+                    if (w.Minimized || Win32.IsIconic(w.Hwnd) || !Win32.IsOnMonitor(w.Hwnd, Screen)) continue;
+                    if (!Tracker.IsStageWindow(w.Hwnd)) continue;
+                    toTuck.Add(w.Hwnd);
+                }
+            }
 
             _settle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(110) };
             _settle.Tick += (_, _) => { _settle.Stop(); ApplyForeground(); };
             Tracker.ForegroundChanged += OnForeground;
             Tracker.AppsChanged += OnAppsChanged;
             _strip = new StageStripWindow(this);
+            if (animate) _strip.SuppressNextEnterAnimation();
             _strip.Show();
+
+            // Distinct ON animation: background windows gather & fold into their left-strip slots in a gentle cascade.
+            for (int i = 0; i < toTuck.Count; i++)
+            {
+                IntPtr hwnd = toTuck[i];
+                var fromPx = Win32.GetFrameBounds(hwnd);
+                if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[hwnd] = fromPx;
+                WindowTracker.SuppressNextMinimizeAnimation(hwnd);
+
+                if (PearAnimNative.Available && PearAnimNative.CaptureWindow(hwnd))
+                {
+                    var fast = Shell.WindowMotionOverlay.CaptureThumbnail(hwnd, 360);
+                    if (fast != null) _snapshots[hwnd] = fast;
+                }
+                else
+                {
+                    TakeSnapshot(hwnd);
+                }
+
+                Win32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE);
+                _minimizedByUs.Add(hwnd);
+
+                if (animate && fromPx.Width > 0 && PearAnimNative.HasCache(hwnd))
+                    FlyIntoStrip(hwnd, fromPx, i, toTuck.Count, durationMs: 390, delayMs: Math.Min(i, 5) * 35, zPeak: -0.06f, zOrder: toTuck.Count - i);
+            }
         }
         else
         {
@@ -64,12 +114,52 @@ public sealed class StageManager
             Tracker.AppsChanged -= OnAppsChanged;
             _settle?.Stop();
             _settle = null;
+
+            var toRestore = _minimizedByUs.Where(h => Win32.IsWindow(h) && Win32.IsIconic(h)).ToList();
+            _minimizedByUs.Clear();
+
+            var fromRects = new Dictionary<IntPtr, Win32.RECT>();
+            for (int i = 0; i < toRestore.Count; i++)
+            {
+                IntPtr h = toRestore[i];
+                fromRects[h] = _strip != null
+                    ? _strip.GetCardScreenRect(h, i, toRestore.Count)
+                    : StageStripWindow.ComputeSlotScreenRect(i, toRestore.Count);
+            }
+
             _strip?.Close();
             _strip = null;
-            // Give back the windows we tucked away, without stealing focus.
-            foreach (var h in _minimizedByUs)
-                if (Win32.IsWindow(h) && Win32.IsIconic(h)) Win32.ShowWindowAsync(h, Win32.SW_SHOWNOACTIVATE);
-            _minimizedByUs.Clear();
+
+            if (!animate || !PearAnimNative.Available)
+            {
+                foreach (var h in toRestore)
+                    Win32.ShowWindowAsync(h, Win32.SW_SHOWNOACTIVATE);
+            }
+            else
+            {
+                // Distinct OFF animation: tucked cards unfold & fan back out to their desktop positions behind foreground.
+                for (int i = 0; i < toRestore.Count; i++)
+                {
+                    IntPtr h = toRestore[i];
+                    if (ResolveLastRect(h, out var toPx) && PearAnimNative.HasCache(h))
+                    {
+                        var fromPx = fromRects[h];
+                        IntPtr targetHwnd = h;
+                        Shell.WindowMotionOverlay.PlayStageCard(targetHwnd, fromPx, toPx,
+                            fromTiltDeg: 26f, toTiltDeg: 0f, zPeak: 0.045f, zOrder: i + 1,
+                            durationMs: 350, fadeOnReveal: true, easingKind: 0, delayMs: Math.Min(i, 5) * 28,
+                            onReveal: () =>
+                            {
+                                if (Win32.IsWindow(targetHwnd) && Win32.IsIconic(targetHwnd))
+                                    Win32.ShowWindowAsync(targetHwnd, Win32.SW_SHOWNOACTIVATE);
+                            });
+                    }
+                    else
+                    {
+                        Win32.ShowWindowAsync(h, Win32.SW_SHOWNOACTIVATE);
+                    }
+                }
+            }
         }
         StripChanged?.Invoke();
     }
@@ -113,12 +203,217 @@ public sealed class StageManager
         }
     }
 
-    /// <summary>Puts one window from the strip onto the stage (its app's other windows stay in the strip).</summary>
-    public void Bring(RunningApp app, AppWindow window)
+    private bool ResolveLastRect(IntPtr hwnd, out Win32.RECT rect)
     {
+        if (_lastRects.TryGetValue(hwnd, out rect) && rect.Width > 0 && rect.Height > 0) return true;
+        if (WindowTracker.TryGetLastKnownRect(hwnd, out rect)) return true;
+        if (PearAnimNative.TryGetCachedRect(hwnd, out rect) && rect.Width > 0 && rect.Height > 0) return true;
+        rect = default;
+        return false;
+    }
+
+    private void FlyIntoStrip(IntPtr hwnd, Win32.RECT fromPx, int slotIndex, int totalSlots,
+        int durationMs = 340, int delayMs = 0, float zPeak = -0.09f, int zOrder = 0)
+    {
+        if (_strip == null) return;
+        var toPx = StageStripWindow.ComputeSlotScreenRect(slotIndex, totalSlots);
+        _strip.BeginGpuLanding(hwnd);
+        Shell.WindowMotionOverlay.PlayStageCard(hwnd, fromPx, toPx,
+            fromTiltDeg: 0f, toTiltDeg: 26f, zPeak: zPeak, zOrder: zOrder,
+            durationMs: durationMs, fadeOnReveal: false, easingKind: 0, delayMs: delayMs,
+            onComplete: () => _strip?.FinishGpuLanding(hwnd));
+    }
+
+    private void DropStageKeyIfEmpty(IntPtr minimizedHwnd)
+    {
+        foreach (var app in Tracker.Apps)
+        {
+            if (!app.Windows.Any(w => w.Hwnd == minimizedHwnd)) continue;
+            bool anyRemaining = app.Windows.Any(w => w.Hwnd != minimizedHwnd && !w.Minimized && !Win32.IsIconic(w.Hwnd) && Win32.IsOnMonitor(w.Hwnd, Screen));
+            if (!anyRemaining) _stageKeys.Remove(app.Key);
+            if (_stageKey == app.Key && !anyRemaining) _stageKey = _stageKeys.FirstOrDefault();
+            break;
+        }
+    }
+
+    private void LiftOntoStage(RunningApp app, AppWindow window, bool replaceStage)
+    {
+        if (window == null || !Win32.IsWindow(window.Hwnd)) return;
+
+        if (replaceStage)
+        {
+            var outgoing = Tracker.Apps.Where(a => _stageKeys.Contains(a.Key)).ToList();
+            _stageKeys = new HashSet<string> { app.Key };
+            foreach (var outApp in outgoing) TuckAway(outApp, new HashSet<IntPtr> { window.Hwnd });
+        }
+        else
+        {
+            _stageKeys.Add(app.Key);
+        }
+
+        _recent.Remove(app.Key);
+        _recent.Insert(0, app.Key);
+        _stageKey = app.Key;
+
+        if (_strip != null && ResolveLastRect(window.Hwnd, out var toPx) && PearAnimNative.HasCache(window.Hwnd))
+        {
+            var fromPx = _strip.GetCardScreenRect(window.Hwnd);
+            Shell.WindowMotionOverlay.PlayStageCard(window.Hwnd, fromPx, toPx,
+                fromTiltDeg: 26f, toTiltDeg: 0f, zPeak: 0.07f, zOrder: 1,
+                durationMs: replaceStage ? 320 : 310, fadeOnReveal: true,
+                onReveal: () =>
+                {
+                    if (!Win32.IsWindow(window.Hwnd)) return;
+                    if (Win32.IsIconic(window.Hwnd)) Win32.ShowWindow(window.Hwnd, Win32.SW_RESTORE);
+                    _minimizedByUs.Remove(window.Hwnd);
+                    Win32.ActivateWindow(window.Hwnd);
+                });
+            StripChanged?.Invoke();
+            return;
+        }
+
         if (Win32.IsIconic(window.Hwnd)) Win32.ShowWindow(window.Hwnd, Win32.SW_RESTORE);
         _minimizedByUs.Remove(window.Hwnd);
-        Win32.ActivateWindow(window.Hwnd); // the foreground change moves the old app to the strip
+        Win32.ActivateWindow(window.Hwnd);
+        StripChanged?.Invoke();
+    }
+
+    /// <summary>Puts one window from the strip onto the stage (its app's other windows stay in the strip).</summary>
+    public void Bring(RunningApp app, AppWindow window) => LiftOntoStage(app, window, replaceStage: true);
+
+    /// <summary>Adds a window from the strip onto the current stage alongside already-open apps (macOS drag-to-stage / Shift+Click).</summary>
+    public void AddToStage(RunningApp app, AppWindow window) => LiftOntoStage(app, window, replaceStage: false);
+
+    public bool TryGetPreferredSize(IntPtr hwnd, out int w, out int h)
+    {
+        if (ResolveLastRect(hwnd, out var r))
+        {
+            w = r.Width;
+            h = r.Height;
+            return true;
+        }
+        w = 1100;
+        h = 720;
+        return false;
+    }
+
+    /// <summary>
+    /// Drops a dragged strip card freely onto any monitor (primary stage group or a secondary display).
+    /// </summary>
+    public void AddToStageFromDrag(RunningApp app, AppWindow window, Win32.RECT dropCardRect, float dropTiltDeg, Win32.POINT dropPtPx)
+    {
+        if (window == null || !Win32.IsWindow(window.Hwnd)) return;
+
+        var dropScreen = Forms.Screen.FromPoint(new System.Drawing.Point(dropPtPx.X, dropPtPx.Y));
+        var wa = dropScreen.WorkingArea;
+        TryGetPreferredSize(window.Hwnd, out int prefW, out int prefH);
+        int w = Math.Clamp(prefW, 320, wa.Width);
+        int h = Math.Clamp(prefH, 240, wa.Height);
+
+        bool onPrimary = string.Equals(dropScreen.DeviceName, Screen.DeviceName, StringComparison.OrdinalIgnoreCase);
+        int minLeft = wa.Left;
+        if (onPrimary && wa.Width > w + 180)
+            minLeft = Math.Max(wa.Left, dropScreen.Bounds.Left + (int)Math.Round(160 * Win32.GetScaleForScreen(dropScreen)));
+
+        int left = Math.Clamp(dropPtPx.X - w / 2, minLeft, Math.Max(minLeft, wa.Right - w));
+        int top = Math.Clamp(dropPtPx.Y - h / 2, wa.Top, Math.Max(wa.Top, wa.Bottom - h));
+        var targetRect = new Win32.RECT(left, top, left + w, top + h);
+
+        if (onPrimary)
+        {
+            _stageKeys.Add(app.Key);
+            _recent.Remove(app.Key);
+            _recent.Insert(0, app.Key);
+            _stageKey = app.Key;
+        }
+        else
+        {
+            DropStageKeyIfEmpty(window.Hwnd);
+        }
+
+        _lastRects[window.Hwnd] = targetRect;
+
+        void RevealAtTarget()
+        {
+            if (!Win32.IsWindow(window.Hwnd)) return;
+            if (Win32.IsIconic(window.Hwnd) || !onPrimary)
+                Win32.ShowWindow(window.Hwnd, 1 /*SW_SHOWNORMAL*/);
+            Win32.SetWindowPos(window.Hwnd, IntPtr.Zero, targetRect.Left, targetRect.Top, targetRect.Width, targetRect.Height,
+                0x0004 /*SWP_NOZORDER*/ | Win32.SWP_NOACTIVATE);
+            _minimizedByUs.Remove(window.Hwnd);
+            Win32.ActivateWindow(window.Hwnd);
+        }
+
+        if (PearAnimNative.HasCache(window.Hwnd) && dropCardRect.Width > 0 && dropCardRect.Height > 0)
+        {
+            Shell.WindowMotionOverlay.PlayStageCard(window.Hwnd, dropCardRect, targetRect,
+                fromTiltDeg: dropTiltDeg, toTiltDeg: 0f, zPeak: 0.05f, zOrder: 2,
+                durationMs: 260, fadeOnReveal: true, onReveal: RevealAtTarget);
+        }
+        else
+        {
+            RevealAtTarget();
+        }
+
+        StripChanged?.Invoke();
+    }
+
+    public void CancelStripDrag(IntPtr hwnd, Win32.RECT fromDragRect, float fromTiltDeg, int slotIndex, int totalSlots)
+    {
+        if (hwnd == IntPtr.Zero || _strip == null || !PearAnimNative.HasCache(hwnd) || fromDragRect.Width <= 0)
+        {
+            _strip?.FinishGpuLanding(hwnd);
+            return;
+        }
+        var toPx = StageStripWindow.ComputeSlotScreenRect(slotIndex, totalSlots);
+        _strip.BeginGpuLanding(hwnd);
+        Shell.WindowMotionOverlay.PlayStageCard(hwnd, fromDragRect, toPx,
+            fromTiltDeg: fromTiltDeg, toTiltDeg: 26f, zPeak: -0.04f, zOrder: 2,
+            durationMs: 220, fadeOnReveal: false, easingKind: 0,
+            onComplete: () => _strip?.FinishGpuLanding(hwnd));
+    }
+
+    /// <summary>Minimizes a window while Stage Manager is ON: glides 3D into the left strip instead of Genie to Dock.</summary>
+    public void MinimizeToStrip(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd) || Win32.IsIconic(hwnd)) return;
+        WindowTracker.SuppressNextMinimizeAnimation(hwnd);
+        var fromPx = Win32.GetFrameBounds(hwnd);
+        if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[hwnd] = fromPx;
+
+        if (PearAnimNative.Available && PearAnimNative.CaptureWindow(hwnd))
+        {
+            var fast = Shell.WindowMotionOverlay.CaptureThumbnail(hwnd, 360);
+            if (fast != null) _snapshots[hwnd] = fast;
+        }
+
+        DropStageKeyIfEmpty(hwnd);
+        if (fromPx.Width > 0 && _strip != null && PearAnimNative.HasCache(hwnd))
+        {
+            Win32.ShowWindowAsync(hwnd, Win32.SW_MINIMIZE);
+            FlyIntoStrip(hwnd, fromPx, 0, Math.Max(1, StripWindows.Count + 1));
+        }
+        else
+        {
+            Win32.ShowWindowAsync(hwnd, Win32.SW_MINIMIZE);
+        }
+    }
+
+    /// <summary>Handles an external minimize (yellow Mac button / Win+Down) while Stage Manager is ON.</summary>
+    public void OnExternalMinimize(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !PearAnimNative.HasCache(hwnd)) return;
+        if (!ResolveLastRect(hwnd, out var fromPx)) return;
+        _lastRects[hwnd] = fromPx;
+
+        if (!_snapshots.ContainsKey(hwnd))
+        {
+            var fast = Shell.WindowMotionOverlay.CaptureThumbnail(hwnd, 360);
+            if (fast != null) _snapshots[hwnd] = fast;
+        }
+
+        DropStageKeyIfEmpty(hwnd);
+        FlyIntoStrip(hwnd, fromPx, 0, Math.Max(1, StripWindows.Count + 1));
     }
 
     // ---------- snapshots: DWM has no live image of a minimized window, so keep the last frame ----------
@@ -135,6 +430,14 @@ public sealed class StageManager
     {
         try
         {
+            if (PearAnimNative.Available)
+            {
+                if (PearAnimNative.CaptureWindow(hwnd))
+                {
+                    var fast = Shell.WindowMotionOverlay.CaptureThumbnail(hwnd, 360);
+                    if (fast != null) { _snapshots[hwnd] = fast; return; }
+                }
+            }
             var r = Win32.GetFrameBounds(hwnd);
             Win32.GetWindowRect(hwnd, out var full);
             if (full.Width <= 0 || full.Height <= 0) return;
@@ -187,10 +490,32 @@ public sealed class StageManager
         {
             if (except != null && except.Contains(w.Hwnd)) continue;
             if (w.Minimized || Win32.IsIconic(w.Hwnd) || !Win32.IsOnMonitor(w.Hwnd, Screen)) continue;
-            TakeSnapshot(w.Hwnd);
-            // SHOWMINNOACTIVE: minimizing must not hand focus to yet another app.
-            Win32.ShowWindowAsync(w.Hwnd, SW_SHOWMINNOACTIVE);
-            _minimizedByUs.Add(w.Hwnd);
+            var fromPx = Win32.GetFrameBounds(w.Hwnd);
+            if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[w.Hwnd] = fromPx;
+            var hwnd = w.Hwnd;
+            WindowTracker.SuppressNextMinimizeAnimation(hwnd);
+            if (PearAnimNative.Available && PearAnimNative.CaptureWindow(hwnd))
+            {
+                var fast = Shell.WindowMotionOverlay.CaptureThumbnail(hwnd, 360);
+                if (fast != null) _snapshots[hwnd] = fast;
+            }
+            else
+            {
+                TakeSnapshot(hwnd);
+            }
+
+            if (fromPx.Width > 0 && _strip != null && PearAnimNative.HasCache(hwnd))
+            {
+                Win32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE);
+                _minimizedByUs.Add(hwnd);
+                FlyIntoStrip(hwnd, fromPx, 0, Math.Max(1, StripWindows.Count + 1));
+            }
+            else
+            {
+                // SHOWMINNOACTIVE: minimizing must not hand focus to yet another app.
+                Win32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE);
+                _minimizedByUs.Add(hwnd);
+            }
         }
     }
 
@@ -214,14 +539,21 @@ public sealed class StageManager
         // Popups, menus, tooltips, notifications, splash screens and tiny tool windows are not apps: never swap the stage for them.
         if (!Tracker.IsStageWindow(fg)) { StripChanged?.Invoke(); return; }
 
-        // A dialog or popup that belongs to a window of an app on stage is part of that app: leave the stage alone.
-        if (!_stageKeys.Contains(app.Key))
+        // Switching focus among apps already grouped on stage keeps the whole group open together.
+        if (_stageKeys.Contains(app.Key))
         {
-            IntPtr owner = Win32.GetAncestor(fg, Win32.GA_ROOTOWNER);
-            if (owner != IntPtr.Zero && owner != fg &&
-                Tracker.Apps.Any(a => _stageKeys.Contains(a.Key) && a.Windows.Any(w => w.Hwnd == owner)))
-                return;
+            _recent.Remove(app.Key);
+            _recent.Insert(0, app.Key);
+            _stageKey = app.Key;
+            StripChanged?.Invoke();
+            return;
         }
+
+        // A dialog or popup that belongs to a window of an app on stage is part of that app: leave the stage alone.
+        IntPtr owner = Win32.GetAncestor(fg, Win32.GA_ROOTOWNER);
+        if (owner != IntPtr.Zero && owner != fg &&
+            Tracker.Apps.Any(a => _stageKeys.Contains(a.Key) && a.Windows.Any(w => w.Hwnd == owner)))
+            return;
 
         _recent.Remove(app.Key);
         _recent.Insert(0, app.Key);
@@ -284,6 +616,7 @@ public sealed class StageManager
         foreach (var k in keys) if (!_recent.Contains(k)) _recent.Add(k);
         _minimizedByUs.RemoveWhere(h => !Win32.IsWindow(h));
         foreach (var dead in _snapshots.Keys.Where(h => !Win32.IsWindow(h)).ToList()) _snapshots.Remove(dead);
+        foreach (var dead in _lastRects.Keys.Where(h => !Win32.IsWindow(h)).ToList()) _lastRects.Remove(dead);
         StripChanged?.Invoke();
     }
 }

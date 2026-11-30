@@ -29,6 +29,10 @@ if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it with: winget ins
 & (Join-Path $root 'native\PearHook\build.ps1')
 if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) { throw 'Building PearHook failed.' }
 
+# The native GPU animation engine (needs Rust/cargo; falls back cleanly if omitted in dev builds).
+& (Join-Path $root 'native\PearAnim\build.ps1')
+if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) { throw 'Building PearAnim failed.' }
+
 Remove-Item $publish -Recurse -Force -ErrorAction SilentlyContinue
 dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true `
     -p:Version=$Version -p:PearUIVersionLocked=true -p:DebugType=none -p:DebugSymbols=false -o $publish --nologo

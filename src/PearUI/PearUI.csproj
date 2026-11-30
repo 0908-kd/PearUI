@@ -40,6 +40,9 @@
     <!-- The part of the window buttons that runs inside other apps: build it with native\PearHook\build.ps1 (the installer script does). -->
     <Content Include="..\..\native\PearHook\out\PearHook64.dll" Link="PearHook64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
              Condition="Exists('..\..\native\PearHook\out\PearHook64.dll')" />
+    <!-- Native Rust GPU animation engine (D3D11 + DirectComposition) for macOS Genie & Stage Manager transitions. -->
+    <Content Include="..\..\native\PearAnim\out\PearAnim.dll" Link="PearAnim.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             Condition="Exists('..\..\native\PearAnim\out\PearAnim.dll')" />
   </ItemGroup>
 
   <ItemGroup>
