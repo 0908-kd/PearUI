@@ -50,6 +50,7 @@ public partial class DockWindow : OverlayWindow
     // Dragging an icon to rearrange: it follows the pointer while the others slide out of its way (like macOS).
     private string _dragKey;
     private double _dragGrab, _dragPointerX;
+    private DateTime _slideUntil = DateTime.MinValue;
 
     private const double Pad = 6;
     private const double BottomMargin = 6;
@@ -319,6 +320,7 @@ public partial class DockWindow : OverlayWindow
                 {
                     dragging = false;
                     _dragKey = null;   // it settles into its slot
+                    _slideUntil = DateTime.Now.AddMilliseconds(450);
                     root.ReleaseMouseCapture();
                     SettingsStore.Save(raiseEvent: false);
                     StartRendering(0.8);
@@ -327,7 +329,7 @@ public partial class DockWindow : OverlayWindow
                 var cur = _items.FirstOrDefault(i => i.Key == key);
                 if (cur != null) Activate(cur);
             };
-            root.LostMouseCapture += (_, _) => { if (dragging) { dragging = false; _dragKey = null; img.Opacity = 1; SettingsStore.Save(raiseEvent: false); StartRendering(0.8); } };
+            root.LostMouseCapture += (_, _) => { if (dragging) { dragging = false; _dragKey = null; _slideUntil = DateTime.Now.AddMilliseconds(450); img.Opacity = 1; SettingsStore.Save(raiseEvent: false); StartRendering(0.8); } };
             root.MouseLeave += (_, _) => { if (!dragging) img.Opacity = 1; };
             root.MouseRightButtonUp += (_, e) =>
             {
@@ -415,35 +417,55 @@ public partial class DockWindow : OverlayWindow
         double b = IconSize, gap = Gap, mag = MagSize;
         const double sepW = 1;
 
-        // Base (unmagnified) layout: used as the stable reference for the magnification curve.
-        double baseTotal = Pad * 2;
-        foreach (var it in _items) baseTotal += (it.Kind == Kind.Separator ? sepW : b) + gap;
-        baseTotal -= gap;
-        double bx = (W - baseTotal) / 2 + Pad;
-        var baseCenter = new double[_items.Count];
-        for (int i = 0; i < _items.Count; i++)
+        // Equilibrium macOS-style magnification: solve the expanded icon centers over 3 fast passes
+        // so the icon directly under the pointer always hits 100% peak magnification even near the edges.
+        double GapFor(double size) => gap + Math.Max(0, size - b) * 0.06;
+
+        var targets = new double[_items.Count];
+        var refCenter = new double[_items.Count];
+        for (int i = 0; i < _items.Count; i++) targets[i] = _items[i].Kind == Kind.Separator ? sepW : b;
+
+        const double range = 3.1; // macOS-style wave span in base icon widths
+        int passes = (_mouseInside && mag > b && _dragKey == null) ? 3 : 1;
+        for (int pass = 0; pass < passes; pass++)
         {
-            double w = _items[i].Kind == Kind.Separator ? sepW : b;
-            baseCenter[i] = bx + w / 2;
-            bx += w + gap;
+            double span = Pad * 2;
+            for (int i = 0; i < _items.Count; i++)
+                span += targets[i] + (_items[i].Kind == Kind.Separator ? gap : GapFor(targets[i]));
+            span -= _items[^1].Kind == Kind.Separator ? gap : GapFor(targets[^1]);
+
+            double rx = (W - span) / 2 + Pad;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                double w = targets[i];
+                refCenter[i] = rx + w / 2;
+                rx += w + (_items[i].Kind == Kind.Separator ? gap : GapFor(w));
+            }
+
+            if (!(_mouseInside && mag > b && _dragKey == null)) break;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                if (_items[i].Kind == Kind.Separator) continue;
+                double d = Math.Abs(_mouseX - refCenter[i]) / (b + gap);
+                if (d < range)
+                {
+                    double bell = (Math.Cos(Math.PI * d / range) + 1) * 0.5;
+                    targets[i] = b + (mag - b) * Math.Pow(bell, 1.15);
+                }
+                else targets[i] = b;
+            }
         }
 
         bool settled = true;
-        const double range = 2.8; // in icon widths
+        double smoothTime = _mouseInside ? 0.032 : 0.055; // crisp tracking while hovering, soft settle on leave
         for (int i = 0; i < _items.Count; i++)
         {
             var it = _items[i];
             if (it.Kind == Kind.Separator) continue;
-            double target = b;
-            if (_mouseInside && mag > b && _dragKey == null)
-            {
-                double d = Math.Abs(_mouseX - baseCenter[i]) / (b + gap);
-                if (d < range) target = b + (mag - b) * (Math.Cos(Math.PI * d / range) + 1) / 2;
-            }
+            double target = targets[i];
             if (animate)
             {
                 // Critically damped spring: starts and stops smoothly (no sudden first-frame jump) yet reacts fast.
-                const double smoothTime = 0.055;
                 double omega = 2 / smoothTime, k = omega * _frameSeconds;
                 double decay = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
                 double change = it.Size - target;
@@ -458,8 +480,8 @@ public partial class DockWindow : OverlayWindow
         }
 
         double total = Pad * 2;
-        foreach (var it in _items) total += (it.Kind == Kind.Separator ? sepW : it.Size) + gap;
-        total -= gap;
+        foreach (var it in _items) total += (it.Kind == Kind.Separator ? sepW + gap : it.Size + GapFor(it.Size));
+        total -= _items[^1].Kind == Kind.Separator ? gap : GapFor(_items[^1].Size);
         double x0 = (W - total) / 2; // not rounded: rounding makes the whole row step sideways while icons grow
         double plateBottom = H - BottomMargin;
         double plateTop = plateBottom - PlateHeight;
@@ -478,6 +500,7 @@ public partial class DockWindow : OverlayWindow
         HoverZone.Width = total + 48;
         HoverZone.Height = H - zoneTop;
 
+        bool slideReorder = _dragKey != null || DateTime.Now < _slideUntil;
         double x = x0 + Pad;
         Item hovered = null;
         foreach (var it in _items)
@@ -492,13 +515,14 @@ public partial class DockWindow : OverlayWindow
                 continue;
             }
             double s = it.Size;
+            double itemGap = GapFor(s);
             it.X = x;
             it.Top = plateBottom - Pad - DotSpace - s;
             var v = it.View;
             v.Root.Width = s;
             v.Root.Height = s;
 
-            // Where it is drawn: the dragged icon follows the pointer (lifted a little); the rest slide smoothly to their slots.
+            // Lock directly to slot during magnification (zero lag/overlap like macOS); slide with spring only during drag-reorder.
             double shownX = x;
             bool isDragged = _dragKey != null && _dragKey == it.Key;
             if (isDragged)
@@ -508,7 +532,7 @@ public partial class DockWindow : OverlayWindow
                 it.SlideV = 0;
                 settled = false;
             }
-            else if (double.IsNaN(it.ShownX) || !animate) { it.ShownX = shownX = x; it.SlideV = 0; }
+            else if (!slideReorder || double.IsNaN(it.ShownX) || !animate) { it.ShownX = shownX = x; it.SlideV = 0; }
             else
             {
                 const double slideTime = 0.085;
@@ -522,13 +546,13 @@ public partial class DockWindow : OverlayWindow
                 else settled = false;
                 it.ShownX = shownX = next;
             }
-            Panel.SetZIndex(v.Root, isDragged ? 50 : 0);
+            Panel.SetZIndex(v.Root, isDragged ? 500 : (int)Math.Round(s));
             Canvas.SetLeft(v.Root, shownX);
             Canvas.SetTop(v.Root, isDragged ? it.Top - 8 : it.Top);
             Canvas.SetLeft(v.Dot, shownX + s / 2 - 1.5);
             Canvas.SetTop(v.Dot, plateBottom - Pad - 1);
-            if (_dragKey == null && _mouseInside && _mouseX >= x - gap / 2 && _mouseX < x + s + gap / 2) hovered = it;
-            x += s + gap;
+            if (_dragKey == null && _mouseInside && _mouseX >= x - itemGap / 2 && _mouseX < x + s + itemGap / 2) hovered = it;
+            x += s + itemGap;
         }
 
         UpdateTooltip(hovered);
