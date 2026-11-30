@@ -400,12 +400,12 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
     {
         switch (_tab.Name)
         {
-            case "CPU": _graphTitle.Text = "CPU LOAD"; _graph.Setup(100, Color.FromRgb(0xFF, 0x5F, 0x57), Color.FromRgb(0x4F, 0xA3, 0xFF)); break;
-            case "GPU": _graphTitle.Text = "GPU LOAD"; _graph.Setup(100, Color.FromRgb(0xFF, 0x9F, 0x0A)); break;
-            case "Memory": _graphTitle.Text = "MEMORY PRESSURE"; _graph.Setup(100, Color.FromRgb(0x32, 0xD7, 0x4B)); break;
-            case "Energy": _graphTitle.Text = "ENERGY IMPACT"; _graph.Setup(0, Color.FromRgb(0x32, 0xD7, 0x4B)); break;
-            case "Disk": _graphTitle.Text = "I/O PER SECOND"; _graph.Setup(0, Color.FromRgb(0x4F, 0xA3, 0xFF), Color.FromRgb(0xFF, 0x5F, 0x57)); break;
-            default: _graphTitle.Text = "DATA PER SECOND"; _graph.Setup(0, Color.FromRgb(0x4F, 0xA3, 0xFF), Color.FromRgb(0xFF, 0x5F, 0x57)); break;
+            case "CPU": _graphTitle.Text = Loc.T("CPU LOAD"); _graph.Setup(100, Color.FromRgb(0xFF, 0x5F, 0x57), Color.FromRgb(0x4F, 0xA3, 0xFF)); break;
+            case "GPU": _graphTitle.Text = Loc.T("GPU LOAD"); _graph.Setup(100, Color.FromRgb(0xFF, 0x9F, 0x0A)); break;
+            case "Memory": _graphTitle.Text = Loc.T("MEMORY PRESSURE"); _graph.Setup(100, Color.FromRgb(0x32, 0xD7, 0x4B)); break;
+            case "Energy": _graphTitle.Text = Loc.T("ENERGY IMPACT"); _graph.Setup(0, Color.FromRgb(0x32, 0xD7, 0x4B)); break;
+            case "Disk": _graphTitle.Text = Loc.T("I/O PER SECOND"); _graph.Setup(0, Color.FromRgb(0x4F, 0xA3, 0xFF), Color.FromRgb(0xFF, 0x5F, 0x57)); break;
+            default: _graphTitle.Text = Loc.T("DATA PER SECOND"); _graph.Setup(0, Color.FromRgb(0x4F, 0xA3, 0xFF), Color.FromRgb(0xFF, 0x5F, 0x57)); break;
         }
     }
 
@@ -450,7 +450,7 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
 
     private void AddHeaderCell(int index, string title, bool right)
     {
-        var text = new TextBlock { Text = title + (index - 1 == _sortCol && right || index == 0 && _sortCol == -1 ? (_desc ? "  ▾" : "  ▴") : ""), FontSize = 11.5, FontWeight = FontWeights.SemiBold,
+        var text = new TextBlock { Text = Loc.T(title) + (index - 1 == _sortCol && right || index == 0 && _sortCol == -1 ? (_desc ? "  ▾" : "  ▴") : ""), FontSize = 11.5, FontWeight = FontWeights.SemiBold,
                                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(index == 0 ? 14 : 0, 0, 14, 0),
                                    HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left, Opacity = 0.8 };
         text.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
@@ -620,7 +620,7 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
     {
         var row = Selected;
         if (row == null) return;
-        if (row.Pid <= 4) { MessageBox.Show("This is part of Windows and cannot be quit.", "Activity Monitor", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (row.Pid <= 4) { MessageBox.Show(Loc.T("This is part of Windows and cannot be quit."), Loc.T("Activity Monitor"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
 
         var answer = AskQuit(row);
         if (answer == QuitChoice.Cancel) return;
@@ -632,8 +632,8 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or ArgumentException)
         {
-            MessageBox.Show($"\"{row.Name}\" could not be quit: {ex.Message}\n\nPrograms that run as administrator can only be quit by an administrator.",
-                            "Activity Monitor", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.F("\"{0}\" could not be quit: {1}\n\nPrograms that run as administrator can only be quit by an administrator.", row.Name, ex.Message),
+                            Loc.T("Activity Monitor"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -674,13 +674,13 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
         if (row == null) return;
         var sb = new StringBuilder();
         sb.AppendLine(row.Name).AppendLine();
-        sb.AppendLine($"Process ID:  {row.Pid}");
-        if (!string.IsNullOrEmpty(row.Path)) sb.AppendLine($"Path:  {row.Path}");
-        sb.AppendLine($"CPU:  {row.Cpu:0.0}%   (CPU time {Time(row.CpuTime100ns)})");
-        sb.AppendLine($"Memory:  {Bytes(row.Mem)}   (working set {Bytes(row.RealMem)}, commit {Bytes(row.Commit)})");
-        sb.AppendLine($"Threads:  {row.Threads}     Handles:  {row.Handles}");
-        sb.AppendLine($"Disk:  {Bytes(row.ReadBytes)} read, {Bytes(row.WriteBytes)} written");
-        sb.AppendLine($"Network:  {row.Established} connections, {row.Listening} listening ports");
-        MessageBox.Show(sb.ToString(), "Activity Monitor", MessageBoxButton.OK, MessageBoxImage.Information);
+        sb.AppendLine(Loc.F("Process ID:  {0}", row.Pid));
+        if (!string.IsNullOrEmpty(row.Path)) sb.AppendLine(Loc.F("Path:  {0}", row.Path));
+        sb.AppendLine(Loc.F("CPU:  {0:0.0}%   (CPU time {1})", row.Cpu, Time(row.CpuTime100ns)));
+        sb.AppendLine(Loc.F("Memory:  {0}   (working set {1}, commit {2})", Bytes(row.Mem), Bytes(row.RealMem), Bytes(row.Commit)));
+        sb.AppendLine(Loc.F("Threads:  {0}     Handles:  {1}", row.Threads, row.Handles));
+        sb.AppendLine(Loc.F("Disk:  {0} read, {1} written", Bytes(row.ReadBytes), Bytes(row.WriteBytes)));
+        sb.AppendLine(Loc.F("Network:  {0} connections, {1} listening ports", row.Established, row.Listening));
+        MessageBox.Show(sb.ToString(), Loc.T("Activity Monitor"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 }
