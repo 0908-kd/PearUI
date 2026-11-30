@@ -149,10 +149,13 @@ public partial class MenuBarWindow : OverlayWindow
 
         if (_autoHidden)
         {
-            // A short touch of the top edge brings it back (not just brushing past it).
-            if (atEdge) { if (_edgeSince == DateTime.MaxValue) _edgeSince = DateTime.Now; }
+            // Staying at the top edge brings it back. The delay and the ignored corners are set in Settings → Menu Bar.
+            var s = SettingsStore.Current;
+            int cornerPx = (int)Math.Ceiling(s.MenuBarCornerIgnoreWidth * Win32.GetScaleForScreen(_screen));
+            bool inIgnoredCorner = p.X < mon.Left + cornerPx || p.X >= mon.Right - cornerPx;
+            if (atEdge && !inIgnoredCorner) { if (_edgeSince == DateTime.MaxValue) _edgeSince = DateTime.Now; }
             else _edgeSince = DateTime.MaxValue;
-            if (_edgeSince != DateTime.MaxValue && (DateTime.Now - _edgeSince).TotalMilliseconds > 120 && !GameFullScreen())
+            if (_edgeSince != DateTime.MaxValue && (DateTime.Now - _edgeSince).TotalMilliseconds >= s.MenuBarRevealDelayMs && !GameFullScreen())
                 SetAutoHidden(false);
         }
         else

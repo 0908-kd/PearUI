@@ -64,6 +64,10 @@ public class AppSettings
     public bool MenuBarAllDisplays { get; set; } = true;
     /// <summary>Hide the menu bar until the pointer touches the top edge of the screen.</summary>
     public bool MenuBarAutoHide { get; set; }
+    /// <summary>With auto-hide on: how long (ms) the pointer must stay at the top edge before the bar appears. Higher = less sensitive.</summary>
+    public int MenuBarRevealDelayMs { get; set; } = 120;
+    /// <summary>With auto-hide on: width at each top corner where the pointer does not bring the bar back. 0 = the whole edge works.</summary>
+    public int MenuBarCornerIgnoreWidth { get; set; }
     public bool ClockShowSeconds { get; set; }
     public bool ClockShowDate { get; set; } = true;
     public bool Clock24Hour { get; set; }

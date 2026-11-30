@@ -287,6 +287,24 @@
                             <Separator/>
                             <CheckBox x:Name="MenuBarAutoHide" Content="Automatically hide and show the menu bar"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Move the pointer to the very top of the screen to bring it back."/>
+                            <StackPanel IsEnabled="{Binding IsChecked, ElementName=MenuBarAutoHide}">
+                                <Grid Style="{StaticResource Row}">
+                                    <TextBlock Text="Reveal delay" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Slider x:Name="MenuBarRevealDelay" Style="{StaticResource PlainSlider}" Minimum="0" Maximum="2000" TickFrequency="20"/>
+                                        <TextBlock Text="{Binding Value, ElementName=MenuBarRevealDelay, StringFormat={}{0:0} ms}" Width="62" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Hint}" Text="How long the pointer must stay at the top edge. Raise this if the bar appears by accident."/>
+                                <Grid Style="{StaticResource Row}">
+                                    <TextBlock Text="Ignore top corners" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Slider x:Name="MenuBarCornerIgnore" Style="{StaticResource PlainSlider}" Minimum="0" Maximum="400" TickFrequency="10"/>
+                                        <TextBlock Text="{Binding Value, ElementName=MenuBarCornerIgnore, StringFormat={}{0:0} px}" Width="62" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Hint}" Text="Width at the left and right ends of the top edge that does not bring the bar back. 0 turns this off."/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <TextBlock Text="CLOCK" Style="{StaticResource GroupLabel}"/>

@@ -110,6 +110,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
         MenuBarEnabled.IsChecked = S.MenuBarEnabled;
         MenuBarAllDisplays.IsChecked = S.MenuBarAllDisplays;
         MenuBarAutoHide.IsChecked = S.MenuBarAutoHide;
+        MenuBarRevealDelay.Value = S.MenuBarRevealDelayMs;
+        MenuBarCornerIgnore.Value = S.MenuBarCornerIgnoreWidth;
         ClockShowDate.IsChecked = S.ClockShowDate;
         ClockShowSeconds.IsChecked = S.ClockShowSeconds;
         Clock24Hour.IsChecked = S.Clock24Hour;
@@ -191,6 +193,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(MenuBarEnabled, v => S.MenuBarEnabled = v);
         Bool(MenuBarAllDisplays, v => S.MenuBarAllDisplays = v);
         Bool(MenuBarAutoHide, v => S.MenuBarAutoHide = v);
+        MenuBarRevealDelay.ValueChanged += (_, e) => { if (_loading) return; S.MenuBarRevealDelayMs = (int)Math.Round(e.NewValue); Changed(); };
+        MenuBarCornerIgnore.ValueChanged += (_, e) => { if (_loading) return; S.MenuBarCornerIgnoreWidth = (int)Math.Round(e.NewValue); Changed(); };
         Bool(ClockShowDate, v => S.ClockShowDate = v);
         Bool(ClockShowSeconds, v => S.ClockShowSeconds = v);
         Bool(Clock24Hour, v => S.Clock24Hour = v);
