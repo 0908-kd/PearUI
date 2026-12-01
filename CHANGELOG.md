@@ -4,6 +4,8 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-01
+
 ### Added
 - **Finder**, PearUI's own file browser in the style of the Mac one, opened with `Win` + `E` in place of File Explorer (press it again while Finder is in front to hide it; it keeps its place). Settings → General has "Win+E opens Finder instead of File Explorer" to get File Explorer back, and the Dock's File Explorer icon follows it.
   - A frosted window with a see-through sidebar (Favorites, OneDrive, This PC, your drives, Recycle Bin), back and forward, icon and list views, sorting, search, a path bar, and the red, yellow and green buttons.
@@ -14,14 +16,10 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
   - Space shows Quick Look; Enter opens; F2 renames; Delete moves to the Recycle Bin; Ctrl+Shift+N makes a folder; copy, paste and drag and drop work. Dragging the window to the top edge zooms it below the menu bar.
   - Finder shows as running on the Dock icon, in Alt+Tab and in Mission Control, and the menu bar reads "Finder" with its own File, Edit, View and Go menus.
 
-### Changed
 - The Downloads stack's button reads "Open in Finder" and opens Finder at Downloads (File Explorer when Win+E is set to it). Its file thumbnails show real previews, the right way up.
 - The Dock's Trash icon and its right-click Open open Finder's Recycle Bin (Windows' own when Finder is turned off).
 - The new Finder text is translated into all 15 languages (unreviewed by native speakers, like the earlier ones).
 
-## [1.6.1] - 2026-12-01
-
-### Changed
 - **Every language is brought up to date.** The 1.5.8 to 1.6.0 features were still in English in most languages: Activity Monitor, the Alt+Tab switcher, the Mac window-button, Dock and Reveal delay settings, the power-menu countdowns, the winget command descriptions, the Performance and Debloat pages, the context menus and the menu bar extras. About 2,800 translations were added across the 14 other languages; Simplified Chinese had the most missing (it was reported with a list of the gaps) and now has them all. Like the earlier ones, they were written for this release and haven't all been reviewed by native speakers, so corrections are welcome. The Dutch "Print…" menu item now reads "Afdrukken…".
 
 ### Fixed
