@@ -85,6 +85,7 @@ struct Lights
     bool  sysStripped; // WS_SYSMENU was taken off this window so Windows draws no buttons of its own (restored when we let go)
     int   kind;        // 0 = not decided, 1 = Windows draws the title bar buttons (we take them away), 2 = the app draws its own (we cover them)
     int   btnW;        // width (px) of the strip over the app's own buttons when it is not the standard one; 0 = standard
+    bool  steam;       // Steam's window (SDL_app): its own buttons are taller than the strip would measure, see SampleTitleBar
 };
 
 HINSTANCE g_inst;
@@ -374,6 +375,9 @@ bool SampleTitleBar(Lights* L, int stripLeft, int stripTop, float s)
     if (!barH) barH = (int)(RightH * s + 0.5f);
     int lo = (int)(20 * s), hi = (int)(48 * s);
     barH = barH < lo ? lo : (barH > hi ? hi : barH);
+    // Steam's title bar and the row below it have the same colour, so no edge shows where the bar ends, and the measured height comes out
+    // too short: the lower part of Steam's own button symbols stayed visible under the strip. Only Steam gets the height of its buttons.
+    if (L->steam && barH < (int)(32 * s + 0.5f)) barH = (int)(32 * s + 0.5f);
 
     // The title-bar colour is what the very top of the bar looks like. Further down there can be a label, a button or a search box with a
     // colour of its own (Steam's account chip), but the top few rows are bar all the way. Several exact matches are needed; a noisy bar
@@ -565,7 +569,7 @@ void Reposition(Lights* L, bool resample = false)
         // Steam squeezes its three window buttons (about 30 DIPs each) and puts its Big Picture button right next to them, so the
         // standard width would cover that button. Only Steam is narrower; every other app keeps the standard width.
         wchar_t cls0[32];
-        if (L->kind == 2 && GetClassNameW(L->owner, cls0, 32) && lstrcmpW(cls0, L"SDL_app") == 0) L->btnW = (int)(98 * sc0 + 0.5f);
+        if (L->kind == 2 && GetClassNameW(L->owner, cls0, 32) && lstrcmpW(cls0, L"SDL_app") == 0) { L->btnW = (int)(98 * sc0 + 0.5f); L->steam = true; }
         // File Explorer and Store apps have the buttons Windows draws itself: each one sits in a 46-wide cell with a faint background of its
         // own, so the strip has to cover all 3 x 46 or the edge of the first cell shows next to it. (Chromium apps have no such cells and
         // their toolbar buttons sit right against the three, so they keep the narrower standard strip.)
