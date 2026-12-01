@@ -944,5 +944,8 @@ internal static class LocVi
         ["IP address {0}"] = "Địa chỉ IP: {0}",
         ["MAC address {0}"] = "Địa chỉ MAC: {0}",
         ["Link speed {0}"] = "Tốc độ: {0}",
+        ["Solid State Drive"] = "Ổ đĩa thể rắn (SSD)",
+        ["Hard Disk Drive"] = "Ổ đĩa cứng (HDD)",
+        ["Ethernet"] = "Mạng dây (Ethernet)",
     };
 }
