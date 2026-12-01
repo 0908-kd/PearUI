@@ -50,7 +50,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
 
     private AboutThisPcWindow() : base(SurfaceKind.Popup, noActivate: false)
     {
-        Title = "About This PC";
+        Title = Loc.T("About This PC");
         FallbackCornerRadius = 12;
         Topmost = false;        // an ordinary window, not an overlay
         ShowInTaskbar = true;   // so it can be minimized and found again
@@ -96,7 +96,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         };
         Closed += (_, _) => _current = null;
 
-        _content.Child = new TextBlock { Text = "Reading system information…", Opacity = 0.55, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _content.Child = new TextBlock { Text = Loc.T("Reading system information…"), Opacity = 0.55, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         Loaded += async (_, _) =>
         {
             try { _info = await Task.Run(PcInfo.Gather); }
@@ -138,6 +138,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         AddTab("Storage", Storage);
         if (p.HasBattery) AddTab("Battery", Battery);
         AddTab("Network", Network);
+        Loc.Translate(_tabBar);
         Select(_selected);
     }
 
@@ -167,7 +168,11 @@ internal sealed class AboutThisPcWindow : OverlayWindow
             pill.Effect = on && !Dark ? new DropShadowEffect { BlurRadius = 4, ShadowDepth = 0.5, Opacity = 0.18 } : null;
             label.Opacity = on ? 1 : 0.72;
             label.FontWeight = on ? FontWeights.Medium : FontWeights.Normal;
-            if (on) _content.Child = build();
+            if (on)
+            {
+                _content.Child = build();
+                Loc.Translate(_content);
+            }
         }
     }
 
@@ -180,7 +185,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
     }
 
     private static TextBlock Heading(string text) =>
-        new() { Text = text.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Opacity = 0.5, Margin = new Thickness(4, 6, 0, 8) };
+        new() { Text = Loc.T(text).ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Opacity = 0.5, Margin = new Thickness(4, 6, 0, 8) };
 
     private static UIElement Row(string label, string value)
     {
@@ -188,7 +193,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         var grid = new Grid { Margin = new Thickness(0, 4, 0, 4) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var l = new TextBlock { Text = label, FontSize = 12.5, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Top };
+        var l = new TextBlock { Text = Loc.T(label), FontSize = 12.5, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Top };
         var v = new TextBox
         {
             Text = value, IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(0),
@@ -250,7 +255,8 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         string os = p.OsName.Replace(" Pro", "").Replace(" Home", "").Replace(" Enterprise", "").Replace(" Education", "").Trim();
         right.Children.Add(new TextBlock { Text = os, FontSize = 34, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-        right.Children.Add(new TextBlock { Text = $"Version {p.OsVersion}".Trim() + (p.OsBuild.Length > 0 ? $"  (build {p.OsBuild})" : ""), FontSize = 12.5, Opacity = 0.75, Margin = new Thickness(0, 2, 0, 14) });
+        string verText = (p.OsVersion.Length > 0 ? Loc.F("Version {0}", p.OsVersion) : "") + (p.OsBuild.Length > 0 ? $"  ({Loc.F("build {0}", p.OsBuild)})" : "");
+        right.Children.Add(new TextBlock { Text = verText.Trim(), FontSize = 12.5, Opacity = 0.75, Margin = new Thickness(0, 2, 0, 14) });
 
         string gpu = string.Join(" + ", p.Gpus.Select(g => Tidy(g.Name)));
         var facts = new Grid();
@@ -277,13 +283,13 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         }
         var firstDisk = p.Disks.FirstOrDefault();
         Fact("Model", (p.Model + (p.Manufacturer.Length > 0 ? $" ({p.Manufacturer})" : "")).Trim());
-        Fact("Processor", $"{Tidy(p.CpuName)}" + (p.CpuCores > 0 ? $" · {p.CpuCores} cores, {p.CpuThreads} threads" : ""), HardwareIcons.Cpu(22));
+        Fact("Processor", $"{Tidy(p.CpuName)}" + (p.CpuCores > 0 ? $" · {Loc.F("{0} cores, {1} threads", p.CpuCores, p.CpuThreads)}" : ""), HardwareIcons.Cpu(22));
         Fact("Memory", p.RamSummary, HardwareIcons.Ram(22));
         Fact("Startup Disk", StartupDisk(), firstDisk != null ? DiskIcon(firstDisk, 22) : HardwareIcons.Ssd(22));
         Fact("Graphics", gpu, HardwareIcons.Gpu(22));
         Fact("Wi-Fi", WifiText(), p.WifiAdapter?.Length > 0 || p.WifiOn != null ? HardwareIcons.Wifi(22, p.WifiOn != false) : null);
         Fact("Bluetooth", BluetoothText(), p.BluetoothAdapter != null ? HardwareIcons.Bluetooth(22, p.BluetoothOn != false) : null);
-        if (p.HasBattery) Fact("Battery", $"{p.BatteryPercent}%" + (IsCharging() ? " · charging" : "") + (p.BatteryDesignMwh > 0 && p.BatteryFullMwh > 0 ? $" · health {(double)p.BatteryFullMwh / p.BatteryDesignMwh:P0}" : ""), HardwareIcons.Battery(22, p.BatteryPercent, IsCharging()));
+        if (p.HasBattery) Fact("Battery", $"{p.BatteryPercent}%" + (IsCharging() ? $" · {Loc.T("charging")}" : "") + (p.BatteryDesignMwh > 0 && p.BatteryFullMwh > 0 ? $" · {Loc.F("health {0}", $"{(double)p.BatteryFullMwh / p.BatteryDesignMwh:P0}")}" : ""), HardwareIcons.Battery(22, p.BatteryPercent, IsCharging()));
         Fact("Serial Number", p.Serial);
         right.Children.Add(facts);
 
@@ -316,7 +322,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         var p = _info;
         string adapter = Tidy(System.Text.RegularExpressions.Regex.Replace(p.WifiAdapter ?? "", @"^Wi-Fi \(|\)$", ""));
         if (adapter.Length == 0 && p.WifiOn == null) return "";
-        string state = p.WifiOn == false ? "Off" : p.WifiNetwork?.Length > 0 ? $"Connected to {p.WifiNetwork}" : "On";
+        string state = p.WifiOn == false ? Loc.T("Off") : p.WifiNetwork?.Length > 0 ? Loc.F("Connected to {0}", p.WifiNetwork) : Loc.T("On");
         return adapter.Length > 0 ? $"{adapter} · {state}" : state;
     }
 
@@ -324,7 +330,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
     {
         var p = _info;
         if (p.BluetoothAdapter == null) return "";
-        string state = p.BluetoothOn == false ? "Off" : p.BluetoothOn == true ? "On" : "";
+        string state = p.BluetoothOn == false ? Loc.T("Off") : p.BluetoothOn == true ? Loc.T("On") : "";
         return (Tidy(p.BluetoothAdapter) + (state.Length > 0 ? " · " + state : "")).Trim();
     }
 
@@ -336,7 +342,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         {
             string drive = IoPath.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
             var v = _info.Volumes.FirstOrDefault(x => x.Letter.Equals(drive, StringComparison.OrdinalIgnoreCase));
-            string label = string.IsNullOrWhiteSpace(v?.Label) ? "Local Disk" : v.Label;
+            string label = string.IsNullOrWhiteSpace(v?.Label) ? Loc.T("Local Disk") : v.Label;
             return $"{label} ({drive})" + (v != null ? $" · {PcInfo.Bytes(v.Bytes)}" : "");
         }
         catch { return ""; }
@@ -496,7 +502,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
             Row("Architecture", p.CpuArch),
             Row("L2 cache", p.CpuL2Kb > 0 ? PcInfo.Bytes(p.CpuL2Kb * 1024L).Replace(".0", "") : ""),
             Row("L3 cache", p.CpuL3Kb > 0 ? PcInfo.Bytes(p.CpuL3Kb * 1024L).Replace(".0", "") : ""),
-            Row("Virtualization", p.CpuVirtualization == null ? "" : p.CpuVirtualization == true ? "Enabled" : "Disabled in firmware"));
+            Row("Virtualization", p.CpuVirtualization == null ? "" : p.CpuVirtualization == true ? Loc.T("Enabled") : Loc.T("Disabled in firmware")));
         details.Margin = new Thickness(0, 0, 0, 12);
         details.VerticalAlignment = VerticalAlignment.Stretch;
         chip.Margin = new Thickness(0, 0, 12, 12);
@@ -517,8 +523,8 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         string type = p.Modules.Select(m => m.Type).FirstOrDefault(t => t.Length > 0) ?? "";
         int speed = p.Modules.Select(m => m.ConfiguredMhz > 0 ? m.ConfiguredMhz : m.SpeedMhz).FirstOrDefault();
         var summary = Card(
-            Header(HardwareIcons.Ram(56), $"{PcInfo.Bytes(p.RamInstalled)} {type}".Trim(), string.Join(" · ", new[] { speed > 0 ? $"{speed} MHz" : "", p.RamSlots > 0 ? $"{p.Modules.Count} of {p.RamSlots} slots in use" : "", p.RamMaxCapacity > 0 ? $"up to {PcInfo.Bytes(p.RamMaxCapacity)} supported" : "" }.Where(x => x.Length > 0))),
-            Meter(p.RamTotal > 0 ? (double)used / p.RamTotal : 0, $"{PcInfo.Bytes(used)} in use", $"{PcInfo.Bytes(p.RamAvailable)} available"));
+            Header(HardwareIcons.Ram(56), $"{PcInfo.Bytes(p.RamInstalled)} {type}".Trim(), string.Join(" · ", new[] { speed > 0 ? $"{speed} MHz" : "", p.RamSlots > 0 ? Loc.F("{0} of {1} slots in use", p.Modules.Count, p.RamSlots) : "", p.RamMaxCapacity > 0 ? Loc.F("up to {0} supported", PcInfo.Bytes(p.RamMaxCapacity)) : "" }.Where(x => x.Length > 0))),
+            Meter(p.RamTotal > 0 ? (double)used / p.RamTotal : 0, Loc.F("{0} in use", PcInfo.Bytes(used)), Loc.F("{0} available", PcInfo.Bytes(p.RamAvailable))));
 
         int slots = Math.Max(p.RamSlots, p.Modules.Count);
         var cards = new List<UIElement>();
@@ -529,18 +535,18 @@ internal sealed class AboutThisPcWindow : OverlayWindow
 
     private static Border ModuleCard(PcInfo.Module m, int index)
     {
-        string name = m.Slot.Length > 0 ? m.Slot : "Slot " + index;
+        string name = m.Slot.Length > 0 ? m.Slot : Loc.F("Slot {0}", index);
         string headline = $"{PcInfo.Bytes(m.Bytes)} {m.Type}".Trim() + (m.SpeedMhz > 0 ? $"-{m.SpeedMhz}" : "");
-        string speed = m.ConfiguredMhz > 0 && m.ConfiguredMhz != m.SpeedMhz ? $"{m.SpeedMhz} MHz, running at {m.ConfiguredMhz} MHz" : m.SpeedMhz > 0 ? $"{m.SpeedMhz} MHz" : "";
-        return TallCard(HardwareIcons.Ram(120), headline, name + (m.FormFactor.Length > 0 ? " · " + m.FormFactor : ""),
-            string.Join(" · ", new[] { m.Maker, m.Part }.Where(x => !string.IsNullOrWhiteSpace(x))), speed, m.Serial.Length > 0 ? "Serial " + m.Serial : "");
+        string speed = m.ConfiguredMhz > 0 && m.ConfiguredMhz != m.SpeedMhz ? Loc.F("{0} MHz, running at {1} MHz", m.SpeedMhz, m.ConfiguredMhz) : m.SpeedMhz > 0 ? $"{m.SpeedMhz} MHz" : "";
+        return TallCard(HardwareIcons.Ram(120), headline, name + (m.FormFactor.Length > 0 ? " · " + Loc.T(m.FormFactor) : ""),
+            string.Join(" · ", new[] { m.Maker, m.Part }.Where(x => !string.IsNullOrWhiteSpace(x))), speed, m.Serial.Length > 0 ? Loc.F("Serial {0}", m.Serial) : "");
     }
 
     private static Border EmptySlot(int index)
     {
         var icon = HardwareIcons.Ram(120);
         icon.Opacity = 0.3;
-        return TallCard(icon, "Empty slot", $"Slot {index}");
+        return TallCard(icon, Loc.T("Empty slot"), Loc.F("Slot {0}", index));
     }
 
     private UIElement Graphics()
@@ -551,14 +557,14 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         {
             bool shared = g.Name.Contains("Intel", StringComparison.OrdinalIgnoreCase) || g.Name.Contains("UHD", StringComparison.OrdinalIgnoreCase) ||
                           g.Name.Contains("Radeon(TM) Graphics", StringComparison.OrdinalIgnoreCase) || g.Name.Contains("Radeon Graphics", StringComparison.OrdinalIgnoreCase);
-            gpus.Add(TallCard(HardwareIcons.Gpu(130), Tidy(g.Name), shared ? "Integrated · shares system memory" : "Dedicated graphics",
-                shared ? "" : "Video memory " + PcInfo.Bytes(g.VramBytes),
-                g.Driver.Length > 0 ? $"Driver {g.Driver}" : "", g.DriverDate));
+            gpus.Add(TallCard(HardwareIcons.Gpu(130), Tidy(g.Name), shared ? Loc.T("Integrated · shares system memory") : Loc.T("Dedicated graphics"),
+                shared ? "" : Loc.F("Video memory {0}", PcInfo.Bytes(g.VramBytes)),
+                g.Driver.Length > 0 ? Loc.F("Driver {0}", g.Driver) : "", g.DriverDate));
         }
         UIElement gpuRow = gpus.Count > 0 ? CardRow(gpus) : Card(new TextBlock { Text = "No graphics adapter was reported.", Opacity = 0.6 });
 
         var displays = CardRow(p.Displays.Select(d => (UIElement)Card(
-            Header(HardwareIcons.Monitor(54), d.Name, d.Primary ? "Main display" : ""),
+            Header(HardwareIcons.Monitor(54), d.Name.StartsWith("Display ", StringComparison.Ordinal) && int.TryParse(d.Name.AsSpan(8), out int dn) ? Loc.F("Display {0}", dn) : Loc.T(d.Name), d.Primary ? Loc.T("Main display") : ""),
             new TextBlock { Text = d.Resolution + (d.RefreshHz > 1 ? $" · {d.RefreshHz} Hz" : ""), FontSize = 13, Opacity = 0.85, Margin = new Thickness(0, 2, 0, 0) })));
         return Page((Heading("Graphics"), false), (gpuRow, true), (Heading("Displays"), false), (displays, false));
     }
@@ -570,8 +576,8 @@ internal sealed class AboutThisPcWindow : OverlayWindow
     {
         var p = _info;
         var drives = p.Disks.Select(d => (UIElement)TallCard(DiskIcon(d, 120), d.Name,
-            $"{(d.Kind + (d.Bus.Length > 0 ? " · " + d.Bus : "")).Trim()} · {PcInfo.Bytes(d.Bytes)}".Trim(' ', '·'),
-            d.Health.Length > 0 ? "Health: " + d.Health : "", d.Serial.Length > 0 ? "Serial " + d.Serial : "")).ToList();
+            $"{(Loc.T(d.Kind) + (d.Bus.Length > 0 ? " · " + d.Bus : "")).Trim()} · {PcInfo.Bytes(d.Bytes)}".Trim(' ', '·'),
+            d.Health.Length > 0 ? Loc.F("Health: {0}", Loc.T(d.Health)) : "", d.Serial.Length > 0 ? Loc.F("Serial {0}", d.Serial) : "")).ToList();
         UIElement driveRow = drives.Count > 0 ? CardRow(drives) : Card(new TextBlock { Text = "Windows didn't report the physical drives.", Opacity = 0.6 });
 
         var volumes = CardRow(p.Volumes.Select(v =>
@@ -579,7 +585,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
             long used = v.Bytes - v.FreeBytes;
             return (UIElement)Card(
                 new TextBlock { Text = $"{v.Letter}  {v.Label}".Trim() + (v.FileSystem.Length > 0 ? "  ·  " + v.FileSystem : ""), FontWeight = FontWeights.SemiBold, FontSize = 13.5 },
-                Meter(v.Bytes > 0 ? (double)used / v.Bytes : 0, $"{PcInfo.Bytes(used)} used of {PcInfo.Bytes(v.Bytes)}", $"{PcInfo.Bytes(v.FreeBytes)} free"));
+                Meter(v.Bytes > 0 ? (double)used / v.Bytes : 0, Loc.F("{0} used of {1}", PcInfo.Bytes(used), PcInfo.Bytes(v.Bytes)), Loc.F("{0} free", PcInfo.Bytes(v.FreeBytes))));
         }));
         return Page((Heading("Drives"), false), (driveRow, true), (Heading("Volumes"), false), (volumes, false));
     }
@@ -590,7 +596,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         double health = p.BatteryDesignMwh > 0 && p.BatteryFullMwh > 0 ? (double)p.BatteryFullMwh / p.BatteryDesignMwh : 0;
         bool charging = IsCharging();
 
-        var left = TallCard(HardwareIcons.Battery(170, p.BatteryPercent, charging), p.BatteryPercent + "%", charging ? "Charging" : "On battery", p.BatteryName);
+        var left = TallCard(HardwareIcons.Battery(170, p.BatteryPercent, charging), p.BatteryPercent + "%", charging ? Loc.T("Charging") : Loc.T("On battery"), p.BatteryName);
         left.Margin = new Thickness(0, 0, 12, 12);
 
         var stats = new List<UIElement>();
@@ -600,7 +606,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
             Heading("Capacity"),
             Row("Design capacity", p.BatteryDesignMwh > 0 ? $"{p.BatteryDesignMwh / 1000.0:0.0} Wh" : ""),
             Row("Full charge capacity", p.BatteryFullMwh > 0 ? $"{p.BatteryFullMwh / 1000.0:0.0} Wh" : ""),
-            Row("Health", health > 0 ? $"{health:P0} of its original capacity" : ""));
+            Row("Health", health > 0 ? Loc.F("{0} of its original capacity", $"{health:P0}") : ""));
         details.Margin = new Thickness(0, 0, 0, 12);
         details.VerticalAlignment = VerticalAlignment.Stretch;
 
@@ -631,14 +637,14 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         var p = _info;
         var cards = new List<UIElement>();
         if (p.WifiOn != null || p.WifiAdapter?.Length > 0)
-            cards.Add(TallCard(HardwareIcons.Wifi(130, p.WifiOn != false), "Wi-Fi", p.WifiOn == false ? "Off" : p.WifiNetwork?.Length > 0 ? $"Connected to {p.WifiNetwork}" : "On",
+            cards.Add(TallCard(HardwareIcons.Wifi(130, p.WifiOn != false), "Wi-Fi", p.WifiOn == false ? Loc.T("Off") : p.WifiNetwork?.Length > 0 ? Loc.F("Connected to {0}", p.WifiNetwork) : Loc.T("On"),
                 Tidy(System.Text.RegularExpressions.Regex.Replace(p.WifiAdapter ?? "", @"^Wi-Fi \(|\)$", ""))));
         if (p.BluetoothAdapter != null)
-            cards.Add(TallCard(HardwareIcons.Bluetooth(130, p.BluetoothOn != false), "Bluetooth", p.BluetoothOn == false ? "Off" : p.BluetoothOn == true ? "On" : "", Tidy(p.BluetoothAdapter)));
+            cards.Add(TallCard(HardwareIcons.Bluetooth(130, p.BluetoothOn != false), "Bluetooth", p.BluetoothOn == false ? Loc.T("Off") : p.BluetoothOn == true ? Loc.T("On") : "", Tidy(p.BluetoothAdapter)));
         foreach (var n in p.Network.Where(x => x.Kind != "Wi-Fi"))
         {
             string speed = n.SpeedBps > 0 ? (n.SpeedBps >= 1_000_000_000 ? $"{n.SpeedBps / 1_000_000_000.0:0.#} Gbps" : $"{n.SpeedBps / 1_000_000} Mbps") : "";
-            cards.Add(TallCard(HardwareIcons.Monitor(110), n.Kind + " connection", Tidy(n.Name), n.Ipv4.Length > 0 ? "IP address " + n.Ipv4 : "", n.Mac.Length > 0 ? "MAC address " + n.Mac : "", speed.Length > 0 ? "Link speed " + speed : ""));
+            cards.Add(TallCard(HardwareIcons.Monitor(110), Loc.F("{0} connection", n.Kind), Tidy(n.Name), n.Ipv4.Length > 0 ? Loc.F("IP address {0}", n.Ipv4) : "", n.Mac.Length > 0 ? Loc.F("MAC address {0}", n.Mac) : "", speed.Length > 0 ? Loc.F("Link speed {0}", speed) : ""));
         }
 
         // Wi-Fi details (address, speed) under the cards
