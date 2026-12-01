@@ -130,6 +130,8 @@ public partial class LauncherWindow : Shell.OverlayWindow
                 Move(1); e.Handled = true; break;
             case Key.Up:
                 Move(-1); e.Handled = true; break;
+            case Key.Tab:
+                Cycle((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1); e.Handled = true; break;
             case Key.Enter:
                 bool reveal = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
                 ExecuteSelected(reveal);
@@ -143,6 +145,14 @@ public partial class LauncherWindow : Shell.OverlayWindow
         if (_results.Count == 0) return;
         int i = Math.Clamp(Results.SelectedIndex + delta, 0, _results.Count - 1);
         Results.SelectedIndex = i;
+        Results.ScrollIntoView(Results.SelectedItem);
+    }
+
+    /// <summary>Tab goes to the next result and wraps from the last back to the first; Shift+Tab goes the other way.</summary>
+    private void Cycle(int delta)
+    {
+        if (_results.Count == 0) return;
+        Results.SelectedIndex = ((Results.SelectedIndex < 0 ? 0 : Results.SelectedIndex) + delta + _results.Count) % _results.Count;
         Results.ScrollIntoView(Results.SelectedItem);
     }
 
