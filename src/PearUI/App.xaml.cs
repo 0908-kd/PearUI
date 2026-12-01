@@ -178,6 +178,7 @@ public partial class App : Application
         }
 
         StartUpdateChecks();
+        MemoryTrimmer.Start();
 
         // "PearUI.exe --terminal": also open the Terminal once everything is up.
         if (e.Args.Any(a => a.Equals("--terminal", StringComparison.OrdinalIgnoreCase)))

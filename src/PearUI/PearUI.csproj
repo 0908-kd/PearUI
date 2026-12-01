@@ -22,7 +22,15 @@
     <Copyright>Copyright © Guru Swarupa</Copyright>
     <Description>A macOS-style menu bar, dock, launcher and control center for Windows.</Description>
     <ApplicationIcon>PearUI.ico</ApplicationIcon>
+    <!-- Memory: no background-GC thread and its extra heap, no profile-guided JIT instrumentation, and a GC that
+         releases memory back to Windows sooner. PearUI is a long-running background process, so footprint matters. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- WPF and WinForms both enabled: keep WinForms/GDI types out of the global namespace to avoid ambiguities. -->
