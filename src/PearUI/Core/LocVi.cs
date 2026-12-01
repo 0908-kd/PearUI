@@ -858,5 +858,11 @@ internal static class LocVi
         ["PearUI Menu Bar"] = "Thanh menu PearUI",
         ["PearUI Power"] = "Nguồn PearUI",
         ["PearUI Stage Manager"] = "Quản lý màn hình PearUI",
+        ["Animate closing and minimizing"] = "Hiệu ứng khi đóng và thu nhỏ",
+        ["Closing fades the window out; minimizing pulls it into its Dock icon like the genie effect on a Mac. Turn this off if it ever feels slow."] = "Khi đóng, cửa sổ mờ dần; khi thu nhỏ, cửa sổ được hút vào biểu tượng trên Dock như hiệu ứng thần đèn trên Mac. Hãy tắt nếu thấy chậm.",
+        ["How long the pointer must stay at the top edge. Raise this if the bar appears by accident."] = "Thời gian con trỏ phải ở lại cạnh trên. Hãy tăng giá trị này nếu thanh xuất hiện ngoài ý muốn.",
+        ["Ignore top corners"] = "Bỏ qua các góc trên",
+        ["Reveal delay"] = "Độ trễ hiển thị",
+        ["Width at the left and right ends of the top edge that does not bring the bar back. 0 turns this off."] = "Độ rộng ở hai đầu trái và phải của cạnh trên mà không làm thanh hiện lại. Đặt 0 để tắt.",
     };
 }
