@@ -651,7 +651,7 @@ public partial class App : Application
             // Hand back windows Stage Manager tucked away (keeps the saved preference).
             if (StageManager.StageManager.Instance.Enabled)
             {
-                StageManager.StageManager.Instance.SetEnabled(false);
+                StageManager.StageManager.Instance.SetEnabled(false, animate: false);
                 SettingsStore.Current.StageManager = true;
                 SettingsStore.Save(raiseEvent: false);
             }

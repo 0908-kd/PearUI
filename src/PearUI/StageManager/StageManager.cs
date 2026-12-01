@@ -17,6 +17,7 @@ public sealed class StageManager
     private const int SW_SHOWMINNOACTIVE = 7;
     private readonly List<string> _recent = new();        // app keys, most recent first
     private readonly HashSet<IntPtr> _minimizedByUs = new();
+    private readonly Dictionary<IntPtr, Win32.RECT> _lastRects = new();
     private string _stageKey;                              // the app in front
     private HashSet<string> _stageKeys = new();            // every app on stage (several when windows are snapped side by side)
     private StageStripWindow _strip;
@@ -28,9 +29,18 @@ public sealed class StageManager
     private static WindowTracker Tracker => WindowTracker.Instance;
     private static Forms.Screen Screen => Forms.Screen.PrimaryScreen;
 
+    public bool IsManagedScreen(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd)) return false;
+        if (!Win32.IsIconic(hwnd)) return Win32.IsOnMonitor(hwnd, Screen);
+        if (_lastRects.TryGetValue(hwnd, out var r) && r.Width > 0 && r.Height > 0)
+            return Screen.Bounds.Contains((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2);
+        return _minimizedByUs.Contains(hwnd);
+    }
+
     public void Toggle() => SetEnabled(!Enabled);
 
-    public void SetEnabled(bool on)
+    public void SetEnabled(bool on, bool animate = true)
     {
         if (on == Enabled) return;
         Enabled = on;
@@ -48,15 +58,39 @@ public sealed class StageManager
             _stageKey = Tracker.ForegroundApp?.Key ?? _recent.FirstOrDefault();
             _stageKeys = _stageKey == null ? new() : new() { _stageKey };
 
-            // Everything except the current app moves to the strip.
-            foreach (var app in Tracker.Apps.Where(a => a.Key != _stageKey)) TuckAway(app);
+            var toTuck = new List<IntPtr>();
+            foreach (var key in _recent)
+            {
+                if (key == _stageKey) continue;
+                var app = Tracker.Apps.FirstOrDefault(a => a.Key == key);
+                if (app == null) continue;
+                foreach (var w in app.Windows)
+                {
+                    if (w.Minimized || Win32.IsIconic(w.Hwnd) || !Win32.IsOnMonitor(w.Hwnd, Screen)) continue;
+                    if (!Tracker.IsStageWindow(w.Hwnd) || GameDetector.IsGameWindow(w.Hwnd)) continue;
+                    toTuck.Add(w.Hwnd);
+                }
+            }
 
             _settle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(110) };
             _settle.Tick += (_, _) => { _settle.Stop(); ApplyForeground(); };
             Tracker.ForegroundChanged += OnForeground;
             Tracker.AppsChanged += OnAppsChanged;
             _strip = new StageStripWindow(this);
+            if (animate) _strip.SuppressNextEnterAnimation();
             _strip.Show();
+
+            for (int i = 0; i < toTuck.Count; i++)
+            {
+                IntPtr hwnd = toTuck[i];
+                var fromPx = Win32.GetFrameBounds(hwnd);
+                if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[hwnd] = fromPx;
+                var snap = CaptureForStage(hwnd, fromPx);
+                Win32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE);
+                _minimizedByUs.Add(hwnd);
+                if (animate && snap != null && fromPx.Width > 0)
+                    FlyIntoStrip(hwnd, snap, fromPx, i, toTuck.Count, durationMs: 360, delayMs: Math.Min(i, 5) * 32);
+            }
         }
         else
         {
@@ -64,12 +98,50 @@ public sealed class StageManager
             Tracker.AppsChanged -= OnAppsChanged;
             _settle?.Stop();
             _settle = null;
+
+            var toRestore = _minimizedByUs.Where(h => Win32.IsWindow(h) && Win32.IsIconic(h)).ToList();
+            _minimizedByUs.Clear();
+
+            var fromRects = new Dictionary<IntPtr, Win32.RECT>();
+            for (int i = 0; i < toRestore.Count; i++)
+            {
+                IntPtr h = toRestore[i];
+                fromRects[h] = _strip != null
+                    ? _strip.GetCardScreenRect(h, i, toRestore.Count)
+                    : StageStripWindow.ComputeSlotScreenRect(i, toRestore.Count);
+            }
+
             _strip?.Close();
             _strip = null;
-            // Give back the windows we tucked away, without stealing focus.
-            foreach (var h in _minimizedByUs)
-                if (Win32.IsWindow(h) && Win32.IsIconic(h)) Win32.ShowWindowAsync(h, Win32.SW_SHOWNOACTIVATE);
-            _minimizedByUs.Clear();
+
+            if (!animate || !SettingsStore.Current.WindowAnimations || GameDetector.IsGameInFront())
+            {
+                foreach (var h in toRestore)
+                    Win32.ShowWindowAsync(h, Win32.SW_SHOWNOACTIVATE);
+            }
+            else
+            {
+                for (int i = 0; i < toRestore.Count; i++)
+                {
+                    IntPtr h = toRestore[i];
+                    var snap = Snapshot(h);
+                    if (snap != null && _lastRects.TryGetValue(h, out var toPx) && toPx.Width > 0 && toPx.Height > 0)
+                    {
+                        IntPtr target = h;
+                        PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromRects[h], toPx,
+                            fromTiltDeg: 26, toTiltDeg: 0, durationMs: 330, delayMs: Math.Min(i, 5) * 26, fadeOnReveal: true,
+                            onReveal: () =>
+                            {
+                                if (Win32.IsWindow(target) && Win32.IsIconic(target))
+                                    Win32.ShowWindowAsync(target, Win32.SW_SHOWNOACTIVATE);
+                            });
+                    }
+                    else
+                    {
+                        Win32.ShowWindowAsync(h, Win32.SW_SHOWNOACTIVATE);
+                    }
+                }
+            }
         }
         StripChanged?.Invoke();
     }
@@ -113,12 +185,176 @@ public sealed class StageManager
         }
     }
 
-    /// <summary>Puts one window from the strip onto the stage (its app's other windows stay in the strip).</summary>
-    public void Bring(RunningApp app, AppWindow window)
+    private System.Windows.Media.ImageSource CaptureForStage(IntPtr hwnd, Win32.RECT frame)
     {
+        if (frame.Width > 0 && frame.Height > 0)
+        {
+            var fast = PearUI.WindowControls.WindowAnimator.CaptureSnapshot(hwnd, frame);
+            if (fast != null) { _snapshots[hwnd] = fast; return fast; }
+        }
+        TakeSnapshot(hwnd);
+        return Snapshot(hwnd);
+    }
+
+    private void FlyIntoStrip(IntPtr hwnd, System.Windows.Media.ImageSource snap, Win32.RECT fromPx,
+        int slotIndex, int totalSlots, int durationMs = 320, int delayMs = 0)
+    {
+        if (_strip == null || snap == null || fromPx.Width <= 0 || fromPx.Height <= 0) return;
+        var toPx = StageStripWindow.ComputeSlotScreenRect(slotIndex, totalSlots);
+        _strip.BeginTransitionLanding(hwnd);
+        PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromPx, toPx,
+            fromTiltDeg: 0, toTiltDeg: 26, durationMs: durationMs, delayMs: delayMs, fadeOnReveal: false,
+            onComplete: () => _strip?.FinishTransitionLanding(hwnd));
+    }
+
+    private void DropStageKeyIfEmpty(IntPtr minimizedHwnd)
+    {
+        foreach (var app in Tracker.Apps)
+        {
+            if (!app.Windows.Any(w => w.Hwnd == minimizedHwnd)) continue;
+            bool anyRemaining = app.Windows.Any(w => w.Hwnd != minimizedHwnd && !w.Minimized && !Win32.IsIconic(w.Hwnd) && Win32.IsOnMonitor(w.Hwnd, Screen));
+            if (!anyRemaining) _stageKeys.Remove(app.Key);
+            if (_stageKey == app.Key && !anyRemaining) _stageKey = _stageKeys.FirstOrDefault();
+            break;
+        }
+    }
+
+    public bool TryGetPreferredSize(IntPtr hwnd, out int w, out int h)
+    {
+        if (_lastRects.TryGetValue(hwnd, out var r) && r.Width > 0 && r.Height > 0)
+        {
+            w = r.Width; h = r.Height; return true;
+        }
+        w = 1100; h = 720; return false;
+    }
+
+    private void LiftOntoStage(RunningApp app, AppWindow window, bool replaceStage)
+    {
+        if (window == null || !Win32.IsWindow(window.Hwnd)) return;
+        if (replaceStage)
+        {
+            var outgoing = Tracker.Apps.Where(a => _stageKeys.Contains(a.Key)).ToList();
+            _stageKeys = new HashSet<string> { app.Key };
+            foreach (var outApp in outgoing) TuckAway(outApp, new HashSet<IntPtr> { window.Hwnd });
+        }
+        else
+        {
+            _stageKeys.Add(app.Key);
+        }
+
+        _recent.Remove(app.Key);
+        _recent.Insert(0, app.Key);
+        _stageKey = app.Key;
+
+        var snap = Snapshot(window.Hwnd);
+        if (_strip != null && snap != null && _lastRects.TryGetValue(window.Hwnd, out var toPx) && toPx.Width > 0 && toPx.Height > 0)
+        {
+            var fromPx = _strip.GetCardScreenRect(window.Hwnd);
+            PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromPx, toPx,
+                fromTiltDeg: 26, toTiltDeg: 0, durationMs: replaceStage ? 300 : 290, delayMs: 0, fadeOnReveal: true,
+                onReveal: () =>
+                {
+                    if (!Win32.IsWindow(window.Hwnd)) return;
+                    if (Win32.IsIconic(window.Hwnd)) Win32.ShowWindow(window.Hwnd, Win32.SW_RESTORE);
+                    _minimizedByUs.Remove(window.Hwnd);
+                    Win32.ActivateWindow(window.Hwnd);
+                });
+            StripChanged?.Invoke();
+            return;
+        }
+
         if (Win32.IsIconic(window.Hwnd)) Win32.ShowWindow(window.Hwnd, Win32.SW_RESTORE);
         _minimizedByUs.Remove(window.Hwnd);
-        Win32.ActivateWindow(window.Hwnd); // the foreground change moves the old app to the strip
+        Win32.ActivateWindow(window.Hwnd);
+        StripChanged?.Invoke();
+    }
+
+    /// <summary>Puts one window from the strip onto the stage (its app's other windows stay in the strip).</summary>
+    public void Bring(RunningApp app, AppWindow window) => LiftOntoStage(app, window, replaceStage: true);
+
+    /// <summary>Adds a window from the strip onto the current stage alongside already-open apps (Shift+Click).</summary>
+    public void AddToStage(RunningApp app, AppWindow window) => LiftOntoStage(app, window, replaceStage: false);
+
+    /// <summary>Drops a dragged strip card freely onto any monitor (primary stage group or a secondary display).</summary>
+    public void AddToStageFromDrag(RunningApp app, AppWindow window, Win32.RECT dropCardRect, float dropTiltDeg, Win32.POINT dropPtPx)
+    {
+        if (window == null || !Win32.IsWindow(window.Hwnd)) return;
+
+        var dropScreen = Forms.Screen.FromPoint(new System.Drawing.Point(dropPtPx.X, dropPtPx.Y));
+        var wa = dropScreen.WorkingArea;
+        TryGetPreferredSize(window.Hwnd, out int prefW, out int prefH);
+        int w = Math.Clamp(prefW, 320, wa.Width);
+        int h = Math.Clamp(prefH, 240, wa.Height);
+
+        bool onPrimary = string.Equals(dropScreen.DeviceName, Screen.DeviceName, StringComparison.OrdinalIgnoreCase);
+        int minLeft = wa.Left;
+        if (onPrimary && wa.Width > w + 180)
+            minLeft = Math.Max(wa.Left, dropScreen.Bounds.Left + (int)Math.Round(160 * Win32.GetScaleForScreen(dropScreen)));
+
+        int left = Math.Clamp(dropPtPx.X - w / 2, minLeft, Math.Max(minLeft, wa.Right - w));
+        int top = Math.Clamp(dropPtPx.Y - h / 2, wa.Top, Math.Max(wa.Top, wa.Bottom - h));
+        var targetRect = new Win32.RECT(left, top, left + w, top + h);
+
+        if (onPrimary)
+        {
+            _stageKeys.Add(app.Key);
+            _recent.Remove(app.Key);
+            _recent.Insert(0, app.Key);
+            _stageKey = app.Key;
+        }
+        else
+        {
+            DropStageKeyIfEmpty(window.Hwnd);
+        }
+
+        _lastRects[window.Hwnd] = targetRect;
+
+        void RevealAtTarget()
+        {
+            if (!Win32.IsWindow(window.Hwnd)) return;
+            if (Win32.IsIconic(window.Hwnd) || !onPrimary)
+                Win32.ShowWindow(window.Hwnd, 1 /*SW_SHOWNORMAL*/);
+            Win32.SetWindowPos(window.Hwnd, IntPtr.Zero, targetRect.Left, targetRect.Top, targetRect.Width, targetRect.Height,
+                0x0004 /*SWP_NOZORDER*/ | Win32.SWP_NOACTIVATE);
+            _minimizedByUs.Remove(window.Hwnd);
+            Win32.ActivateWindow(window.Hwnd);
+        }
+
+        var snap = Snapshot(window.Hwnd);
+        if (snap != null && dropCardRect.Width > 0 && dropCardRect.Height > 0)
+            PearUI.WindowControls.WindowAnimator.RunStageCard(snap, dropCardRect, targetRect,
+                fromTiltDeg: dropTiltDeg, toTiltDeg: 0, durationMs: 250, delayMs: 0, fadeOnReveal: true, onReveal: RevealAtTarget);
+        else
+            RevealAtTarget();
+
+        StripChanged?.Invoke();
+    }
+
+    public void CancelStripDrag(IntPtr hwnd, Win32.RECT fromDragRect, float fromTiltDeg, int slotIndex, int totalSlots)
+    {
+        var snap = Snapshot(hwnd);
+        if (hwnd == IntPtr.Zero || _strip == null || snap == null || fromDragRect.Width <= 0)
+        {
+            _strip?.FinishTransitionLanding(hwnd);
+            return;
+        }
+        var toPx = StageStripWindow.ComputeSlotScreenRect(slotIndex, totalSlots);
+        _strip.BeginTransitionLanding(hwnd);
+        PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromDragRect, toPx,
+            fromTiltDeg: fromTiltDeg, toTiltDeg: 26, durationMs: 220, delayMs: 0, fadeOnReveal: false,
+            onComplete: () => _strip?.FinishTransitionLanding(hwnd));
+    }
+
+    /// <summary>Minimizes a window while Stage Manager is ON: glides 3D into the left strip instead of Genie to Dock.</summary>
+    public void MinimizeToStrip(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd) || Win32.IsIconic(hwnd)) return;
+        var fromPx = Win32.GetFrameBounds(hwnd);
+        if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[hwnd] = fromPx;
+        var snap = CaptureForStage(hwnd, fromPx);
+        DropStageKeyIfEmpty(hwnd);
+        Win32.ShowWindowAsync(hwnd, Win32.SW_MINIMIZE);
+        FlyIntoStrip(hwnd, snap, fromPx, 0, Math.Max(1, StripWindows.Count + 1));
     }
 
     // ---------- snapshots: DWM has no live image of a minimized window, so keep the last frame ----------
@@ -188,10 +424,13 @@ public sealed class StageManager
             if (except != null && except.Contains(w.Hwnd)) continue;
             if (w.Minimized || Win32.IsIconic(w.Hwnd) || !Win32.IsOnMonitor(w.Hwnd, Screen)) continue;
             if (GameDetector.IsGameWindow(w.Hwnd)) continue;   // never minimise a game for the stage
-            TakeSnapshot(w.Hwnd);
+            var fromPx = Win32.GetFrameBounds(w.Hwnd);
+            if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[w.Hwnd] = fromPx;
+            var snap = CaptureForStage(w.Hwnd, fromPx);
             // SHOWMINNOACTIVE: minimizing must not hand focus to yet another app.
             Win32.ShowWindowAsync(w.Hwnd, SW_SHOWMINNOACTIVE);
             _minimizedByUs.Add(w.Hwnd);
+            FlyIntoStrip(w.Hwnd, snap, fromPx, 0, Math.Max(1, StripWindows.Count + 1));
         }
     }
 
@@ -219,14 +458,21 @@ public sealed class StageManager
         // Popups, menus, tooltips, notifications, splash screens and tiny tool windows are not apps: never swap the stage for them.
         if (!Tracker.IsStageWindow(fg)) { StripChanged?.Invoke(); return; }
 
-        // A dialog or popup that belongs to a window of an app on stage is part of that app: leave the stage alone.
-        if (!_stageKeys.Contains(app.Key))
+        // Switching focus among apps already grouped on stage keeps the whole group open together.
+        if (_stageKeys.Contains(app.Key))
         {
-            IntPtr owner = Win32.GetAncestor(fg, Win32.GA_ROOTOWNER);
-            if (owner != IntPtr.Zero && owner != fg &&
-                Tracker.Apps.Any(a => _stageKeys.Contains(a.Key) && a.Windows.Any(w => w.Hwnd == owner)))
-                return;
+            _recent.Remove(app.Key);
+            _recent.Insert(0, app.Key);
+            _stageKey = app.Key;
+            StripChanged?.Invoke();
+            return;
         }
+
+        // A dialog or popup that belongs to a window of an app on stage is part of that app: leave the stage alone.
+        IntPtr owner = Win32.GetAncestor(fg, Win32.GA_ROOTOWNER);
+        if (owner != IntPtr.Zero && owner != fg &&
+            Tracker.Apps.Any(a => _stageKeys.Contains(a.Key) && a.Windows.Any(w => w.Hwnd == owner)))
+            return;
 
         _recent.Remove(app.Key);
         _recent.Insert(0, app.Key);
@@ -289,6 +535,7 @@ public sealed class StageManager
         foreach (var k in keys) if (!_recent.Contains(k)) _recent.Add(k);
         _minimizedByUs.RemoveWhere(h => !Win32.IsWindow(h));
         foreach (var dead in _snapshots.Keys.Where(h => !Win32.IsWindow(h)).ToList()) _snapshots.Remove(dead);
+        foreach (var dead in _lastRects.Keys.Where(h => !Win32.IsWindow(h)).ToList()) _lastRects.Remove(dead);
         StripChanged?.Invoke();
     }
 }

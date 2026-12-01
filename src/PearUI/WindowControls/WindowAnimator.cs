@@ -37,7 +37,250 @@ public static class WindowAnimator
     [DllImport("user32.dll", EntryPoint = "GetWindowRect")] private static extern bool GetWindowRectNative(IntPtr hwnd, out Win32.RECT r);
 
     public static void Close(IntPtr hwnd) => Run(hwnd, minimize: false);
-    public static void Minimize(IntPtr hwnd) => Run(hwnd, minimize: true);
+    public static void Minimize(IntPtr hwnd)
+    {
+        if (StageManager.StageManager.Instance.Enabled && StageManager.StageManager.Instance.IsManagedScreen(hwnd) && !GameDetector.IsGameWindow(hwnd))
+        {
+            StageManager.StageManager.Instance.MinimizeToStrip(hwnd);
+            return;
+        }
+        Run(hwnd, minimize: true);
+    }
+
+    internal static BitmapSource CaptureSnapshot(IntPtr hwnd, Win32.RECT frame)
+    {
+        try { return Capture(hwnd, frame); }
+        catch { return null; }
+    }
+
+    internal static void RunStageCard(
+        ImageSource picture, Win32.RECT fromPx, Win32.RECT toPx,
+        double fromTiltDeg, double toTiltDeg, int durationMs, int delayMs,
+        bool fadeOnReveal, Action onReveal = null, Action onComplete = null)
+    {
+        if (picture == null || fromPx.Width <= 0 || fromPx.Height <= 0 || toPx.Width <= 0 || toPx.Height <= 0
+            || !SettingsStore.Current.WindowAnimations || GameDetector.IsGameInFront())
+        {
+            onReveal?.Invoke();
+            onComplete?.Invoke();
+            return;
+        }
+
+        var frozen = picture.IsFrozen ? picture : picture.CloneCurrentValue();
+        if (frozen.CanFreeze) frozen.Freeze();
+
+        try
+        {
+            AnimDispatcher.BeginInvoke(() =>
+            {
+                try { new StageCardPlayer(frozen, fromPx, toPx, fromTiltDeg, toTiltDeg, durationMs, delayMs, fadeOnReveal, onReveal, onComplete).Start(); }
+                catch { InvokeMain(onReveal); InvokeMain(onComplete); }
+            });
+        }
+        catch { onReveal?.Invoke(); onComplete?.Invoke(); }
+    }
+
+    internal static StageDragPreview StartStageDrag(ImageSource picture, Win32.RECT startPx, double startTiltDeg)
+    {
+        if (picture == null || startPx.Width <= 0 || startPx.Height <= 0 || GameDetector.IsGameInFront()) return null;
+        var frozen = picture.IsFrozen ? picture : picture.CloneCurrentValue();
+        if (frozen.CanFreeze) frozen.Freeze();
+        return new StageDragPreview(frozen, startPx, startTiltDeg);
+    }
+
+    private static void InvokeMain(Action action)
+    {
+        if (action == null) return;
+        try
+        {
+            var app = System.Windows.Application.Current;
+            if (app != null) app.Dispatcher.BeginInvoke(action);
+            else action();
+        }
+        catch { }
+    }
+
+    private static Window CreateClearOverlayWindow(Win32.RECT rectPx, out double scale)
+    {
+        scale = Win32.GetScaleForMonitorRect(rectPx);
+        var win = new Window
+        {
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            Topmost = true,
+            IsHitTestVisible = false,
+            Background = Brushes.Transparent,
+            Width = Math.Max(1, rectPx.Width / scale),
+            Height = Math.Max(1, rectPx.Height / scale),
+        };
+        System.Windows.Shell.WindowChrome.SetWindowChrome(win, new System.Windows.Shell.WindowChrome
+        {
+            GlassFrameThickness = new Thickness(-1), CaptionHeight = 0, ResizeBorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false,
+        });
+        var handle = new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+        Win32.AddExStyle(handle, 0x08000000 /*NOACTIVATE*/ | 0x80 /*TOOLWINDOW*/ | 0x20 /*TRANSPARENT*/);
+        var source = System.Windows.Interop.HwndSource.FromHwnd(handle);
+        if (source?.CompositionTarget != null) source.CompositionTarget.BackgroundColor = Colors.Transparent;
+        var margins = new Win32.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+        Win32.DwmExtendFrameIntoClientArea(handle, ref margins);
+        Backdrop.EnableClear(handle);
+        Backdrop.SetCorners(handle, false, null);
+        source?.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+        {
+            if (msg == 0x0084 /*WM_NCHITTEST*/) { handled = true; return new IntPtr(-1) /*HTTRANSPARENT*/; }
+            return IntPtr.Zero;
+        });
+        win.Show();
+        Win32.SetWindowPos(handle, Win32.HWND_TOPMOST, rectPx.Left, rectPx.Top, rectPx.Width, rectPx.Height, Win32.SWP_NOACTIVATE);
+        return win;
+    }
+
+    private static Viewport3D BuildCardViewport(ImageSource img, double w, double h, double tiltDeg, out AxisAngleRotation3D rot)
+    {
+        var mesh = new MeshGeometry3D
+        {
+            Positions = new Point3DCollection { new(-1, -1, 0), new(1, -1, 0), new(1, 1, 0), new(-1, 1, 0) },
+            TriangleIndices = new Int32Collection { 0, 1, 2, 0, 2, 3 },
+            TextureCoordinates = new PointCollection { new(0, 1), new(1, 1), new(1, 0), new(0, 0) },
+        };
+        var brush = new ImageBrush(img) { Stretch = Stretch.Fill };
+        brush.Freeze();
+        var mat = new DiffuseMaterial(brush);
+        var model = new GeometryModel3D(mesh, mat) { BackMaterial = mat };
+        rot = new AxisAngleRotation3D(new Vector3D(0, 1, 0), tiltDeg);
+        model.Transform = new RotateTransform3D(rot);
+        var group = new Model3DGroup();
+        group.Children.Add(new AmbientLight(Colors.White));
+        group.Children.Add(model);
+        return new Viewport3D
+        {
+            Width = w, Height = h, IsHitTestVisible = false,
+            Camera = new PerspectiveCamera(new Point3D(0, 0, 3.3), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), 42),
+            Children = { new ModelVisual3D { Content = group } },
+        };
+    }
+
+    private sealed class StageCardPlayer
+    {
+        private readonly ImageSource _img;
+        private readonly Win32.RECT _from, _to, _bounds;
+        private readonly double _fromTilt, _toTilt, _durationMs, _delayMs;
+        private readonly bool _fadeOnReveal;
+        private readonly Action _onReveal, _onComplete;
+        private readonly System.Diagnostics.Stopwatch _clock = new();
+        private Window _win;
+        private Canvas _canvas;
+        private Viewport3D _vp;
+        private AxisAngleRotation3D _rot;
+        private double _scale;
+        private bool _revealed;
+
+        public StageCardPlayer(ImageSource img, Win32.RECT from, Win32.RECT to, double fromTilt, double toTilt,
+            int durationMs, int delayMs, bool fadeOnReveal, Action onReveal, Action onComplete)
+        {
+            _img = img; _from = from; _to = to; _fromTilt = fromTilt; _toTilt = toTilt;
+            _durationMs = Math.Max(80, durationMs); _delayMs = Math.Max(0, delayMs);
+            _fadeOnReveal = fadeOnReveal; _onReveal = onReveal; _onComplete = onComplete;
+            const int pad = 28;
+            _bounds = new Win32.RECT(
+                Math.Min(from.Left, to.Left) - pad, Math.Min(from.Top, to.Top) - pad,
+                Math.Max(from.Right, to.Right) + pad, Math.Max(from.Bottom, to.Bottom) + pad);
+        }
+
+        public void Start()
+        {
+            _win = CreateClearOverlayWindow(_bounds, out _scale);
+            _canvas = new Canvas { Width = _win.Width, Height = _win.Height, Background = Brushes.Transparent, IsHitTestVisible = false };
+            _vp = BuildCardViewport(_img, _from.Width / _scale, _from.Height / _scale, _fromTilt, out _rot);
+            _canvas.Children.Add(_vp);
+            _win.Content = _canvas;
+            Apply(0);
+            _clock.Start();
+            CompositionTarget.Rendering += OnFrame;
+        }
+
+        private void Apply(double t)
+        {
+            double e = 1 - Math.Pow(1 - Math.Clamp(t, 0, 1), 5);
+            double l = (_from.Left + (_to.Left - _from.Left) * e - _bounds.Left) / _scale;
+            double top = (_from.Top + (_to.Top - _from.Top) * e - _bounds.Top) / _scale;
+            double w = Math.Max(8, (_from.Width + (_to.Width - _from.Width) * e) / _scale);
+            double h = Math.Max(8, (_from.Height + (_to.Height - _from.Height) * e) / _scale);
+            _vp.Width = w;
+            _vp.Height = h;
+            Canvas.SetLeft(_vp, l);
+            Canvas.SetTop(_vp, top);
+            _rot.Angle = _fromTilt + (_toTilt - _fromTilt) * e;
+            _vp.Opacity = _fadeOnReveal && t > 0.84 ? Math.Clamp((1 - t) / 0.16, 0, 1) : 1;
+        }
+
+        private void OnFrame(object sender, EventArgs e)
+        {
+            double el = _clock.Elapsed.TotalMilliseconds;
+            if (el < _delayMs) { Apply(0); return; }
+            double t = Math.Min((el - _delayMs) / _durationMs, 1);
+            if (_fadeOnReveal && !_revealed && t >= 0.84) { _revealed = true; InvokeMain(_onReveal); }
+            Apply(t);
+            if (t >= 1)
+            {
+                CompositionTarget.Rendering -= OnFrame;
+                if (!_revealed) { _revealed = true; InvokeMain(_onReveal); }
+                try { _win.Close(); } catch { }
+                InvokeMain(_onComplete);
+            }
+        }
+    }
+
+    internal sealed class StageDragPreview : IDisposable
+    {
+        private Window _win;
+        private IntPtr _hwnd;
+        private Viewport3D _vp;
+        private AxisAngleRotation3D _rot;
+        private double _scale;
+        private bool _closed;
+
+        public StageDragPreview(ImageSource img, Win32.RECT startPx, double startTilt)
+        {
+            AnimDispatcher.BeginInvoke(() =>
+            {
+                if (_closed) return;
+                _win = CreateClearOverlayWindow(Pad(startPx), out _scale);
+                _hwnd = new System.Windows.Interop.WindowInteropHelper(_win).Handle;
+                _vp = BuildCardViewport(img, Math.Max(8, startPx.Width / _scale), Math.Max(8, startPx.Height / _scale), startTilt, out _rot);
+                var grid = new Grid { Background = Brushes.Transparent, IsHitTestVisible = false };
+                grid.Children.Add(_vp);
+                _win.Content = grid;
+            });
+        }
+
+        private static Win32.RECT Pad(Win32.RECT r) => new(r.Left - 18, r.Top - 18, r.Right + 18, r.Bottom + 18);
+
+        public void Update(Win32.RECT rectPx, double tiltDeg)
+        {
+            if (_closed) return;
+            AnimDispatcher.BeginInvoke(() =>
+            {
+                if (_closed || _win == null || _hwnd == IntPtr.Zero) return;
+                var p = Pad(rectPx);
+                _scale = Win32.GetScaleForMonitorRect(rectPx);
+                _vp.Width = Math.Max(8, rectPx.Width / _scale);
+                _vp.Height = Math.Max(8, rectPx.Height / _scale);
+                _rot.Angle = tiltDeg;
+                Win32.SetWindowPos(_hwnd, Win32.HWND_TOPMOST, p.Left, p.Top, p.Width, p.Height, Win32.SWP_NOACTIVATE);
+            });
+        }
+
+        public void Dispose()
+        {
+            if (_closed) return;
+            _closed = true;
+            AnimDispatcher.BeginInvoke(() => { try { _win?.Close(); } catch { } _win = null; });
+        }
+    }
 
     private static void Plain(IntPtr hwnd, bool minimize)
     {

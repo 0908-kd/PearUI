@@ -821,7 +821,11 @@ public partial class DockWindow : OverlayWindow
             else if (!isActive)
             {
                 // Bring every window of the app forward (like macOS), most recent on top; minimised ones open out of the icon.
-                PearUI.WindowControls.WindowAnimator.ShowApp(run);
+                var stage = PearUI.StageManager.StageManager.Instance;
+                if (run.Windows.Count == 1 && run.Windows[0].Minimized && stage.Enabled && stage.IsManagedScreen(run.Windows[0].Hwnd))
+                    stage.Bring(run, run.Windows[0]);
+                else
+                    PearUI.WindowControls.WindowAnimator.ShowApp(run);
             }
             else if (run.Windows.Count > 1) ShowPreview(it); // pick a window
             else PearUI.WindowControls.WindowAnimator.Minimize(run.Windows[0].Hwnd);
