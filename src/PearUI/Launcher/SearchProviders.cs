@@ -75,6 +75,7 @@ public static class SearchProviders
         ("Log Out", "", "sign out logout", Launch.LogOut),
         ("Empty Recycle Bin", "", "trash empty", () => Win32.SHEmptyRecycleBin(IntPtr.Zero, null, 0)),
         ("Activity Monitor", "", "task manager force quit processes cpu memory", () => PearUI.ActivityMonitor.ActivityMonitorWindow.ShowWindow()),
+        ("Finder", "", "files folders browse explorer", () => PearUI.Finder.FinderWindow.ShowOrActivate()),
         ("Toggle Dark Mode", "", "appearance theme light", () => SystemStatus.SetSystemDark(!SystemStatus.IsSystemDark())),
         ("Quit PearUI", "", "exit close", () => App.Instance.Quit()),
     };

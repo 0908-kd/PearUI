@@ -242,7 +242,7 @@ public partial class DockWindow : OverlayWindow
         {
             var run = apps.FirstOrDefault(a => !used.Contains(a) && WindowTracker.Matches(pin, a));
             if (run != null) used.Add(run);
-            list.Add(new Item { Kind = Kind.App, Key = "pin:" + pin.Target, Name = pin.Name, Pin = pin, Running = run, IconSource = pin.Target });
+            list.Add(new Item { Kind = Kind.App, Key = "pin:" + pin.Target, Name = DisplayName(pin), Pin = pin, Running = run, IconSource = pin.Target });
         }
         if (S.DockShowAllApps)
             list.Insert(Math.Min(1, list.Count), new Item { Kind = Kind.AllApps, Key = "allapps", Name = "All Apps" });
@@ -790,14 +790,26 @@ public partial class DockWindow : OverlayWindow
     }
 
     // ===================== actions =====================
+    /// <summary>The File Explorer icon is Finder while Win+E opens Finder (Settings → General).</summary>
+    private static string DisplayName(PinnedApp pin) =>
+        SettingsStore.Current.FinderOnWinE && pin.Target != null && string.Equals(System.IO.Path.GetFileName(pin.Target), "explorer.exe", StringComparison.OrdinalIgnoreCase)
+            ? "Finder" : pin.Name;
+
     private void Activate(Item it)
     {
         ClosePreview();
         switch (it.Kind)
         {
             case Kind.Downloads: ToggleDownloadsStack(it); return;
-            case Kind.Trash: Launch.Open("shell:RecycleBinFolder"); return;
+            case Kind.Trash: PearUI.Finder.FinderWindow.OpenTrash(); return;
             case Kind.AllApps: App.Instance.ToggleAllApps(); return;
+        }
+
+        // The File Explorer icon opens Finder while Win+E does (Settings → General).
+        if (SettingsStore.Current.FinderOnWinE && it.Pin?.Target is { } pinTarget && string.Equals(System.IO.Path.GetFileName(pinTarget), "explorer.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            PearUI.Finder.FinderWindow.ShowOrActivate();
+            return;
         }
 
         var run = it.Running;
@@ -853,7 +865,7 @@ public partial class DockWindow : OverlayWindow
         switch (it.Kind)
         {
             case Kind.Trash:
-                Add("Open", () => Launch.Open("shell:RecycleBinFolder"));
+                Add("Open", () => PearUI.Finder.FinderWindow.OpenTrash());
                 m.Items.Add(new Separator());
                 Add("Empty Recycle Bin", () =>
                 {
@@ -872,7 +884,7 @@ public partial class DockWindow : OverlayWindow
                 break;
 
             case Kind.Downloads:
-                Add("Open", () => Launch.Open(DownloadsPath));
+                Add("Open", () => PearUI.Finder.FinderWindow.OpenFolder(DownloadsPath));
                 foreach (var f in RecentDownloads())
                 {
                     if (m.Items.Count == 1) m.Items.Add(new Separator());

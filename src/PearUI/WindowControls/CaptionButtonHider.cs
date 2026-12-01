@@ -41,6 +41,9 @@ public sealed class CaptionButtonHider : IDisposable
     private void Strip(IntPtr hwnd)
     {
         if (_changed.Contains(hwnd) || !Win32.IsWindow(hwnd)) return;
+        // PearUI's own windows (Finder) are not touched.
+        Win32.GetWindowThreadProcessId(hwnd, out uint ownerPid);
+        if (ownerPid == (uint)Environment.ProcessId) return;
         // Store-app frames manage their own caption; leave them alone.
         if (Win32.GetClass(hwnd) == "ApplicationFrameWindow") return;
         long style = Win32.GetWindowLongPtr(hwnd, Win32.GWL_STYLE).ToInt64();

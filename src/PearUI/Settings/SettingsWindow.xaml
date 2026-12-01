@@ -144,6 +144,9 @@
                             <CheckBox x:Name="ActivityMonitorBox" Content="Ctrl+Shift+Esc opens Activity Monitor instead of Task Manager"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Activity Monitor is PearUI's own process viewer, styled after the Mac one: CPU, memory, energy, disk and network use, with a button to quit a process. Turn this off to get the Windows Task Manager back on that shortcut."/>
                             <Separator/>
+                            <CheckBox x:Name="FinderBox" Content="Win+E opens Finder instead of File Explorer"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="Finder is PearUI's own file browser, styled after the Mac one: a sidebar with your folders and drives, icon and list views, a path bar, search, and Quick Look on Space. Win+E opens it and hides it again when it is in front. Turn this off to get the Windows File Explorer back on Win+E."/>
+                            <Separator/>
                             <CheckBox x:Name="WindowButtonsBox" Content="Mac window buttons: red, yellow and green on every window"/>
                             <TextBlock Style="{StaticResource Hint}" Text="Replaces the Windows minimize, maximize and close buttons at the top right of each window with the Mac ones. Turn this off to get the Windows buttons back."/>
                             <CheckBox x:Name="WindowButtonsInAppBox" Content="Put them inside each app (recommended)" Margin="22,6,0,0"/>

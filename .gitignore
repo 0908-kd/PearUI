@@ -5,3 +5,6 @@ obj/
 dist/
 *.pearui-backup
 native/PearHook/out/
+
+# WPF design-time build leftovers
+*_wpftmp.csproj

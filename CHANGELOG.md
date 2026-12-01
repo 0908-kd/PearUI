@@ -4,6 +4,21 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+- **Finder**, PearUI's own file browser in the style of the Mac one, opened with `Win` + `E` in place of File Explorer (press it again while Finder is in front to hide it; it keeps its place). Settings → General has "Win+E opens Finder instead of File Explorer" to get File Explorer back, and the Dock's File Explorer icon follows it.
+  - A frosted window with a see-through sidebar (Favorites, OneDrive, This PC, your drives, Recycle Bin), back and forward, icon and list views, sorting, search, a path bar, and the red, yellow and green buttons.
+  - Pictures, videos, PDFs and documents show a real preview instead of a generic icon.
+  - Opening a zip unpacks it next to itself, as Finder does (a folder named after the archive, or the single item inside it); tar, gz, 7z and rar work too. Compress in the right-click menu makes a zip.
+  - **Recycle Bin** in Finder's own look, over the real bin, so anything deleted anywhere shows up: Put Back, Delete Immediately and Empty. The Dock's Trash icon opens it.
+  - **This PC** shows each drive as a card with a bar of how full it is and "x free of y", C: first.
+  - Space shows Quick Look; Enter opens; F2 renames; Delete moves to the Recycle Bin; Ctrl+Shift+N makes a folder; copy, paste and drag and drop work. Dragging the window to the top edge zooms it below the menu bar.
+  - Finder shows as running on the Dock icon, in Alt+Tab and in Mission Control, and the menu bar reads "Finder" with its own File, Edit, View and Go menus.
+
+### Changed
+- The Downloads stack's button reads "Open in Finder" and opens Finder at Downloads (File Explorer when Win+E is set to it). Its file thumbnails show real previews, the right way up.
+- The Dock's Trash icon and its right-click Open open Finder's Recycle Bin (Windows' own when Finder is turned off).
+- The new Finder text is translated into all 15 languages (unreviewed by native speakers, like the earlier ones).
+
 ## [1.6.1] - 2026-12-01
 
 ### Changed

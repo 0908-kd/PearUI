@@ -147,7 +147,7 @@ public sealed class WindowTracker : IDisposable
     {
         if (hwnd == IntPtr.Zero) return;
         Win32.GetWindowThreadProcessId(hwnd, out uint pid);
-        if (pid == _ownPid) return; // menus / popups of PearUI must not change the "active app"
+        if (pid == _ownPid && !_ownApps.ContainsKey(hwnd)) return; // menus / popups of PearUI must not change the "active app"
 
         string cls = Win32.GetClass(hwnd);
         if (cls is "Progman" or "WorkerW" || hwnd == Win32.GetShellWindow())
@@ -234,12 +234,45 @@ public sealed class WindowTracker : IDisposable
         if (Win32.IsCloaked(hwnd)) return false;
         if (IgnoredClasses.Contains(Win32.GetClass(hwnd))) return false;
         Win32.GetWindowThreadProcessId(hwnd, out pid);
-        return pid != _ownPid;
+        return pid != _ownPid || _ownApps.ContainsKey(hwnd);
+    }
+
+    // PearUI's own windows are not apps of the list (menus and popups must not count), except the ones that say they are: Finder.
+    private readonly ConcurrentDictionary<IntPtr, string> _ownApps = new();   // window -> the program it stands for
+
+    /// <summary>
+    /// Makes one of PearUI's own windows count as an app, standing for <paramref name="exePath"/> (Finder stands for File Explorer, so it
+    /// shows as running on that Dock icon, in the Alt+Tab switcher and in Mission Control, and can be switched back to).
+    /// </summary>
+    public void RegisterOwnWindow(IntPtr hwnd, string exePath)
+    {
+        if (hwnd == IntPtr.Zero || string.IsNullOrEmpty(exePath)) return;
+        _ownApps[hwnd] = exePath;
+        QueueRefresh();
+    }
+
+    /// <summary>
+    /// The system's "foreground changed" events skip PearUI's own windows, so a window registered with <see cref="RegisterOwnWindow"/> says
+    /// itself when it comes to the front: the menu bar then shows it as the app in front.
+    /// </summary>
+    public void NotifyOwnActivated(IntPtr hwnd)
+    {
+        if (!_ownApps.ContainsKey(hwnd)) return;
+        UpdateForeground(hwnd);
+        QueueRefresh();
+    }
+
+    public void UnregisterOwnWindow(IntPtr hwnd)
+    {
+        if (_ownApps.TryRemove(hwnd, out _)) QueueRefresh();
     }
 
     /// <summary>Builds a RunningApp (without windows) describing which app owns a window.</summary>
     private RunningApp Describe(IntPtr hwnd, uint pid)
     {
+        if (pid == _ownPid && _ownApps.TryGetValue(hwnd, out var own))
+            return new RunningApp { Key = own.ToLowerInvariant(), ExePath = own, Name = "Finder" };
+
         string exe = Win32.GetProcessPath(pid);
         string aumid = WindowProps.GetAppUserModelId(hwnd);
 

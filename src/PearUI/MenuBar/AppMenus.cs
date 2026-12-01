@@ -12,13 +12,15 @@ namespace PearUI.MenuBar;
 /// </summary>
 public partial class MenuBarWindow
 {
-    private enum Profile { Generic, Browser, Explorer, Code }
+    private enum Profile { Generic, Browser, Explorer, Code, Finder }
 
     private Profile _profile = Profile.Generic;
 
     private static Profile ProfileFor(RunningApp app)
     {
         string exe = Path.GetFileNameWithoutExtension(app?.ExePath ?? "").ToLowerInvariant();
+        // PearUI's own Finder stands for File Explorer in the app list (same icon and Dock item), but has menus of its own.
+        if (exe == "explorer" && app?.Name == "Finder") return Profile.Finder;
         return exe switch
         {
             "chrome" or "brave" or "msedge" or "vivaldi" or "opera" or "firefox" or "arc" or "chromium" => Profile.Browser,
@@ -31,7 +33,7 @@ public partial class MenuBarWindow
     private static string[] TitlesFor(Profile p) => p switch
     {
         Profile.Browser => new[] { "File", "Edit", "View", "History", "Bookmarks", "Window", "Help" },
-        Profile.Explorer => new[] { "File", "Edit", "View", "Go", "Window", "Help" },
+        Profile.Explorer or Profile.Finder => new[] { "File", "Edit", "View", "Go", "Window", "Help" },
         Profile.Code => new[] { "File", "Edit", "Selection", "View", "Go", "Terminal", "Window", "Help" },
         _ => new[] { "File", "Edit", "View", "Window", "Help" },
     };
@@ -165,6 +167,61 @@ public partial class MenuBarWindow
                         null,
                         Key("Go to Address Bar", "Ctrl+L", C, (byte)'L'),
                         Key("Search", "Ctrl+E", C, (byte)'E')),
+                    _ => null,
+                };
+
+            case Profile.Finder:
+                // Finder's own menus: they act on the Finder window directly, no keystrokes involved.
+                GlassMenu.Entry F(string label, string command, string gesture = null) => Item(label, () => PearUI.Finder.FinderWindow.Do(command), gesture);
+                string Known(Environment.SpecialFolder f, string leaf) { var d = Environment.GetFolderPath(f); return string.IsNullOrEmpty(d) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), leaf) : d; }
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                return title switch
+                {
+                    "File" => Menu(
+                        F("New Folder", "newfolder", "Ctrl+Shift+N"),
+                        F("Open", "open", "Enter"),
+                        F("Quick Look", "quicklook", "Space"),
+                        F("Compress", "compress"),
+                        null,
+                        F("Get Info", "info"),
+                        null,
+                        F("Close Window", "close", "Ctrl+W")),
+                    "Edit" => Menu(
+                        F("Copy", "copy", "Ctrl+C"),
+                        F("Paste", "paste", "Ctrl+V"),
+                        F("Copy as Path", "copypath"),
+                        null,
+                        F("Select All", "selectall", "Ctrl+A"),
+                        null,
+                        F("Rename", "rename", "F2"),
+                        F("Move to Trash", "trash", "Delete"),
+                        null,
+                        F("Find…", "find", "Ctrl+F")),
+                    "View" => Menu(
+                        F("as Icons", "icons", "Ctrl+1"),
+                        F("as List", "list", "Ctrl+2"),
+                        null,
+                        F("Sort by Name", "sort:Name"),
+                        F("Sort by Date Modified", "sort:Modified"),
+                        F("Sort by Size", "sort:Size"),
+                        F("Sort by Kind", "sort:Kind"),
+                        null,
+                        F("Show Hidden Files", "hidden", "Ctrl+Shift+."),
+                        F("Refresh", "refresh", "F5")),
+                    "Go" => Menu(
+                        F("Back", "back", "Alt+←"),
+                        F("Forward", "forward", "Alt+→"),
+                        F("Enclosing Folder", "up", "Alt+↑"),
+                        null,
+                        F("Home", "go:" + home),
+                        F("Desktop", "go:" + Known(Environment.SpecialFolder.DesktopDirectory, "Desktop")),
+                        F("Documents", "go:" + Known(Environment.SpecialFolder.MyDocuments, "Documents")),
+                        F("Downloads", "go:" + Path.Combine(home, "Downloads")),
+                        F("Pictures", "go:" + Known(Environment.SpecialFolder.MyPictures, "Pictures")),
+                        F("Music", "go:" + Known(Environment.SpecialFolder.MyMusic, "Music")),
+                        null,
+                        F("This PC", "thispc"),
+                        F("Recycle Bin", "trashbin")),
                     _ => null,
                 };
 

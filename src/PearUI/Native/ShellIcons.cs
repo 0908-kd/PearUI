@@ -439,6 +439,34 @@ public static class ShellIcons
         return img;
     }
 
+    /// <summary>
+    /// A real content preview (a photo, a video frame, a PDF page…) or null when Windows has none for this file. Converted by WPF itself,
+    /// which keeps the picture the right way up whatever order the shell stored its rows in.
+    /// </summary>
+    public static ImageSource GetPreview(string path, int size = 160)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        string key = path + "|preview|" + size;
+        if (Cache.TryGetValue(key, out var cached)) return cached;
+        var iid = typeof(IShellItemImageFactory).GUID;
+        if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out var factory) != 0 || factory == null) return null;
+        try
+        {
+            const int BIGGERSIZEOK = 0x1, THUMBNAILONLY = 0x8;
+            if (factory.GetImage(new SIZE { cx = size, cy = size }, BIGGERSIZEOK | THUMBNAILONLY, out IntPtr hbm) != 0 || hbm == IntPtr.Zero) return null;
+            try
+            {
+                var bs = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(hbm, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                bs.Freeze();
+                Cache[key] = bs;
+                return bs;
+            }
+            finally { Win32.DeleteObject(hbm); }
+        }
+        catch { return null; }
+        finally { Marshal.ReleaseComObject(factory); }
+    }
+
     private static ImageSource Load(string parsingName, int size, int flags)
     {
         var iid = typeof(IShellItemImageFactory).GUID;

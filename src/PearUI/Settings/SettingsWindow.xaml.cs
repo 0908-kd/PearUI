@@ -92,6 +92,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         QuickLookBox.IsChecked = S.QuickLook;
         AppSwitcherBox.IsChecked = S.MacAppSwitcher;
         ActivityMonitorBox.IsChecked = S.ActivityMonitorForTaskManager;
+        FinderBox.IsChecked = S.FinderOnWinE;
         WindowButtonsBox.IsChecked = S.WindowControlsEnabled;
         WindowButtonsInAppBox.IsChecked = S.InjectWindowControls;
         WindowButtonsInAppBox.IsEnabled = S.WindowControlsEnabled;
@@ -183,6 +184,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(QuickLookBox, v => S.QuickLook = v);
         Bool(AppSwitcherBox, v => S.MacAppSwitcher = v);
         Bool(ActivityMonitorBox, v => S.ActivityMonitorForTaskManager = v);
+        Bool(FinderBox, v => S.FinderOnWinE = v);
         Bool(WindowButtonsBox, v => { S.WindowControlsEnabled = v; WindowButtonsInAppBox.IsEnabled = v; WindowAnimationsBox.IsEnabled = v; });
         Bool(WindowAnimationsBox, v => S.WindowAnimations = v);
         Bool(WindowButtonsInAppBox, v => S.InjectWindowControls = v);

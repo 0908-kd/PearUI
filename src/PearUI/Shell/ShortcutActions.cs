@@ -33,7 +33,12 @@ public static class ShortcutActions
     {
         // PearUI
         A("search", GroupPearUI, "Open search", () => App.Instance.ToggleLauncher()),
-        A("explorer", GroupLaunch, "Open File Explorer", () => RunOrRaise("explorer.exe")),
+        // Win+E: PearUI's Finder (opens it, or hides it when it is the window in front), unless Settings → General says File Explorer.
+        A("explorer", GroupLaunch, "Open Finder or File Explorer", () =>
+        {
+            if (SettingsStore.Current.FinderOnWinE) Finder.FinderWindow.Toggle(); else RunOrRaise("explorer.exe");
+        }),
+        A("finder", GroupPearUI, "Show or hide Finder", () => Finder.FinderWindow.Toggle()),
         A("clipboard", GroupPearUI, "Open clipboard history", () => App.Instance.ToggleClipboardHistory()),
         A("allapps", GroupPearUI, "Open All Apps", () => App.Instance.ToggleAllApps()),
         A("terminal", GroupPearUI, "Show or hide Terminal", () => Terminal.TerminalWindow.Toggle()),

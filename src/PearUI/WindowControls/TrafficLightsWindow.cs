@@ -157,6 +157,13 @@ public sealed class TrafficLightsWindow : OverlayWindow
     private void Follow()
     {
         _target = WindowTracker.Instance.ForegroundWindow;
+        // PearUI's own windows (Finder) draw their own red, yellow and green buttons: a second set over them would double them.
+        if (_target != IntPtr.Zero && Win32.GetWindowThreadProcessId(_target, out uint targetPid) != 0 && targetPid == (uint)Environment.ProcessId)
+        {
+            if (IsVisible) Hide();
+            UpdateCover(default, 1, false);
+            return;
+        }
         // An app that already has buttons from inside (WindowHookInjector) does not need a second set.
         if (WindowHookInjector.IsHandledByHook(_target))
         {

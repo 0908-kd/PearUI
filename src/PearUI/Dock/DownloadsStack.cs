@@ -41,8 +41,16 @@ public sealed class DownloadsStack : OverlayWindow
         header.ColumnDefinitions.Add(new ColumnDefinition());
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.Children.Add(new TextBlock { Text = "Downloads", FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-        var open = new Button { Content = "Open in File Explorer", Style = (Style)FindResource("FlatButton"), Padding = new Thickness(10, 3, 10, 4), FontSize = 12 };
-        open.Click += (_, _) => { CloseStack(); Launch.Open(_folder); };
+        // "Open in Finder" while Win+E is Finder's (Settings → General), otherwise File Explorer.
+        bool finder = SettingsStore.Current.FinderOnWinE;
+        var open = new Button { Content = finder ? "Open in Finder" : "Open in File Explorer", Style = (Style)FindResource("FlatButton"), Padding = new Thickness(10, 3, 10, 4), FontSize = 12 };
+        open.Click += (_, _) =>
+        {
+            string folder = _folder;
+            CloseStack();
+            // After the stack has gone, so that closing it cannot take the focus back from the window that opens.
+            Dispatcher.BeginInvoke(new Action(() => PearUI.Finder.FinderWindow.OpenFolder(folder)), System.Windows.Threading.DispatcherPriority.Background);
+        };
         Grid.SetColumn(open, 1);
         header.Children.Add(open);
 
@@ -127,7 +135,7 @@ public sealed class DownloadsStack : OverlayWindow
     {
         var img = new Image { Width = Thumb, Height = Thumb, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-        Task.Run(() => ShellIcons.GetThumbnail(path, 128)).ContinueWith(t => img.Source = t.Result,
+        Task.Run(() => ShellIcons.GetPreview(path, 128) ?? ShellIcons.GetThumbnail(path, 128)).ContinueWith(t => img.Source = t.Result,
             TaskScheduler.FromCurrentSynchronizationContext());
 
         var name = new TextBlock
