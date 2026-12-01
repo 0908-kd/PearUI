@@ -1,6 +1,7 @@
 using System.IO;
 using System.Management;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
@@ -98,7 +99,7 @@ public sealed class PcInfo
 
     private void ReadSystem()
     {
-        var cs = Query("SELECT Name, Manufacturer, Model, Domain, UserName, TotalPhysicalMemory FROM Win32_ComputerSystem").FirstOrDefault();
+        var cs = Query("SELECT Name, Manufacturer, Model, Domain, UserName, TotalPhysicalMemory, HypervisorPresent FROM Win32_ComputerSystem").FirstOrDefault();
         DeviceName = Str(cs, "Name");
         if (DeviceName.Length == 0) DeviceName = Environment.MachineName;
         Manufacturer = Str(cs, "Manufacturer");
@@ -107,6 +108,7 @@ public sealed class PcInfo
         User = Str(cs, "UserName");
         if (User.Length == 0) User = Environment.UserName;
         RamTotal = Long(cs, "TotalPhysicalMemory");
+        try { if (cs?["HypervisorPresent"] is bool hv && hv) CpuVirtualization = true; } catch { }
 
         var os = Query("SELECT Caption, Version, BuildNumber, OSArchitecture, InstallDate, LastBootUpTime, FreePhysicalMemory FROM Win32_OperatingSystem").FirstOrDefault();
         OsName = Str(os, "Caption").Replace("Microsoft ", "");
@@ -155,7 +157,7 @@ public sealed class PcInfo
         CpuL3Kb = Int(c, "L3CacheSize");
         CpuSocket = Str(c, "SocketDesignation");
         CpuArch = Int(c, "Architecture") switch { 0 => "x86", 5 => "ARM", 9 => "x64", 12 => "ARM64", _ => "" };
-        try { if (c["VirtualizationFirmwareEnabled"] is bool b) CpuVirtualization = b; } catch { }
+        try { if (CpuVirtualization != true && c["VirtualizationFirmwareEnabled"] is bool b) CpuVirtualization = b; } catch { }
     }
 
     private static string Regex(string s) => System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
@@ -195,13 +197,21 @@ public sealed class PcInfo
         if (s is "Unknown" or "Undefined" or "0000" or "FFFF" or "Manufacturer" or "Not Specified") return "";
         if (System.Text.RegularExpressions.Regex.IsMatch(s, "^[0-9A-Fa-f]{4,}$"))
         {
-            return s[..4].ToUpperInvariant() switch
+            static string LookupJedec(string code) => code.ToUpperInvariant() switch
             {
                 "80CE" => "Samsung", "802C" => "Micron", "80AD" => "SK hynix", "859B" => "Crucial", "04CD" => "G.Skill",
                 "029E" => "Corsair", "0198" => "Kingston", "02CB" => "ADATA", "04EF" => "Team Group", "0194" => "Smart Modular",
-                "014F" => "Transcend", "0143" => "Ramaxel", "8551" => "Qimonda", "7F7F" or "0000" => "",
-                var id => "JEDEC " + id,
+                "014F" => "Transcend", "0143" => "Ramaxel", "8551" => "Qimonda", "8325" => "Kingmax", "7F7F" or "0000" => "",
+                _ => null,
             };
+            string head = LookupJedec(s[..4]);
+            if (head is { Length: > 0 } && head != "Kingmax") return head;
+            if (s.Length >= 8)
+            {
+                string tail = LookupJedec(s[^4..]);
+                if (!string.IsNullOrEmpty(tail)) return tail;
+            }
+            return head ?? ("JEDEC " + s[..4].ToUpperInvariant());
         }
         return s;
     }
@@ -246,6 +256,16 @@ public sealed class PcInfo
             Disks.Add(new Disk(Str(d, "FriendlyName"), kind, bus, Long(d, "Size"), health, Str(d, "SerialNumber")));
         }
 
+        if (Disks.Count == 0)
+        {
+            foreach (var d in Query("SELECT Model, Size, InterfaceType, MediaType, SerialNumber FROM Win32_DiskDrive"))
+            {
+                string media = Str(d, "MediaType");
+                string kind = media.Contains("External", StringComparison.OrdinalIgnoreCase) ? "Disk" : "Hard disk";
+                Disks.Add(new Disk(Str(d, "Model"), kind, Str(d, "InterfaceType"), Long(d, "Size"), "", Str(d, "SerialNumber")));
+            }
+        }
+
         foreach (var drive in DriveInfo.GetDrives())
         {
             try
@@ -274,7 +294,7 @@ public sealed class PcInfo
         int i = 0;
         foreach (var screen in Forms.Screen.AllScreens)
         {
-            string name = i < names.Count && names[i].Length > 0 ? names[i] : "Display " + (i + 1);
+            string name = i < names.Count && names[i].Length > 0 ? names[i] : (HasBattery && screen.Primary && i == 0 ? "Built-in Display" : "Display " + (i + 1));
             Displays.Add(new Display(name, $"{screen.Bounds.Width} × {screen.Bounds.Height}", RefreshRate(screen.DeviceName), screen.Primary));
             i++;
         }
@@ -318,6 +338,126 @@ public sealed class PcInfo
         BatteryDesignMwh = Query("SELECT DesignedCapacity FROM BatteryStaticData", @"root\wmi").Select(x => Long(x, "DesignedCapacity")).FirstOrDefault();
         BatteryFullMwh = Query("SELECT FullChargedCapacity FROM BatteryFullChargedCapacity", @"root\wmi").Select(x => Long(x, "FullChargedCapacity")).FirstOrDefault();
         BatteryCycles = (int)Query("SELECT CycleCount FROM BatteryCycleCount", @"root\wmi").Select(x => Long(x, "CycleCount")).FirstOrDefault();
+
+        // root\wmi battery classes often require elevation on OEM laptops; IOCTL_BATTERY_QUERY_INFORMATION works for standard users.
+        if (BatteryDesignMwh <= 0 || BatteryFullMwh <= 0)
+        {
+            var (design, full, cycles) = ReadBatteryIoctl();
+            if (BatteryDesignMwh <= 0 && design > 0) BatteryDesignMwh = design;
+            if (BatteryFullMwh <= 0 && full > 0) BatteryFullMwh = full;
+            if (BatteryCycles <= 0 && cycles > 0) BatteryCycles = cycles;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SP_DEVICE_INTERFACE_DATA
+    {
+        public int cbSize;
+        public Guid InterfaceClassGuid;
+        public int Flags;
+        public IntPtr Reserved;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BATTERY_QUERY_INFORMATION
+    {
+        public uint BatteryTag;
+        public int InformationLevel;
+        public int AtRate;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BATTERY_INFORMATION
+    {
+        public uint Capabilities;
+        public byte Technology;
+        public byte Reserved0, Reserved1, Reserved2;
+        public uint Chemistry;
+        public uint DesignedCapacity;
+        public uint FullChargedCapacity;
+        public uint DefaultAlert1;
+        public uint DefaultAlert2;
+        public uint CriticalBias;
+        public uint CycleCount;
+    }
+
+    [DllImport("setupapi.dll", SetLastError = true)]
+    private static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, IntPtr enumerator, IntPtr hwndParent, uint flags);
+
+    [DllImport("setupapi.dll", SetLastError = true)]
+    private static extern bool SetupDiEnumDeviceInterfaces(IntPtr devInfo, IntPtr devInfoData, ref Guid interfaceClassGuid, uint memberIndex, ref SP_DEVICE_INTERFACE_DATA deviceInterfaceData);
+
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr devInfo, ref SP_DEVICE_INTERFACE_DATA deviceInterfaceData, IntPtr detailData, uint detailDataSize, out uint requiredSize, IntPtr deviceInfoData);
+
+    [DllImport("setupapi.dll", SetLastError = true)]
+    private static extern bool SetupDiDestroyDeviceInfoList(IntPtr devInfo);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateFile(string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes, uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool DeviceIoControl(IntPtr hDevice, uint ioControlCode, IntPtr inBuffer, int inBufferSize, IntPtr outBuffer, int outBufferSize, out uint bytesReturned, IntPtr overlapped);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    private static (long DesignMwh, long FullMwh, int Cycles) ReadBatteryIoctl()
+    {
+        var guid = new Guid("72631e54-78a4-11d0-bcf7-00aa00b7b32a"); // GUID_DEVCLASS_BATTERY
+        IntPtr devInfo = SetupDiGetClassDevs(ref guid, IntPtr.Zero, IntPtr.Zero, 0x02 /*DIGCF_PRESENT*/ | 0x10 /*DIGCF_DEVICEINTERFACE*/);
+        if (devInfo == new IntPtr(-1) || devInfo == IntPtr.Zero) return (0, 0, 0);
+        try
+        {
+            var ifData = new SP_DEVICE_INTERFACE_DATA { cbSize = Marshal.SizeOf<SP_DEVICE_INTERFACE_DATA>() };
+            if (!SetupDiEnumDeviceInterfaces(devInfo, IntPtr.Zero, ref guid, 0, ref ifData)) return (0, 0, 0);
+
+            SetupDiGetDeviceInterfaceDetail(devInfo, ref ifData, IntPtr.Zero, 0, out uint reqSize, IntPtr.Zero);
+            if (reqSize <= 4) return (0, 0, 0);
+
+            IntPtr detailBuf = Marshal.AllocHGlobal((int)reqSize);
+            try
+            {
+                Marshal.WriteInt32(detailBuf, IntPtr.Size == 8 ? 8 : 6); // sizeof(SP_DEVICE_INTERFACE_DETAIL_DATA_W)
+                if (!SetupDiGetDeviceInterfaceDetail(devInfo, ref ifData, detailBuf, reqSize, out _, IntPtr.Zero)) return (0, 0, 0);
+                string devPath = Marshal.PtrToStringUni(detailBuf + 4);
+                if (string.IsNullOrEmpty(devPath)) return (0, 0, 0);
+
+                IntPtr hBat = CreateFile(devPath, 0x80000000 /*GENERIC_READ*/ | 0x40000000 /*GENERIC_WRITE*/, 3 /*FILE_SHARE_READ|WRITE*/, IntPtr.Zero, 3 /*OPEN_EXISTING*/, 0x80 /*FILE_ATTRIBUTE_NORMAL*/, IntPtr.Zero);
+                if (hBat == new IntPtr(-1) || hBat == IntPtr.Zero) return (0, 0, 0);
+                try
+                {
+                    IntPtr tagIn = Marshal.AllocHGlobal(4);
+                    IntPtr tagOut = Marshal.AllocHGlobal(4);
+                    IntPtr bqiIn = Marshal.AllocHGlobal(Marshal.SizeOf<BATTERY_QUERY_INFORMATION>());
+                    IntPtr biOut = Marshal.AllocHGlobal(Marshal.SizeOf<BATTERY_INFORMATION>());
+                    try
+                    {
+                        Marshal.WriteInt32(tagIn, 0);
+                        if (!DeviceIoControl(hBat, 0x294040 /*IOCTL_BATTERY_QUERY_TAG*/, tagIn, 4, tagOut, 4, out _, IntPtr.Zero)) return (0, 0, 0);
+                        uint tag = (uint)Marshal.ReadInt32(tagOut);
+                        if (tag == 0) return (0, 0, 0);
+
+                        var bqi = new BATTERY_QUERY_INFORMATION { BatteryTag = tag, InformationLevel = 0 /*BatteryInformation*/ };
+                        Marshal.StructureToPtr(bqi, bqiIn, false);
+                        if (!DeviceIoControl(hBat, 0x294044 /*IOCTL_BATTERY_QUERY_INFORMATION*/, bqiIn, Marshal.SizeOf<BATTERY_QUERY_INFORMATION>(), biOut, Marshal.SizeOf<BATTERY_INFORMATION>(), out _, IntPtr.Zero))
+                            return (0, 0, 0);
+
+                        var bi = Marshal.PtrToStructure<BATTERY_INFORMATION>(biOut);
+                        return (bi.DesignedCapacity, bi.FullChargedCapacity, (int)bi.CycleCount);
+                    }
+                    finally
+                    {
+                        Marshal.FreeHGlobal(tagIn); Marshal.FreeHGlobal(tagOut);
+                        Marshal.FreeHGlobal(bqiIn); Marshal.FreeHGlobal(biOut);
+                    }
+                }
+                finally { CloseHandle(hBat); }
+            }
+            finally { Marshal.FreeHGlobal(detailBuf); }
+        }
+        catch { return (0, 0, 0); }
+        finally { SetupDiDestroyDeviceInfoList(devInfo); }
     }
 
     private void ReadWireless()
@@ -369,7 +509,9 @@ public sealed class PcInfo
         double gb = bytes / 1073741824.0;
         if (gb >= 1000) return $"{gb / 1024:0.##} TB";
         if (gb >= 1) return gb >= 100 ? $"{gb:0} GB" : $"{gb:0.#} GB";
-        return $"{bytes / 1048576.0:0} MB";
+        double mb = bytes / 1048576.0;
+        if (mb >= 1) return mb < 10 ? $"{mb:0.#} MB" : $"{mb:0} MB";
+        return $"{bytes / 1024.0:0} KB";
     }
 
     public string UptimeText => Uptime.TotalDays >= 1 ? $"{(int)Uptime.TotalDays} d {Uptime.Hours} h {Uptime.Minutes} min" : $"{Uptime.Hours} h {Uptime.Minutes} min";
