@@ -887,7 +887,6 @@ internal static class LocVi
         ["Folder"] = "Thư mục",
         ["Forward (Alt+Right)"] = "Đi tiếp (Alt+→)",
         ["Kind"] = "Loại",
-        ["Local Disk"] = "Ổ đĩa cục bộ",
         ["Locations"] = "Vị trí",
         ["Music"] = "Nhạc",
         ["OK"] = "OK",
