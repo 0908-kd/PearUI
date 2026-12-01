@@ -138,12 +138,13 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         AddTab("Storage", Storage);
         if (p.HasBattery) AddTab("Battery", Battery);
         AddTab("Network", Network);
+        Loc.TranslateTree(_tabBar);
         Select(_selected);
     }
 
     private void AddTab(string name, Func<UIElement> build)
     {
-        var label = new TextBlock { Text = name, FontSize = 12.5, Margin = new Thickness(12, 4, 12, 5) };
+        var label = new TextBlock { Text = Loc.T(name), FontSize = 12.5, Margin = new Thickness(12, 4, 12, 5) };
         var pill = new Border { Child = label, CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand, Tag = "nodrag" };
         pill.MouseLeftButtonUp += (_, _) => Select(name);
         _tabs.Add((pill, label, name, build));
@@ -167,7 +168,11 @@ internal sealed class AboutThisPcWindow : OverlayWindow
             pill.Effect = on && !Dark ? new DropShadowEffect { BlurRadius = 4, ShadowDepth = 0.5, Opacity = 0.18 } : null;
             label.Opacity = on ? 1 : 0.72;
             label.FontWeight = on ? FontWeights.Medium : FontWeights.Normal;
-            if (on) _content.Child = build();
+            if (on)
+            {
+                _content.Child = build();
+                Loc.TranslateTree(_content);
+            }
         }
     }
 
@@ -223,7 +228,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
 
     private static Border PillButton(string text, Action click)
     {
-        var label = new TextBlock { Text = text, FontSize = 12, Margin = new Thickness(14, 4, 14, 5), HorizontalAlignment = HorizontalAlignment.Center };
+        var label = new TextBlock { Text = Loc.T(text), FontSize = 12, Margin = new Thickness(14, 4, 14, 5), HorizontalAlignment = HorizontalAlignment.Center };
         var b = new Border
         {
             Child = label, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 10, 0), Cursor = Cursors.Hand, Tag = "nodrag",
@@ -262,7 +267,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             facts.RowDefinitions.Add(new RowDefinition { Height = new GridLength(26) });
-            var l = new TextBlock { Text = label, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
+            var l = new TextBlock { Text = Loc.T(label), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
             var v = new TextBlock { Text = value, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.9 };
             Grid.SetRow(l, row); Grid.SetRow(v, row); Grid.SetColumn(l, 1); Grid.SetColumn(v, 2);
             facts.Children.Add(l); facts.Children.Add(v);
@@ -297,7 +302,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
 
         var footer = new TextBlock
         {
-            Text = "Windows is a trademark of the Microsoft group of companies. PearUI is an independent project.",
+            Text = Loc.T("Windows is a trademark of the Microsoft group of companies. PearUI is an independent project."),
             FontSize = 10.5, Opacity = 0.4, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14), VerticalAlignment = VerticalAlignment.Bottom,
         };
         // The block keeps its proportions and scales with the window, so it looks as good full screen as it does small.
@@ -471,7 +476,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
     {
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(new TextBlock { Text = value, FontSize = 26, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center });
-        stack.Children.Add(new TextBlock { Text = caption, FontSize = 12, Opacity = 0.62, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
+        stack.Children.Add(new TextBlock { Text = Loc.T(caption), FontSize = 12, Opacity = 0.62, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
         return new Border { Child = stack, CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 16, 10, 16), Background = Soft(0.07, 0.045) };
     }
 
@@ -523,7 +528,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         int slots = Math.Max(p.RamSlots, p.Modules.Count);
         var cards = new List<UIElement>();
         for (int i = 0; i < slots; i++) cards.Add(i < p.Modules.Count ? ModuleCard(p.Modules[i], i + 1) : EmptySlot(i + 1));
-        UIElement row = cards.Count > 0 ? CardRow(cards) : Card(new TextBlock { Text = "Windows didn't report the memory slots on this PC.", Opacity = 0.6 });
+        UIElement row = cards.Count > 0 ? CardRow(cards) : Card(new TextBlock { Text = Loc.T("Windows didn't report the memory slots on this PC."), Opacity = 0.6 });
         return Page((summary, false), (Heading("Memory slots"), false), (row, true));
     }
 
@@ -555,7 +560,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
                 shared ? "" : "Video memory " + PcInfo.Bytes(g.VramBytes),
                 g.Driver.Length > 0 ? $"Driver {g.Driver}" : "", g.DriverDate));
         }
-        UIElement gpuRow = gpus.Count > 0 ? CardRow(gpus) : Card(new TextBlock { Text = "No graphics adapter was reported.", Opacity = 0.6 });
+        UIElement gpuRow = gpus.Count > 0 ? CardRow(gpus) : Card(new TextBlock { Text = Loc.T("No graphics adapter was reported."), Opacity = 0.6 });
 
         var displays = CardRow(p.Displays.Select(d => (UIElement)Card(
             Header(HardwareIcons.Monitor(54), d.Name, d.Primary ? "Main display" : ""),
@@ -570,9 +575,9 @@ internal sealed class AboutThisPcWindow : OverlayWindow
     {
         var p = _info;
         var drives = p.Disks.Select(d => (UIElement)TallCard(DiskIcon(d, 120), d.Name,
-            $"{(d.Kind + (d.Bus.Length > 0 ? " · " + d.Bus : "")).Trim()} · {PcInfo.Bytes(d.Bytes)}".Trim(' ', '·'),
-            d.Health.Length > 0 ? "Health: " + d.Health : "", d.Serial.Length > 0 ? "Serial " + d.Serial : "")).ToList();
-        UIElement driveRow = drives.Count > 0 ? CardRow(drives) : Card(new TextBlock { Text = "Windows didn't report the physical drives.", Opacity = 0.6 });
+            $"{(Loc.T(d.Kind) + (d.Bus.Length > 0 ? " · " + d.Bus : "")).Trim()} · {PcInfo.Bytes(d.Bytes)}".Trim(' ', '·'),
+            d.Health.Length > 0 ? Loc.F("Health: {0}", Loc.T(d.Health)) : "", d.Serial.Length > 0 ? Loc.F("Serial {0}", d.Serial) : "")).ToList();
+        UIElement driveRow = drives.Count > 0 ? CardRow(drives) : Card(new TextBlock { Text = Loc.T("Windows didn't report the physical drives."), Opacity = 0.6 });
 
         var volumes = CardRow(p.Volumes.Select(v =>
         {
@@ -638,7 +643,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         foreach (var n in p.Network.Where(x => x.Kind != "Wi-Fi"))
         {
             string speed = n.SpeedBps > 0 ? (n.SpeedBps >= 1_000_000_000 ? $"{n.SpeedBps / 1_000_000_000.0:0.#} Gbps" : $"{n.SpeedBps / 1_000_000} Mbps") : "";
-            cards.Add(TallCard(HardwareIcons.Monitor(110), n.Kind + " connection", Tidy(n.Name), n.Ipv4.Length > 0 ? "IP address " + n.Ipv4 : "", n.Mac.Length > 0 ? "MAC address " + n.Mac : "", speed.Length > 0 ? "Link speed " + speed : ""));
+            cards.Add(TallCard(HardwareIcons.Monitor(110), Loc.F("{0} connection", Loc.T(n.Kind)), Tidy(n.Name), n.Ipv4.Length > 0 ? Loc.F("IP address {0}", n.Ipv4) : "", n.Mac.Length > 0 ? Loc.F("MAC address {0}", n.Mac) : "", speed.Length > 0 ? Loc.F("Link speed {0}", speed) : ""));
         }
 
         // Wi-Fi details (address, speed) under the cards
@@ -647,7 +652,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
             Row("IP address", wifi.Ipv4),
             Row("MAC address", wifi.Mac),
             Row("Link speed", wifi.SpeedBps > 0 ? (wifi.SpeedBps >= 1_000_000_000 ? $"{wifi.SpeedBps / 1_000_000_000.0:0.#} Gbps" : $"{wifi.SpeedBps / 1_000_000} Mbps") : ""));
-        UIElement row = cards.Count > 0 ? CardRow(cards) : Card(new TextBlock { Text = "No active network connection.", Opacity = 0.6 });
+        UIElement row = cards.Count > 0 ? CardRow(cards) : Card(new TextBlock { Text = Loc.T("No active network connection."), Opacity = 0.6 });
         return Page((row, true), (details, false));
     }
 }

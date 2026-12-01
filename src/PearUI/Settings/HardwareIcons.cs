@@ -243,7 +243,7 @@ internal static class HardwareIcons
             double d = r * 0.7071;
             c.Children.Add(new Path
             {
-                Data = Geometry.Parse($"M{32 - d:0.##},{27 - d:0.##} A{r},{r} 0 0 1 {32 + d:0.##},{27 - d:0.##}"),
+                Data = Geometry.Parse(FormattableString.Invariant($"M{32 - d:0.##},{27 - d:0.##} A{r},{r} 0 0 1 {32 + d:0.##},{27 - d:0.##}")),
                 Stroke = Solid(wave), StrokeThickness = 2.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
             });
         }

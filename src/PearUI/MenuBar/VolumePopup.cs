@@ -76,7 +76,7 @@ public sealed class VolumePopup : BarPopup
         _outputs.Children.Clear();
         var devices = AudioVolume.GetOutputs();
         if (devices.Count < 2) return;   // nothing to choose between
-        _outputs.Children.Add(new TextBlock { Text = "Output", FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 16, 0, 6) });
+        _outputs.Children.Add(new TextBlock { Text = Core.Loc.T("Output"), FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 16, 0, 6) });
         foreach (var d in devices)
         {
             var device = d;

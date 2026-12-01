@@ -726,7 +726,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         {
             string now = get();
             var dialog = new KeyRecordDialog(Loc.T("Hot corner shortcut"), Shell.Features.IsKeys(now) ? now[Shell.Features.KeysPrefix.Length..] : "",
-                keys => Shell.Shortcuts.IsSafe(keys) ? null : "Add Ctrl, Alt, Shift or the Windows key (function keys can stand alone).") { Owner = this };
+                keys => Shell.Shortcuts.IsSafe(keys) ? null : Loc.T("Add Ctrl, Alt, Shift or the Windows key (function keys can stand alone).")) { Owner = this };
             if (dialog.ShowDialog() != true) { FillHotCorner(box, now); return; }   // cancelled: keep what it was
             tag = Shell.Features.KeysPrefix + dialog.Result;
         }
@@ -739,7 +739,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
     {
         var dialog = new KeyRecordDialog(def.Title, Terminal.TerminalKeys.Get(def.Id), keys =>
         {
-            if (!Shell.Shortcuts.IsSafe(keys)) return "Add Ctrl, Alt, Shift or the Windows key (function keys can stand alone).";
+            if (!Shell.Shortcuts.IsSafe(keys)) return Loc.T("Add Ctrl, Alt, Shift or the Windows key (function keys can stand alone).");
             var other = Terminal.TerminalKeys.Conflict(def.Id, keys);
             return other == null ? null : $"\"{other.Title}\" already uses these keys.";
         }) { Owner = this };
