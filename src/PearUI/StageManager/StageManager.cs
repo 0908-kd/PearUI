@@ -85,11 +85,11 @@ public sealed class StageManager
                 IntPtr hwnd = toTuck[i];
                 var fromPx = Win32.GetFrameBounds(hwnd);
                 if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[hwnd] = fromPx;
-                var snap = CaptureForStage(hwnd, fromPx);
-                Win32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE);
                 _minimizedByUs.Add(hwnd);
-                if (animate && snap != null && fromPx.Width > 0)
-                    FlyIntoStrip(hwnd, snap, fromPx, i, toTuck.Count, durationMs: 360, delayMs: Math.Min(i, 5) * 32);
+                if (animate && fromPx.Width > 0)
+                    TuckIntoStripAsync(hwnd, fromPx, SW_SHOWMINNOACTIVE, i, toTuck.Count, durationMs: 360, delayMs: Math.Min(i, 5) * 32);
+                else
+                    Win32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE);
             }
         }
         else
@@ -185,25 +185,18 @@ public sealed class StageManager
         }
     }
 
-    private System.Windows.Media.ImageSource CaptureForStage(IntPtr hwnd, Win32.RECT frame)
-    {
-        if (frame.Width > 0 && frame.Height > 0)
-        {
-            var fast = PearUI.WindowControls.WindowAnimator.CaptureSnapshot(hwnd, frame);
-            if (fast != null) { _snapshots[hwnd] = fast; return fast; }
-        }
-        TakeSnapshot(hwnd);
-        return Snapshot(hwnd);
-    }
-
-    private void FlyIntoStrip(IntPtr hwnd, System.Windows.Media.ImageSource snap, Win32.RECT fromPx,
+    private void TuckIntoStripAsync(IntPtr hwnd, Win32.RECT fromPx, int minimizeCmd,
         int slotIndex, int totalSlots, int durationMs = 320, int delayMs = 0)
     {
-        if (_strip == null || snap == null || fromPx.Width <= 0 || fromPx.Height <= 0) return;
+        if (_strip == null || fromPx.Width <= 0 || fromPx.Height <= 0)
+        {
+            Win32.ShowWindowAsync(hwnd, minimizeCmd);
+            return;
+        }
         var toPx = StageStripWindow.ComputeSlotScreenRect(slotIndex, totalSlots);
         _strip.BeginTransitionLanding(hwnd);
-        PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromPx, toPx,
-            fromTiltDeg: 0, toTiltDeg: 26, durationMs: durationMs, delayMs: delayMs, fadeOnReveal: false,
+        PearUI.WindowControls.WindowAnimator.RunStageTuck(hwnd, fromPx, toPx, minimizeCmd, durationMs, delayMs,
+            onCaptured: pic => { if (pic != null) _snapshots[hwnd] = pic; },
             onComplete: () => _strip?.FinishTransitionLanding(hwnd));
     }
 
@@ -351,10 +344,8 @@ public sealed class StageManager
         if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd) || Win32.IsIconic(hwnd)) return;
         var fromPx = Win32.GetFrameBounds(hwnd);
         if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[hwnd] = fromPx;
-        var snap = CaptureForStage(hwnd, fromPx);
         DropStageKeyIfEmpty(hwnd);
-        Win32.ShowWindowAsync(hwnd, Win32.SW_MINIMIZE);
-        FlyIntoStrip(hwnd, snap, fromPx, 0, Math.Max(1, StripWindows.Count + 1));
+        TuckIntoStripAsync(hwnd, fromPx, Win32.SW_MINIMIZE, 0, Math.Max(1, StripWindows.Count + 1));
     }
 
     // ---------- snapshots: DWM has no live image of a minimized window, so keep the last frame ----------
@@ -426,11 +417,8 @@ public sealed class StageManager
             if (GameDetector.IsGameWindow(w.Hwnd)) continue;   // never minimise a game for the stage
             var fromPx = Win32.GetFrameBounds(w.Hwnd);
             if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[w.Hwnd] = fromPx;
-            var snap = CaptureForStage(w.Hwnd, fromPx);
-            // SHOWMINNOACTIVE: minimizing must not hand focus to yet another app.
-            Win32.ShowWindowAsync(w.Hwnd, SW_SHOWMINNOACTIVE);
             _minimizedByUs.Add(w.Hwnd);
-            FlyIntoStrip(w.Hwnd, snap, fromPx, 0, Math.Max(1, StripWindows.Count + 1));
+            TuckIntoStripAsync(w.Hwnd, fromPx, SW_SHOWMINNOACTIVE, 0, Math.Max(1, StripWindows.Count + 1));
         }
     }
 
