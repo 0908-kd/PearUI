@@ -82,8 +82,8 @@ public sealed class PcInfo
         p.ReadMemory();
         p.ReadGraphics();
         p.ReadStorage();
-        p.ReadDisplays();
         p.ReadBattery();
+        p.ReadDisplays();
         p.ReadNetwork();
         p.ReadWireless();
         return p;
@@ -279,22 +279,27 @@ public sealed class PcInfo
 
     private void ReadDisplays()
     {
-        var names = new List<string>();
+        var models = new List<string>();
+        var makers = new List<string>();
         foreach (var m in Query("SELECT ManufacturerName, UserFriendlyName FROM WmiMonitorID", @"root\wmi"))
         {
             try
             {
                 string Decode(string field) => m[field] is ushort[] u ? new string(u.TakeWhile(c => c != 0).Select(c => (char)c).ToArray()).Trim() : "";
-                string model = Decode("UserFriendlyName"), maker = Decode("ManufacturerName");
-                names.Add(model.Length > 0 ? model : maker);
+                models.Add(Decode("UserFriendlyName"));
+                makers.Add(Decode("ManufacturerName"));
             }
-            catch { names.Add(""); }
+            catch { models.Add(""); makers.Add(""); }
         }
 
         int i = 0;
         foreach (var screen in Forms.Screen.AllScreens)
         {
-            string name = i < names.Count && names[i].Length > 0 ? names[i] : (HasBattery && screen.Primary && i == 0 ? "Built-in Display" : "Display " + (i + 1));
+            string model = i < models.Count ? models[i] : "", maker = i < makers.Count ? makers[i] : "";
+            string name = model.Length > 0 ? model
+                : HasBattery && screen.Primary && i == 0 ? "Built-in Display"
+                : maker.Length > 0 ? maker
+                : "Display " + (i + 1);
             Displays.Add(new Display(name, $"{screen.Bounds.Width} × {screen.Bounds.Height}", RefreshRate(screen.DeviceName), screen.Primary));
             i++;
         }
