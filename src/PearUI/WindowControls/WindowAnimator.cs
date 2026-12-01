@@ -516,6 +516,8 @@ public static class WindowAnimator
             _viewport.Opacity = p > 0.88 ? Clamp01((1 - p) / 0.12) : 1;
         }
 
+        private bool _hiddenFirst;
+
         private void DoAction()
         {
             try
@@ -525,7 +527,25 @@ public static class WindowAnimator
                 Win32.DwmSetWindowAttribute(_hwnd, 3 /*DWMWA_TRANSITIONS_FORCEDISABLED*/, ref on, sizeof(int));
             }
             catch { }
+            // A Windows app (Calculator, Settings: ApplicationFrameWindow) hides with a ghost of the window that fades out above everything,
+            // ours included. The ghost has the app's own minimise, maximise and close buttons and none of ours, so they showed for a moment.
+            // Hiding the window first, with Windows' animation switched off, leaves no ghost; then the close goes to it as usual.
+            if (!_minimize && IsAppFrame(_hwnd))
+            {
+                try { Win32.ShowWindowAsync(_hwnd, Win32.SW_HIDE); _hiddenFirst = true; } catch { }
+            }
             Plain(_hwnd, _minimize);
+        }
+
+        private static bool IsAppFrame(IntPtr hwnd)
+        {
+            try
+            {
+                var cls = new System.Text.StringBuilder(64);
+                Win32.GetClassName(hwnd, cls, 64);
+                return cls.ToString() == "ApplicationFrameWindow";
+            }
+            catch { return false; }
         }
 
         private void Finish()
@@ -545,6 +565,17 @@ public static class WindowAnimator
                     {
                         int off = 0;
                         Win32.DwmSetWindowAttribute(_hwnd, 3, ref off, sizeof(int));
+                        // The app did not close (e.g. "save changes?"): it must not stay hidden. A Windows app takes a while to go.
+                        if (_hiddenFirst)
+                        {
+                            var again = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+                            again.Tick += (_, _) =>
+                            {
+                                again.Stop();
+                                try { if (Win32.IsWindow(_hwnd)) Win32.ShowWindowAsync(_hwnd, 8 /*SW_SHOWNA*/); } catch { }
+                            };
+                            again.Start();
+                        }
                     }
                 }
                 catch { }

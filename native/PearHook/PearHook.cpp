@@ -86,6 +86,10 @@ struct Lights
     int   kind;        // 0 = not decided, 1 = Windows draws the title bar buttons (we take them away), 2 = the app draws its own (we cover them)
     int   btnW;        // width (px) of the strip over the app's own buttons when it is not the standard one; 0 = standard
     bool  steam;       // Steam's window (SDL_app): its own buttons are taller than the strip would measure, see SampleTitleBar
+    bool  hold;        // a new Windows-app window: its strip stays hidden until Windows has hidden ("cloaked") the window, see Reposition
+    bool  wasCloaked;  // the window has been cloaked since we first saw it
+    ULONGLONG born;    // GetTickCount64() when the strip was made
+    ULONGLONG cloakedSince; // GetTickCount64() when the window was first seen cloaked (while holding)
 };
 
 HINSTANCE g_inst;
@@ -529,6 +533,33 @@ void Reposition(Lights* L, bool resample = false)
         ShowWindow(L->overlay, SW_HIDE);
         return;
     }
+    // A new window of a Windows app (Calculator, Settings) starts hidden ("cloaked") and is revealed a moment later. A strip shown with
+    // it is hidden along with it and appears in the very same frame as the window, so its own Windows buttons are never seen. Before
+    // Windows has hidden it (a few milliseconds after it shows) the window is still blank, and a strip shown then would float over the
+    // desktop: wait for that, but only for a moment: a window that is not hidden at all (Settings) gets its strip at once.
+    if (L->hold)
+    {
+        int cloaked = 0;
+        DwmGetWindowAttribute(L->owner, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+        if (cloaked)
+        {
+            // Windows hides the strip along with its window, but a moment after: wait for that before showing it.
+            if (!L->wasCloaked) { L->wasCloaked = true; L->cloakedSince = GetTickCount64(); }
+            if (GetTickCount64() - L->cloakedSince < 60)
+            {
+                ShowWindow(L->overlay, SW_HIDE);
+                SetTimer(L->overlay, TimerResample, 70, nullptr);
+                return;
+            }
+        }
+        else if (L->wasCloaked || GetTickCount64() - L->born > 120) L->hold = false;   // revealed, or it is not hidden at all (Settings): a window like any other
+        else
+        {
+            ShowWindow(L->overlay, SW_HIDE);
+            SetTimer(L->overlay, TimerResample, 20, nullptr);
+            return;
+        }
+    }
     RECT fb;
     if (FAILED(DwmGetWindowAttribute(L->owner, DWMWA_EXTENDED_FRAME_BOUNDS, &fb, sizeof(fb)))) GetWindowRect(L->owner, &fb);
     // A maximised window shows only the part inside the work area, but some windows (Store and other app frames) report frame bounds
@@ -802,7 +833,15 @@ void Attach(HWND h)
 
     slot->hover = slot->down = -1;
     slot->active = OwnerIsActive(h);
-    slot->bgR = slot->bgG = slot->bgB = 243;
+    slot->born = GetTickCount64();
+    {
+        wchar_t cn[64];
+        slot->hold = GetClassNameW(h, cn, 64) && lstrcmpW(cn, L"ApplicationFrameWindow") == 0 && GetPropW(h, L"PearUI.NewWindow") != nullptr;   // PearUI marks a window that has only just shown
+    }
+    // Until the title bar has been looked at (a hidden window cannot be): the colour of an app's title bar in the user's theme.
+    DWORD light = 1, cb = sizeof(light);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &light, &cb) != ERROR_SUCCESS) light = 1;
+    slot->bgR = slot->bgG = slot->bgB = light ? 243 : 32;
     HWND overlay = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"PearUILights", PEAR_OVERLAY_TITLE,
                                    WS_POPUP, 0, 0, 1, 1, h /* owner */, nullptr, g_inst, slot);
     if (!overlay) { AcquireSRWLockExclusive(&g_lock); ZeroMemory(slot, sizeof(*slot)); ReleaseSRWLockExclusive(&g_lock); return; }

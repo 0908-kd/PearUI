@@ -31,8 +31,9 @@ public sealed class WindowHookInjector : IDisposable
     private const string BlockName = @"Local\PearUI.WindowControls.v1";
     private const string RefreshMessage = "PearUI.WindowControls.Refresh";
     private const string LightsProp = "PearUI.Lights";
+    private const string NewWindowProp = "PearUI.NewWindow";   // keep equal to the one in native/PearHook/PearHook.cpp (Attach)
     private const string AnimateMessage = "PearUI.WindowControls.Animate";   // PEAR_ANIMATE_MSG
-    private const string OverlayTitle = "PearUI Window Buttons v16";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
+    private const string OverlayTitle = "PearUI Window Buttons v17";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
     private const int BlockSize = 1048, AnimThreadOffset = 1044, BlockVersion = 1, ExcludedChars = 512;
     private const int WH_GETMESSAGE = 3;
 
@@ -46,6 +47,8 @@ public sealed class WindowHookInjector : IDisposable
     private readonly Dictionary<uint, bool> _processOk = new();          // process id -> may we hook it (cached)
     private readonly bool _selfElevated;
     private bool _on;
+    private IntPtr _showHook, _uncloakHook;
+    private Win32.WinEventDelegate _showProc;   // kept alive for as long as the hooks are installed
 
     /// <summary>False when the DLL is missing (a build without the native part) or could not be loaded.</summary>
     public bool Available { get; }
@@ -160,6 +163,7 @@ public sealed class WindowHookInjector : IDisposable
             _on = true;
             _processOk.Clear();
             WindowTracker.Instance.AppsChanged += Sweep;
+            WatchNewWindows();
         }
         CloseStaleStrips();
         Sweep();
@@ -188,6 +192,75 @@ public sealed class WindowHookInjector : IDisposable
         }, IntPtr.Zero);
     }
 
+    /// <summary>
+    /// A window of an app that already has our hook gets its buttons as soon as it shows or is revealed, not when the window list next
+    /// changes. A Windows app such as Calculator shows its window hidden ("cloaked") first and reveals it a moment later.
+    /// </summary>
+    private void WatchNewWindows()
+    {
+        if (_showHook != IntPtr.Zero) return;
+        _showProc = (hook, ev, hwnd, idObject, idChild, thread, time) =>
+        {
+            if (!_on || idObject != Win32.OBJID_WINDOW || idChild != 0 || hwnd == IntPtr.Zero) return;
+            if (Win32.GetAncestor(hwnd, 2 /*GA_ROOT*/) != hwnd) return;
+            bool shown = ev == Win32.EVENT_OBJECT_SHOW;
+            HookNewWindow(hwnd, shown);
+            if (!shown) return;
+            // The window may still be a small placeholder when it shows: look again once it has its real size.
+            foreach (int ms in new[] { 120, 300 })
+            {
+                var again = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+                again.Tick += (_, _) => { again.Stop(); HookNewWindow(hwnd, true); };
+                again.Start();
+            }
+        };
+        // Two narrow hooks: the range between the two events holds every move and rename of every window.
+        _showHook = Win32.SetWinEventHook(Win32.EVENT_OBJECT_SHOW, Win32.EVENT_OBJECT_SHOW, IntPtr.Zero, _showProc, 0, 0,
+            Win32.WINEVENT_OUTOFCONTEXT | Win32.WINEVENT_SKIPOWNPROCESS);
+        _uncloakHook = Win32.SetWinEventHook(Win32.EVENT_OBJECT_UNCLOAKED, Win32.EVENT_OBJECT_UNCLOAKED, IntPtr.Zero, _showProc, 0, 0,
+            Win32.WINEVENT_OUTOFCONTEXT | Win32.WINEVENT_SKIPOWNPROCESS);
+    }
+
+    private readonly Dictionary<uint, DateTime> _early = new();   // threads hooked ahead of the window list, and until when to keep them
+
+    /// <summary>
+    /// Hooks the thread of a Windows app's window the moment it shows, and tells the hook it is new (wParam 1), without waiting for the window
+    /// list: Calculator and Settings make each window on a new thread and show it hidden ("cloaked"); the list does not take it until it
+    /// is revealed, which is too late for its buttons to be ready. Windows of apps already hooked are also woken up. Everything else
+    /// goes through the window list as before.
+    /// </summary>
+    private void HookNewWindow(IntPtr hwnd, bool isNew)
+    {
+        try
+        {
+            if (!_on || !Win32.IsWindow(hwnd) || !Win32.IsWindowVisible(hwnd)) return;
+            uint tid = Win32.GetWindowThreadProcessId(hwnd, out uint pid);
+            if (tid == 0) return;
+            if (isNew && Win32.GetClass(hwnd) == "ApplicationFrameWindow" && GetProp(hwnd, NewWindowProp) == IntPtr.Zero)
+                SetProp(hwnd, NewWindowProp, new IntPtr(1));   // read by the hook when it makes the window's strip: hold it until the window is revealed
+            if (!_hooks.ContainsKey(tid))
+            {
+                if (Win32.GetClass(hwnd) != "ApplicationFrameWindow") return;
+                if (!Win32.GetWindowRect(hwnd, out var r) || r.Right - r.Left < 220 || r.Bottom - r.Top < 80) return;   // still a placeholder
+                if (!MayHook(pid, hwnd, null)) return;
+                IntPtr hk = SetWindowsHookEx(WH_GETMESSAGE, _proc, _module, tid);
+                if (hk == IntPtr.Zero) return;
+                _hooks[tid] = hk;
+                _early[tid] = DateTime.UtcNow.AddSeconds(5);   // Sweep must not drop it before the window list has the window
+            }
+            PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
+        }
+        catch { }
+    }
+
+    private void StopWatchingNewWindows()
+    {
+        if (_showHook != IntPtr.Zero) Win32.UnhookWinEvent(_showHook);
+        if (_uncloakHook != IntPtr.Zero) Win32.UnhookWinEvent(_uncloakHook);
+        _showHook = _uncloakHook = IntPtr.Zero;
+        _showProc = null;
+    }
+
     /// <summary>Hooks the UI thread of every app window that does not have one yet, and lets go of threads that are gone.</summary>
     private void Sweep()
     {
@@ -207,8 +280,9 @@ public sealed class WindowHookInjector : IDisposable
                 PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);   // wakes the hook so it attaches right away
             }
 
-        foreach (var tid in _hooks.Keys.Where(t => !alive.Contains(t)).ToList())
+        foreach (var tid in _hooks.Keys.Where(t => !alive.Contains(t) && !(_early.TryGetValue(t, out var until) && until > DateTime.UtcNow)).ToList())
         {
+            _early.Remove(tid);
             UnhookWindowsHookEx(_hooks[tid]);
             _hooks.Remove(tid);
         }
@@ -269,6 +343,7 @@ public sealed class WindowHookInjector : IDisposable
         if (!_on) return;
         _on = false;
         WindowTracker.Instance.AppsChanged -= Sweep;
+        StopWatchingNewWindows();
         _block.Write(8, 0);
         foreach (var tid in _hooks.Keys) PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
 
@@ -290,6 +365,7 @@ public sealed class WindowHookInjector : IDisposable
             _on = false;
             WindowTracker.Instance.AppsChanged -= Sweep;
         }
+        StopWatchingNewWindows();
         try { _block.Write(8, 0); } catch { }
         foreach (var tid in _hooks.Keys) PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
         Thread.Sleep(300);   // closing: let responsive apps clean up first. Any that do not are hidden by the DLL's watchdog.
@@ -328,6 +404,7 @@ public sealed class WindowHookInjector : IDisposable
     [DllImport("user32.dll")] private static extern bool PostThreadMessage(uint threadId, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetProp(IntPtr hwnd, string name);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr RemoveProp(IntPtr hwnd, string name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SetProp(IntPtr hwnd, string name, IntPtr data);
     private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);

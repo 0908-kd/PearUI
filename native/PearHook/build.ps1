@@ -27,7 +27,7 @@ New-Item -ItemType Directory -Force $obj | Out-Null
 
 # /O2 /GS- /Gy: small and fast, no stack-cookie calls into the runtime. /Brepro: the same source gives the same bytes.
 $compile = @"
-"$vcvars" >nul && rc /nologo /fo "$obj\PearHook.res" "$here\PearHook.rc" && cl /nologo /LD /O2 /GS- /Gy /W4 /WX /EHs-c- /GR- /Zl /DUNICODE /D_UNICODE /Fo"$obj\\" /Fe"$OutDir\PearHook64.dll" "$here\PearHook.cpp" "$obj\PearHook.res" /link /NODEFAULTLIB kernel32.lib user32.lib gdi32.lib dwmapi.lib comctl32.lib /ENTRY:DllMain /DYNAMICBASE /NXCOMPAT /Brepro /OPT:REF /OPT:ICF
+"$vcvars" >nul && rc /nologo /fo "$obj\PearHook.res" "$here\PearHook.rc" && cl /nologo /LD /O2 /GS- /Gy /W4 /WX /EHs-c- /GR- /Zl /DUNICODE /D_UNICODE /Fo"$obj\\" /Fe"$OutDir\PearHook64.dll" "$here\PearHook.cpp" "$obj\PearHook.res" /link /NODEFAULTLIB kernel32.lib user32.lib gdi32.lib dwmapi.lib comctl32.lib advapi32.lib /ENTRY:DllMain /DYNAMICBASE /NXCOMPAT /Brepro /OPT:REF /OPT:ICF
 "@
 cmd /c $compile
 if ($LASTEXITCODE -ne 0) { throw 'Compiling PearHook failed.' }
