@@ -12,6 +12,24 @@ public static class Features
         "Stage Manager", "Start Menu", "Lock Screen", "Put Display to Sleep",
     };
 
+    /// <summary>A corner set to a custom shortcut is saved as "keys:" followed by the key combination, for example "keys:Ctrl+Alt+T".</summary>
+    public const string KeysPrefix = "keys:";
+
+    public static bool IsKeys(string action) => action != null && action.StartsWith(KeysPrefix, StringComparison.Ordinal);
+
+    /// <summary>Presses a key combination such as "Ctrl+Alt+T" for the app in front, as if it had been typed.</summary>
+    public static void PressShortcut(string spec)
+    {
+        if (!Shortcuts.IsSafe(spec) || !Shortcuts.TryParse(spec, out var mods, out int vk)) return;
+        var keys = new List<byte>();
+        if ((mods & KeyMods.Win) != 0) keys.Add(Win32.VK_LWIN);
+        if ((mods & KeyMods.Ctrl) != 0) keys.Add(0x11);
+        if ((mods & KeyMods.Alt) != 0) keys.Add(Win32.VK_MENU);
+        if ((mods & KeyMods.Shift) != 0) keys.Add(0x10);
+        keys.Add((byte)vk);
+        Win32.PressKeys(keys.ToArray());
+    }
+
     /// <summary>Overview of all open windows (Windows Task View).</summary>
     public static void MissionControl() => Win32.PressKeys(Win32.VK_LWIN, 0x09 /*Tab*/);
 
@@ -40,6 +58,9 @@ public static class Features
             case "Start Menu": StartMenu(); break;
             case "Lock Screen": Launch.Lock(); break;
             case "Put Display to Sleep": DisplaySleep(); break;
+            default:
+                if (IsKeys(action)) PressShortcut(action[KeysPrefix.Length..]);
+                break;
         }
     }
 }
