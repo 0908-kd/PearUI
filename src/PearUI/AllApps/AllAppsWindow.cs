@@ -35,6 +35,7 @@ public sealed partial class AllAppsWindow : OverlayWindow
     private readonly Dictionary<string, Image> _tileImages = new(StringComparer.OrdinalIgnoreCase);
 
     private List<AppEntry> _visible = new();
+    private int _sel = -1;   // index in _visible of the app Tab has chosen while searching (-1 = none)
     private int _page, _pageCount = 1;
     private double _iconSize = 72, _cellW = 130, _cellH = 120, _viewW = 1200;
     private int _cols = 7, _rows = 4;
@@ -324,11 +325,32 @@ public sealed partial class AllAppsWindow : OverlayWindow
             ((Grid)_pagesHost.Children[0]).Children.Add(none);
         }
 
+        _sel = q.Length > 0 && _visible.Count > 0 ? 0 : -1;   // while searching, the best match starts selected (Enter opens it)
+        UpdateSelection();
         BuildDots();
         StopSnap();
         _pageOffset.BeginAnimation(TranslateTransform.XProperty, null);
         _pageOffset.X = -_page * _viewW;
         _builtKey = BuildKey();
+    }
+
+    /// <summary>Highlights the app Tab has chosen; every other tile goes back to plain.</summary>
+    private void UpdateSelection()
+    {
+        string chosen = _sel >= 0 && _sel < _visible.Count ? _visible[_sel].Aumid : null;
+        var selected = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
+        foreach (var (aumid, tile) in _tiles)
+            ((Border)tile).Background = chosen != null && aumid.Equals(chosen, StringComparison.OrdinalIgnoreCase) ? selected : Brushes.Transparent;
+    }
+
+    /// <summary>Tab moves to the next search result and wraps around; Shift+Tab goes back. The page follows the selection.</summary>
+    private void CycleSelection(int delta)
+    {
+        if (_search.Text.Trim().Length == 0 || _visible.Count == 0) return;
+        _sel = ((_sel < 0 ? 0 : _sel) + delta + _visible.Count) % _visible.Count;
+        UpdateSelection();
+        int page = _sel / (_cols * _rows);
+        if (page != _page) GoToPage(page);
     }
 
     private void BuildDots()
@@ -573,7 +595,7 @@ public sealed partial class AllAppsWindow : OverlayWindow
             Tag = "app:" + app.Aumid, // drop target for folder drag & drop
         };
         tile.MouseEnter += (_, _) => tile.Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
-        tile.MouseLeave += (_, _) => { tile.Background = Brushes.Transparent; img.Opacity = 1; };
+        tile.MouseLeave += (_, _) => { img.Opacity = 1; UpdateSelection(); };
         tile.MouseLeftButtonDown += (_, e) =>
         {
             img.Opacity = 0.6;
@@ -669,7 +691,12 @@ public sealed partial class AllAppsWindow : OverlayWindow
                 e.Handled = true;
                 break;
             case Key.Enter:
-                if (_visible.Count > 0) LaunchApp(_visible.Skip(_page * _cols * _rows).FirstOrDefault() ?? _visible[0]);
+                if (_sel >= 0 && _sel < _visible.Count) LaunchApp(_visible[_sel]);
+                else if (_visible.Count > 0) LaunchApp(_visible.Skip(_page * _cols * _rows).FirstOrDefault() ?? _visible[0]);
+                e.Handled = true;
+                break;
+            case Key.Tab:
+                CycleSelection((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
                 e.Handled = true;
                 break;
             case Key.Right when _search.Text.Length == 0:
