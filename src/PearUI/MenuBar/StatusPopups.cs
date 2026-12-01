@@ -172,10 +172,10 @@ public sealed class DisksPopup : BarPopup
     {
         long total = d.TotalSize, free = d.AvailableFreeSpace;
         double used = total > 0 ? 1 - (double)free / total : 0;
-        string name = string.IsNullOrWhiteSpace(d.VolumeLabel) ? (d.DriveType == DriveType.Removable ? "Removable Disk" : "Local Disk") : d.VolumeLabel;
+        string name = string.IsNullOrWhiteSpace(d.VolumeLabel) ? (d.DriveType == DriveType.Removable ? Loc.T("Removable Disk") : Loc.T("Local Disk")) : d.VolumeLabel;
 
         var label = new TextBlock { Text = $"{name} ({d.Name.TrimEnd('\\')})", FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis };
-        var sub = new TextBlock { Text = $"{Size(free)} free of {Size(total)}", FontSize = 11, Opacity = 0.6, Margin = new Thickness(0, 2, 0, 0) };
+        var sub = new TextBlock { Text = Loc.F("{0} free of {1}", Size(free), Size(total)), FontSize = 11, Opacity = 0.6, Margin = new Thickness(0, 2, 0, 0) };
 
         var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 6, 0, 0) };
         track.SetResourceReference(Border.BackgroundProperty, "Brush.Track");
