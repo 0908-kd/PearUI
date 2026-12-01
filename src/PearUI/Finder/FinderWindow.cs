@@ -462,7 +462,7 @@ internal sealed class FinderWindow : Window
 
     private static string DriveName(DriveInfo d)
     {
-        string label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? (d.DriveType == DriveType.Removable ? "Removable Disk" : "Local Disk") : d.VolumeLabel;
+        string label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? (d.DriveType == DriveType.Removable ? Loc.T("Removable Disk") : Loc.T("Local Disk")) : d.VolumeLabel;
         return label + " (" + d.Name.TrimEnd('\\') + ")";
     }
 
@@ -1113,13 +1113,13 @@ internal sealed class FinderWindow : Window
                 {
                     // Windows' own tar reads tar, gz, bz2, xz, 7z and rar archives.
                     string tar = Path.Combine(Environment.SystemDirectory, "tar.exe");
-                    if (!File.Exists(tar)) throw new InvalidOperationException("This kind of archive can't be opened here.");
+                    if (!File.Exists(tar)) throw new InvalidOperationException(Loc.T("This kind of archive can't be opened here."));
                     var psi = new System.Diagnostics.ProcessStartInfo(tar) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true };
                     psi.ArgumentList.Add("-xf"); psi.ArgumentList.Add(archive); psi.ArgumentList.Add("-C"); psi.ArgumentList.Add(scratch);
                     using var proc = System.Diagnostics.Process.Start(psi);
                     string err = proc.StandardError.ReadToEnd();
                     proc.WaitForExit();
-                    if (proc.ExitCode != 0) throw new IOException(string.IsNullOrWhiteSpace(err) ? "The archive could not be unpacked." : err.Trim());
+                    if (proc.ExitCode != 0) throw new IOException(string.IsNullOrWhiteSpace(err) ? Loc.T("The archive could not be unpacked.") : err.Trim());
                 }
                 var entries = new DirectoryInfo(scratch).GetFileSystemInfos();
                 string target = UniquePath(parent, entries.Length == 1 ? entries[0].Name : baseName);
