@@ -105,32 +105,54 @@ public static class WindowAnimator
 
         try
         {
-            AnimDispatcher.BeginInvoke(() =>
+            if (hwnd == Win32.GetForegroundWindow())
             {
-                try
-                {
-                    var pic = CaptureFast(hwnd, fromPx);
-                    if (pic == null)
-                    {
-                        Win32.ShowWindowAsync(hwnd, minimizeCmd);
-                        InvokeMain(onComplete);
-                        return;
-                    }
-                    if (onCaptured != null) InvokeMain(() => onCaptured(pic));
-                    new StageCardPlayer(pic, fromPx, toPx, 0, 26, durationMs, delayMs, fadeOnReveal: false,
-                        onReveal: null, onComplete: onComplete, minimizeHwnd: hwnd, minimizeCmd: minimizeCmd).Start();
-                }
-                catch
-                {
-                    Win32.ShowWindowAsync(hwnd, minimizeCmd);
-                    InvokeMain(onComplete);
-                }
-            });
+                var fgPic = CaptureFast(hwnd, fromPx);
+                StartTuck(fgPic);
+                return;
+            }
+            Task.Run(() => Capture(hwnd, fromPx)).ContinueWith(t =>
+            {
+                var pic = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
+                StartTuck(pic);
+            }, TaskScheduler.Default);
         }
         catch
         {
             Win32.ShowWindowAsync(hwnd, minimizeCmd);
             onComplete?.Invoke();
+        }
+
+        void StartTuck(BitmapSource pic)
+        {
+            if (pic == null)
+            {
+                Win32.ShowWindowAsync(hwnd, minimizeCmd);
+                InvokeMain(onComplete);
+                return;
+            }
+            if (onCaptured != null) InvokeMain(() => onCaptured(pic));
+            try
+            {
+                AnimDispatcher.BeginInvoke(() =>
+                {
+                    try
+                    {
+                        new StageCardPlayer(pic, fromPx, toPx, 0, 26, durationMs, delayMs, fadeOnReveal: false,
+                            onReveal: null, onComplete: onComplete, minimizeHwnd: hwnd, minimizeCmd: minimizeCmd).Start();
+                    }
+                    catch
+                    {
+                        Win32.ShowWindowAsync(hwnd, minimizeCmd);
+                        InvokeMain(onComplete);
+                    }
+                });
+            }
+            catch
+            {
+                Win32.ShowWindowAsync(hwnd, minimizeCmd);
+                InvokeMain(onComplete);
+            }
         }
     }
 
@@ -181,7 +203,7 @@ public static class WindowAnimator
         catch { }
     }
 
-    private static Window CreateClearOverlayWindow(Win32.RECT rectPx, out double scale)
+    private static Window CreateClearOverlayWindow(Win32.RECT rectPx, UIElement content, out double scale)
     {
         scale = Win32.GetScaleForMonitorRect(rectPx);
         var win = new Window
@@ -195,6 +217,7 @@ public static class WindowAnimator
             Background = Brushes.Transparent,
             Width = Math.Max(1, rectPx.Width / scale),
             Height = Math.Max(1, rectPx.Height / scale),
+            Content = content,
         };
         System.Windows.Shell.WindowChrome.SetWindowChrome(win, new System.Windows.Shell.WindowChrome
         {
@@ -214,60 +237,68 @@ public static class WindowAnimator
             if (msg == 0x0084 /*WM_NCHITTEST*/) { handled = true; return new IntPtr(-1) /*HTTRANSPARENT*/; }
             return IntPtr.Zero;
         });
+        Win32.SetWindowPos(handle, Win32.HWND_TOPMOST, rectPx.Left, rectPx.Top, rectPx.Width, rectPx.Height, Win32.SWP_NOACTIVATE);
         win.Show();
         Win32.SetWindowPos(handle, Win32.HWND_TOPMOST, rectPx.Left, rectPx.Top, rectPx.Width, rectPx.Height, Win32.SWP_NOACTIVATE);
         return win;
     }
 
-    private static Viewport3D BuildFixedViewport(ImageSource img, double viewW, double viewH, out MeshGeometry3D mesh)
+    /// <summary>
+    /// Fixed-size 3D viewport with a true PerspectiveCamera and GPU Transform3DGroup so Stage Manager transitions
+    /// never rebuild mesh vertices or suffer diagonal affine shearing.
+    /// </summary>
+    private sealed class StageQuad
     {
-        mesh = new MeshGeometry3D
-        {
-            Positions = new Point3DCollection(4),
-            TriangleIndices = new Int32Collection { 0, 1, 2, 0, 2, 3 },
-            TextureCoordinates = new PointCollection { new(0, 0), new(1, 0), new(0, 1), new(1, 1) },
-        };
-        var brush = new ImageBrush(img) { Stretch = Stretch.Fill };
-        brush.Freeze();
-        var mat = new DiffuseMaterial(brush);
-        var model = new GeometryModel3D(mesh, mat) { BackMaterial = mat };
-        var group = new Model3DGroup();
-        group.Children.Add(new AmbientLight(Colors.White));
-        group.Children.Add(model);
-        return new Viewport3D
-        {
-            Width = viewW, Height = viewH, ClipToBounds = true, IsHitTestVisible = false,
-            Camera = new OrthographicCamera(new Point3D(viewW / 2, -viewH / 2, 10), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), viewW),
-            Children = { new ModelVisual3D { Content = group } },
-        };
-    }
+        public readonly Viewport3D Viewport;
+        private readonly ScaleTransform3D _scale = new(1, 1, 1);
+        private readonly AxisAngleRotation3D _rot = new(new Vector3D(0, 1, 0), 0);
+        private readonly TranslateTransform3D _trans = new();
 
-    /// <summary>Updates a 4-vertex perspective-tilted quad in orthographic DIP coordinates (y down -> -y).</summary>
-    private static void SetPerspQuad(MeshGeometry3D mesh, double cx, double cy, double w, double h, double tiltDeg, double fov)
-    {
-        double rad = tiltDeg * Math.PI / 180.0;
-        double cos = Math.Cos(rad), sin = Math.Sin(rad);
-        double pivotX = cx + (0.28 - 0.5) * w;
-        double halfW = w * 0.5, halfH = h * 0.5;
-
-        static Point3D Project(double lx, double ly, double cx, double cy, double pivotX, double cos, double sin, double fov)
+        public StageQuad(ImageSource img, double viewW, double viewH)
         {
-            double dx = (cx + lx) - pivotX;
-            double rx = pivotX + dx * cos;
-            double rz = -dx * sin;
-            double k = fov / Math.Max(200.0, fov + rz);
-            double px = cx + (rx - cx) * k;
-            double py = cy + ly * k;
-            return new Point3D(px, -py, 0);
+            var mesh = new MeshGeometry3D
+            {
+                Positions = new Point3DCollection { new(-0.5, -0.5, 0), new(0.5, -0.5, 0), new(0.5, 0.5, 0), new(-0.5, 0.5, 0) },
+                TriangleIndices = new Int32Collection { 0, 1, 2, 0, 2, 3 },
+                TextureCoordinates = new PointCollection { new(0, 1), new(1, 1), new(1, 0), new(0, 0) },
+            };
+            var brush = new ImageBrush(img) { Stretch = Stretch.Fill };
+            brush.Freeze();
+            var mat = new DiffuseMaterial(brush);
+            var model = new GeometryModel3D(mesh, mat)
+            {
+                BackMaterial = mat,
+                Transform = new Transform3DGroup
+                {
+                    Children = { _scale, new RotateTransform3D(_rot), _trans },
+                },
+            };
+            var group = new Model3DGroup();
+            group.Children.Add(new AmbientLight(Colors.White));
+            group.Children.Add(model);
+
+            double camZ = Math.Max(1800.0, viewW * 1.5);
+            double fovDeg = 2.0 * Math.Atan((viewW * 0.5) / camZ) * 180.0 / Math.PI;
+            Viewport = new Viewport3D
+            {
+                Width = viewW, Height = viewH, ClipToBounds = true, IsHitTestVisible = false,
+                Camera = new PerspectiveCamera(new Point3D(viewW * 0.5, -viewH * 0.5, camZ), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), fovDeg)
+                {
+                    NearPlaneDistance = 1,
+                    FarPlaneDistance = camZ * 4,
+                },
+                Children = { new ModelVisual3D { Content = group } },
+            };
         }
 
-        mesh.Positions = new Point3DCollection(4)
+        public void Set(double cx, double cy, double w, double h, double tiltDeg)
         {
-            Project(-halfW, -halfH, cx, cy, pivotX, cos, sin, fov),
-            Project( halfW, -halfH, cx, cy, pivotX, cos, sin, fov),
-            Project(-halfW,  halfH, cx, cy, pivotX, cos, sin, fov),
-            Project( halfW,  halfH, cx, cy, pivotX, cos, sin, fov),
-        };
+            _scale.ScaleX = w;
+            _scale.ScaleY = h;
+            _rot.Angle = tiltDeg;
+            _trans.OffsetX = cx;
+            _trans.OffsetY = -cy;
+        }
     }
 
     private sealed class StageCardPlayer
@@ -281,9 +312,8 @@ public static class WindowAnimator
         private readonly int _minCmd;
         private readonly System.Diagnostics.Stopwatch _clock = new();
         private Window _win;
-        private Viewport3D _vp;
-        private MeshGeometry3D _mesh;
-        private double _scale, _fov;
+        private StageQuad _quad;
+        private double _scale;
         private bool _revealed, _minimized;
 
         public StageCardPlayer(ImageSource img, Win32.RECT from, Win32.RECT to, double fromTilt, double toTilt,
@@ -302,18 +332,17 @@ public static class WindowAnimator
 
         public void Start()
         {
-            _win = CreateClearOverlayWindow(_bounds, out _scale);
-            _fov = Math.Max(900, _win.Height * 1.65);
-            _vp = BuildFixedViewport(_img, _win.Width, _win.Height, out _mesh);
-            _win.Content = _vp;
+            _scale = Win32.GetScaleForMonitorRect(_bounds);
+            _quad = new StageQuad(_img, Math.Max(1, _bounds.Width / _scale), Math.Max(1, _bounds.Height / _scale));
             Apply(0);
+            _win = CreateClearOverlayWindow(_bounds, _quad.Viewport, out _scale);
             _clock.Start();
             CompositionTarget.Rendering += OnFrame;
         }
 
         private void Apply(double t)
         {
-            double e = 1 - Math.Pow(1 - Math.Clamp(t, 0, 1), 5);
+            double e = 1 - Math.Pow(1 - Math.Clamp(t, 0, 1), 4);
             double fl = (_from.Left - _bounds.Left) / _scale, ft = (_from.Top - _bounds.Top) / _scale;
             double fw = _from.Width / _scale, fh = _from.Height / _scale;
             double tl = (_to.Left - _bounds.Left) / _scale, tt = (_to.Top - _bounds.Top) / _scale;
@@ -328,8 +357,8 @@ public static class WindowAnimator
             double h = Math.Max(8, fh + (th - fh) * e);
             double tilt = _fromTilt + (_toTilt - _fromTilt) * e;
 
-            SetPerspQuad(_mesh, cx, cy, w, h, tilt, _fov);
-            _vp.Opacity = _fadeOnReveal && t > 0.84 ? Math.Clamp((1 - t) / 0.16, 0, 1) : 1;
+            _quad.Set(cx, cy, w, h, tilt);
+            _quad.Viewport.Opacity = _fadeOnReveal && t > 0.84 ? Math.Clamp((1 - t) / 0.16, 0, 1) : 1;
         }
 
         private void OnFrame(object sender, EventArgs e)
@@ -360,8 +389,7 @@ public static class WindowAnimator
         private readonly object _gate = new();
         private Window _win;
         private IntPtr _hwnd;
-        private Viewport3D _vp;
-        private MeshGeometry3D _mesh;
+        private StageQuad _quad;
         private double _scale, _tilt;
         private Win32.RECT _targetRect;
         private bool _dirty, _closed;
@@ -379,10 +407,11 @@ public static class WindowAnimator
                 int cx = (startPx.Left + startPx.Right) / 2;
                 int cy = (startPx.Top + startPx.Bottom) / 2;
                 var box = new Win32.RECT(cx - boxPx / 2, cy - boxPx / 2, cx + boxPx / 2, cy + boxPx / 2);
-                _win = CreateClearOverlayWindow(box, out _scale);
+                double viewDip = boxPx / _scale;
+                _quad = new StageQuad(img, viewDip, viewDip);
+                _quad.Set(BoxDip * 0.5, BoxDip * 0.5, Math.Max(8, startPx.Width / _scale), Math.Max(8, startPx.Height / _scale), startTilt);
+                _win = CreateClearOverlayWindow(box, _quad.Viewport, out _scale);
                 _hwnd = new System.Windows.Interop.WindowInteropHelper(_win).Handle;
-                _vp = BuildFixedViewport(img, _win.Width, _win.Height, out _mesh);
-                _win.Content = _vp;
                 CompositionTarget.Rendering += OnFrame;
             });
         }
@@ -414,7 +443,7 @@ public static class WindowAnimator
             int cx = (r.Left + r.Right) / 2;
             int cy = (r.Top + r.Bottom) / 2;
             Win32.SetWindowPos(_hwnd, Win32.HWND_TOPMOST, cx - boxPx / 2, cy - boxPx / 2, 0, 0, Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
-            SetPerspQuad(_mesh, BoxDip * 0.5, BoxDip * 0.5, Math.Max(8, r.Width / _scale), Math.Max(8, r.Height / _scale), tilt, 1400);
+            _quad.Set(BoxDip * 0.5, BoxDip * 0.5, Math.Max(8, r.Width / _scale), Math.Max(8, r.Height / _scale), tilt);
         }
 
         public void Dispose()

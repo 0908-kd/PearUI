@@ -252,7 +252,7 @@ public sealed class StageStripWindow : OverlayWindow
         if ((DateTime.Now - _lastSnapshots).TotalSeconds < 3) return;
         _lastSnapshots = DateTime.Now;
         foreach (var (_, w) in _manager.StripWindows)
-            if (!Win32.IsIconic(w.Hwnd)) _manager.TakeSnapshot(w.Hwnd);
+            if (!_transitionLanding.Contains(w.Hwnd) && !Win32.IsIconic(w.Hwnd)) _manager.TakeSnapshot(w.Hwnd);
     }
 
     // ===================== cards =====================
@@ -620,7 +620,7 @@ public sealed class StageStripWindow : OverlayWindow
     {
         var top = card.Window;
         var snap = _manager.Snapshot(top.Hwnd);
-        if (snap == null && !Win32.IsIconic(top.Hwnd))
+        if (snap == null && !_transitionLanding.Contains(top.Hwnd) && !Win32.IsIconic(top.Hwnd))
         {
             _manager.TakeSnapshot(top.Hwnd);
             snap = _manager.Snapshot(top.Hwnd);

@@ -77,7 +77,11 @@ public sealed class StageManager
             Tracker.ForegroundChanged += OnForeground;
             Tracker.AppsChanged += OnAppsChanged;
             _strip = new StageStripWindow(this);
-            if (animate) _strip.SuppressNextEnterAnimation();
+            if (animate)
+            {
+                _strip.SuppressNextEnterAnimation();
+                foreach (var hwnd in toTuck) _strip.BeginTransitionLanding(hwnd);
+            }
             _strip.Show();
 
             for (int i = 0; i < toTuck.Count; i++)
@@ -87,7 +91,7 @@ public sealed class StageManager
                 if (fromPx.Width > 0 && fromPx.Height > 0) _lastRects[hwnd] = fromPx;
                 _minimizedByUs.Add(hwnd);
                 if (animate && fromPx.Width > 0)
-                    TuckIntoStripAsync(hwnd, fromPx, SW_SHOWMINNOACTIVE, i, toTuck.Count, durationMs: 360, delayMs: Math.Min(i, 5) * 32);
+                    TuckIntoStripAsync(hwnd, fromPx, SW_SHOWMINNOACTIVE, i, toTuck.Count, durationMs: 280, delayMs: Math.Min(i, 5) * 24);
                 else
                     Win32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE);
             }
@@ -129,7 +133,7 @@ public sealed class StageManager
                     {
                         IntPtr target = h;
                         PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromRects[h], toPx,
-                            fromTiltDeg: 26, toTiltDeg: 0, durationMs: 330, delayMs: Math.Min(i, 5) * 26, fadeOnReveal: true,
+                            fromTiltDeg: 26, toTiltDeg: 0, durationMs: 260, delayMs: Math.Min(i, 5) * 22, fadeOnReveal: true,
                             onReveal: () =>
                             {
                                 if (Win32.IsWindow(target) && Win32.IsIconic(target))
@@ -186,7 +190,7 @@ public sealed class StageManager
     }
 
     private void TuckIntoStripAsync(IntPtr hwnd, Win32.RECT fromPx, int minimizeCmd,
-        int slotIndex, int totalSlots, int durationMs = 320, int delayMs = 0)
+        int slotIndex, int totalSlots, int durationMs = 270, int delayMs = 0)
     {
         if (_strip == null || fromPx.Width <= 0 || fromPx.Height <= 0)
         {
@@ -244,7 +248,7 @@ public sealed class StageManager
         {
             var fromPx = _strip.GetCardScreenRect(window.Hwnd);
             PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromPx, toPx,
-                fromTiltDeg: 26, toTiltDeg: 0, durationMs: replaceStage ? 300 : 290, delayMs: 0, fadeOnReveal: true,
+                fromTiltDeg: 26, toTiltDeg: 0, durationMs: replaceStage ? 260 : 250, delayMs: 0, fadeOnReveal: true,
                 onReveal: () =>
                 {
                     if (!Win32.IsWindow(window.Hwnd)) return;
@@ -316,7 +320,7 @@ public sealed class StageManager
         var snap = Snapshot(window.Hwnd);
         if (snap != null && dropCardRect.Width > 0 && dropCardRect.Height > 0)
             PearUI.WindowControls.WindowAnimator.RunStageCard(snap, dropCardRect, targetRect,
-                fromTiltDeg: dropTiltDeg, toTiltDeg: 0, durationMs: 250, delayMs: 0, fadeOnReveal: true, onReveal: RevealAtTarget);
+                fromTiltDeg: dropTiltDeg, toTiltDeg: 0, durationMs: 220, delayMs: 0, fadeOnReveal: true, onReveal: RevealAtTarget);
         else
             RevealAtTarget();
 
@@ -334,7 +338,7 @@ public sealed class StageManager
         var toPx = StageStripWindow.ComputeSlotScreenRect(slotIndex, totalSlots);
         _strip.BeginTransitionLanding(hwnd);
         PearUI.WindowControls.WindowAnimator.RunStageCard(snap, fromDragRect, toPx,
-            fromTiltDeg: fromTiltDeg, toTiltDeg: 26, durationMs: 220, delayMs: 0, fadeOnReveal: false,
+            fromTiltDeg: fromTiltDeg, toTiltDeg: 26, durationMs: 200, delayMs: 0, fadeOnReveal: false,
             onComplete: () => _strip?.FinishTransitionLanding(hwnd));
     }
 
