@@ -92,7 +92,7 @@ public static class AudioVolume
         var list = new List<OutputDevice>();
         try
         {
-            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+            var enumerator = NewEnumerator();
             string defaultId = null;
             if (enumerator.GetDefaultAudioEndpoint(0, 1, out var def) == 0 && def != null) def.GetId(out defaultId);
             if (enumerator.EnumAudioEndpoints(0 /*playback*/, 1 /*active*/, out var devices) != 0 || devices == null) return list;
@@ -117,7 +117,7 @@ public static class AudioVolume
     {
         try
         {
-            var policy = (IPolicyConfig)new PolicyConfigClient();
+            var policy = (IPolicyConfig)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")));
             bool ok = true;
             for (int role = 0; role < 3; role++) ok &= policy.SetDefaultEndpoint(id, role) == 0;   // console, multimedia, communications
             return ok;
@@ -143,13 +143,17 @@ public static class AudioVolume
         int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 
+    // Created through the CLSID rather than "new" on the ComImport class: inside the app that cast fails with an InvalidCastException.
+    private static IMMDeviceEnumerator NewEnumerator() =>
+        (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
+
     private static void DBG(string m) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pear_audio.log"), $"[{DateTime.Now:HH:mm:ss.fff}] {m}{Environment.NewLine}"); } catch { } }
 
     private static IAudioEndpointVolume GetEndpoint(int dataFlow = 0, int role = 1)
     {
         try
         {
-            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+            var enumerator = NewEnumerator();
             int hr = enumerator.GetDefaultAudioEndpoint(dataFlow /*0 = playback, 1 = recording*/, role /*1 = multimedia, 0 = console*/, out var device);
             if (hr != 0 || device == null) { DBG($"GetDefaultAudioEndpoint hr=0x{hr:X} dev={(device == null ? "null" : "ok")} thread={Environment.CurrentManagedThreadId} apt={Thread.CurrentThread.GetApartmentState()}"); return null; }
             var iid = typeof(IAudioEndpointVolume).GUID;
@@ -192,7 +196,7 @@ public static class AudioVolume
         var list = new List<IAudioEndpointVolume>();
         try
         {
-            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+            var enumerator = NewEnumerator();
             if (enumerator.EnumAudioEndpoints(1 /*recording*/, 1 /*active*/, out var devices) != 0 || devices == null) return list;
             devices.GetCount(out uint n);
             var iid = typeof(IAudioEndpointVolume).GUID;
