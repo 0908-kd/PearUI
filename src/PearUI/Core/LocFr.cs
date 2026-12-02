@@ -891,5 +891,11 @@ internal static class LocFr
         ["{0} File"] = "Fichier {0}",
         ["{0} free of {1}"] = "{0} disponibles sur {1}",
         ["{0} items"] = "{0} éléments",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Ce calendrier dépasse 10 Mo.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Un événement récurrent de ce calendrier n'a jamais lieu, certains événements peuvent donc manquer.",
+        ["This calendar took too long to read, so its events aren't shown."] = "La lecture de ce calendrier a pris trop de temps, ses événements ne sont donc pas affichés.",
+        ["Events that repeat every minute or second aren't shown."] = "Les événements qui se répètent chaque minute ou chaque seconde ne sont pas affichés.",
     };
 }

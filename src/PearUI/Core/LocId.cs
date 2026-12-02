@@ -891,5 +891,11 @@ internal static class LocId
         ["{0} File"] = "File {0}",
         ["{0} free of {1}"] = "{0} tersedia dari {1}",
         ["{0} items"] = "{0} item",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Kalender ini lebih besar dari 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Sebuah acara berulang di kalender ini tidak pernah terjadi, jadi beberapa acara mungkin tidak muncul.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Kalender ini terlalu lama dibaca, jadi acaranya tidak ditampilkan.",
+        ["Events that repeat every minute or second aren't shown."] = "Acara yang berulang setiap menit atau detik tidak ditampilkan.",
     };
 }

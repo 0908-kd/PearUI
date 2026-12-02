@@ -892,5 +892,11 @@ internal static class LocJa
         ["{0} File"] = "{0}ファイル",
         ["{0} free of {1}"] = "{1}中{0}が空き",
         ["{0} items"] = "{0}項目",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "このカレンダーは 10 MB を超えています。",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "このカレンダーには一度も発生しない繰り返しイベントがあるため、一部のイベントが表示されない可能性があります。",
+        ["This calendar took too long to read, so its events aren't shown."] = "このカレンダーの読み込みに時間がかかりすぎたため、イベントを表示できません。",
+        ["Events that repeat every minute or second aren't shown."] = "毎分または毎秒繰り返すイベントは表示されません。",
     };
 }

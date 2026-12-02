@@ -891,5 +891,11 @@ internal static class LocIt
         ["{0} File"] = "File {0}",
         ["{0} free of {1}"] = "{0} liberi su {1}",
         ["{0} items"] = "{0} elementi",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Questo calendario supera i 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Un evento ricorrente di questo calendario non si verifica mai, quindi alcuni eventi potrebbero mancare.",
+        ["This calendar took too long to read, so its events aren't shown."] = "La lettura di questo calendario ha richiesto troppo tempo, quindi i suoi eventi non vengono mostrati.",
+        ["Events that repeat every minute or second aren't shown."] = "Gli eventi che si ripetono ogni minuto o ogni secondo non vengono mostrati.",
     };
 }

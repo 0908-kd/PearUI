@@ -891,5 +891,11 @@ internal static class LocNl
         ["{0} File"] = "{0}-bestand",
         ["{0} free of {1}"] = "{0} vrij van {1}",
         ["{0} items"] = "{0} onderdelen",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Deze agenda is groter dan 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Een terugkerende afspraak in deze agenda vindt nooit plaats, dus er kunnen afspraken ontbreken.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Het lezen van deze agenda duurde te lang, dus de afspraken worden niet getoond.",
+        ["Events that repeat every minute or second aren't shown."] = "Afspraken die elke minuut of seconde terugkomen, worden niet getoond.",
     };
 }

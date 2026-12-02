@@ -891,5 +891,11 @@ internal static class LocEs
         ["{0} File"] = "Archivo {0}",
         ["{0} free of {1}"] = "{0} libres de {1}",
         ["{0} items"] = "{0} elementos",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Este calendario ocupa más de 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Un evento periódico de este calendario nunca ocurre, así que es posible que falten algunos eventos.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Este calendario tardó demasiado en leerse, así que no se muestran sus eventos.",
+        ["Events that repeat every minute or second aren't shown."] = "No se muestran los eventos que se repiten cada minuto o cada segundo.",
     };
 }

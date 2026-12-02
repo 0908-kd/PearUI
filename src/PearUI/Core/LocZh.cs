@@ -895,5 +895,11 @@ internal static class LocZh
         ["{0} File"] = "{0} 文件",
         ["{0} free of {1}"] = "可用 {0}，共 {1}",
         ["{0} items"] = "{0} 个项目",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "此日历超过 10 MB。",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "此日历中有一个重复日程从不发生，因此可能缺少部分日程。",
+        ["This calendar took too long to read, so its events aren't shown."] = "读取此日历耗时过长，因此不显示其日程。",
+        ["Events that repeat every minute or second aren't shown."] = "每分钟或每秒重复的日程不会显示。",
     };
 }

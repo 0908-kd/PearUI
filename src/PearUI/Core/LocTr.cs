@@ -892,5 +892,11 @@ internal static class LocTr
         ["{0} File"] = "{0} Dosyası",
         ["{0} free of {1}"] = "{1} içinde {0} boş",
         ["{0} items"] = "{0} öğe",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Bu takvim 10 MB'tan büyük.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Bu takvimdeki yinelenen bir etkinlik hiç gerçekleşmiyor, bu yüzden bazı etkinlikler eksik olabilir.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Bu takvimin okunması çok uzun sürdü, bu yüzden etkinlikleri gösterilmiyor.",
+        ["Events that repeat every minute or second aren't shown."] = "Her dakika veya her saniye yinelenen etkinlikler gösterilmez.",
     };
 }

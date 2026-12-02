@@ -913,5 +913,11 @@ internal static class LocVi
         ["{0} File"] = "Tệp {0}",
         ["{0} free of {1}"] = "Còn trống {0} / {1}",
         ["{0} items"] = "{0} mục",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Lịch này lớn hơn 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Một sự kiện lặp lại trong lịch này không bao giờ diễn ra, nên có thể thiếu một số sự kiện.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Đọc lịch này mất quá nhiều thời gian, nên các sự kiện của lịch không được hiển thị.",
+        ["Events that repeat every minute or second aren't shown."] = "Các sự kiện lặp lại mỗi phút hoặc mỗi giây không được hiển thị.",
     };
 }

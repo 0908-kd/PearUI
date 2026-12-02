@@ -1,0 +1,82 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using PearUI.Core;
+using Xunit;
+
+namespace PearUI.Tests;
+
+/// <summary>
+/// Text added by recent changes must be in every language table, with the same placeholders as the English key (a
+/// missing {1} would drop a value, an extra one would throw in string.Format). Each change adds its keys below.
+/// </summary>
+public class LocTablesTests
+{
+    public static readonly string[] NewKeys =
+    {
+        // calendar link limits (ICalDownload, ICalExpansion)
+        "This calendar is larger than 10 MB.",
+        "A repeating event in this calendar never happens, so some events may be missing.",
+        "This calendar took too long to read, so its events aren't shown.",
+        "Events that repeat every minute or second aren't shown.",
+    };
+
+    [Fact]
+    public void The_calendar_limit_texts_are_the_ones_the_code_shows()
+    {
+        // The key list repeats the English text; the code's constants must match it word for word, or Loc.T misses.
+        Assert.Contains(ICalDownload.TooLargeMessage, NewKeys);
+        Assert.Contains(ICalExpansion.NeverHappensMessage, NewKeys);
+        Assert.Contains(ICalExpansion.TooSlowMessage, NewKeys);
+        Assert.Contains(ICalExpansion.TooFrequentMessage, NewKeys);
+    }
+
+    /// <summary>Every language table (Loc.Languages lists the same 15; Loc itself needs WPF, so they are found by name here).</summary>
+    public static IEnumerable<object[]> Tables() =>
+        new[] { "De", "Es", "Fr", "Hi", "Id", "It", "Ja", "Ko", "Nl", "Pl", "PtBr", "Ru", "Tr", "Vi", "Zh" }.Select(n => new object[] { n });
+
+    private static Dictionary<string, string> Table(string name)
+    {
+        var type = typeof(ICalDownload).Assembly.GetType("PearUI.Core.Loc" + name, throwOnError: true);
+        var field = type.GetField("Strings", BindingFlags.Public | BindingFlags.Static);
+        // A key written twice throws here (the table is a collection initializer), which fails the test as it should.
+        return (Dictionary<string, string>)field.GetValue(null);
+    }
+
+    private static readonly Regex Placeholder = new(@"\{\d+(:[^}]*)?\}", RegexOptions.Compiled);
+
+    private static List<string> Placeholders(string s) =>
+        Placeholder.Matches(s).Select(m => m.Value).OrderBy(v => v, StringComparer.Ordinal).ToList();
+
+    [Fact]
+    public void The_key_list_has_no_duplicates()
+    {
+        Assert.Equal(NewKeys.Length, NewKeys.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Theory]
+    [MemberData(nameof(Tables))]
+    public void Every_new_key_is_translated(string name)
+    {
+        var table = Table(name);
+        var missing = NewKeys.Where(k => !table.ContainsKey(k)).ToList();
+        Assert.True(missing.Count == 0, $"Loc{name} is missing {missing.Count}: " + string.Join(" | ", missing));
+    }
+
+    [Theory]
+    [MemberData(nameof(Tables))]
+    public void Translations_keep_the_placeholders(string name)
+    {
+        var table = Table(name);
+        var wrong = NewKeys.Where(k => table.TryGetValue(k, out var v) && !Placeholders(k).SequenceEqual(Placeholders(v))).ToList();
+        Assert.True(wrong.Count == 0, $"Loc{name} changes the placeholders of: " + string.Join(" | ", wrong));
+    }
+
+    [Theory]
+    [MemberData(nameof(Tables))]
+    public void Translations_are_not_empty(string name)
+    {
+        var table = Table(name);
+        var empty = NewKeys.Where(k => table.TryGetValue(k, out var v) && string.IsNullOrWhiteSpace(v)).ToList();
+        Assert.Empty(empty);
+    }
+}

@@ -25,6 +25,12 @@ public sealed class CalendarPopup : BarPopup
     private bool _loaded;
     private int _loadId;
 
+    // The load still running for a date range. Each open makes a new popup, so this is shared: opening the popup again
+    // (or paging back) while the same range is loading waits for that load instead of expanding every feed again.
+    // Cleared when the calendars change (refresh, add, remove), so those always read afresh.
+    private static Task<CalendarResult> _inflight;
+    private static (DateTime From, DateTime To) _inflightRange;
+
     public CalendarPopup() : base(340)
     {
         var root = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
@@ -74,6 +80,7 @@ public sealed class CalendarPopup : BarPopup
         var refresh = NavButton("", () =>
         {
             ICalFeeds.Refresh();
+            _inflight = null;
             _loaded = false;
             BuildEvents(); // shows "Loading…" until the calendars have been downloaded again
             _ = LoadAsync();
@@ -113,13 +120,20 @@ public sealed class CalendarPopup : BarPopup
         var upcomingEnd = DateTime.Today.AddDays(UpcomingDays);
         if (upcomingEnd > to) to = upcomingEnd;
 
-        var res = await CalendarService.GetEventsAsync(from, to);
+        var res = await GetEventsShared(from, to);
         if (id != _loadId) return;
         _all = res.Events;
         _error = res.Error;
         _loaded = true;
         BuildGrid();
         BuildEvents();
+    }
+
+    private static Task<CalendarResult> GetEventsShared(DateTime from, DateTime to)
+    {
+        if (_inflight is { IsCompleted: false } && _inflightRange == (from, to)) return _inflight;
+        _inflightRange = (from, to);
+        return _inflight = CalendarService.GetEventsAsync(from, to);
     }
 
     private void Navigate(int months)
@@ -299,6 +313,7 @@ public sealed class CalendarPopup : BarPopup
             var remove = TextButton("Remove", () =>
             {
                 ICalFeeds.Remove(f);
+                _inflight = null;
                 _all = new(); _error = null; _selected = null;
                 BuildGrid(); BuildEvents();
                 _ = LoadAsync();
@@ -515,6 +530,7 @@ public sealed class CalendarPopup : BarPopup
             string err = await ICalFeeds.AddAsync(_linkDraft);
             if (err != null) { _addMessage = err; BuildEvents(); return; }
             _adding = false; _addMessage = null; _linkDraft = "";
+            _inflight = null;
             _loaded = false;
             BuildEvents();
             await LoadAsync();

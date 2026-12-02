@@ -891,5 +891,11 @@ internal static class LocKo
         ["{0} File"] = "{0} 파일",
         ["{0} free of {1}"] = "{1} 중 {0} 사용 가능",
         ["{0} items"] = "{0}개 항목",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "이 캘린더는 10MB보다 큽니다.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "이 캘린더에 한 번도 발생하지 않는 반복 일정이 있어 일부 일정이 표시되지 않을 수 있습니다.",
+        ["This calendar took too long to read, so its events aren't shown."] = "이 캘린더를 읽는 데 시간이 너무 오래 걸려 일정을 표시하지 않습니다.",
+        ["Events that repeat every minute or second aren't shown."] = "매분 또는 매초 반복되는 일정은 표시되지 않습니다.",
     };
 }

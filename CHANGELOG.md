@@ -4,6 +4,14 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+- **Clipboard history is never wiped by a file PearUI couldn't read.** If the saved history can't be read when PearUI starts (the file is locked or damaged, for example), PearUI now leaves it untouched for that session and tries again at the next start. It used to save an empty history over it.
+- **Events from calendar links show their real length.** They used to end the moment they started, so an event lasting several days showed only on its first day.
+
+### Security
+- **Clipboard history respects both ways Windows lets an app opt out.** Content an app marks as "don't keep in clipboard history" through either Windows clipboard format is now skipped; before, only one of the two formats was checked. If the clipboard changes while PearUI is reading it, that capture is dropped rather than mixing two copies.
+- **A calendar link can no longer stall or flood the calendar.** A calendar larger than 10 MB is refused with a clear message. A repeating event that never happens, or one that repeats every minute or second, is left out with a note instead of freezing the calendar popup, and reading a calendar gives up after 10 seconds.
+
 ## [1.6.3] - 2026-12-02
 
 ### Added

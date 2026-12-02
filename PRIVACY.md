@@ -1,6 +1,6 @@
 # PearUI Privacy Policy
 
-**Last updated: 27 November 2026**
+**Last updated: 2 December 2026**
 
 PearUI is a free, open-source desktop shell for Windows (a menu bar, Dock, search, All Apps, Control Center, Stage Manager, a terminal and keyboard shortcuts). It is made by Guru Swarupa and its source code is public at <https://github.com/guruswarupa/PearUI>.
 
@@ -14,7 +14,7 @@ To do its job, PearUI uses some information that stays on your device. None of i
 |---|---|---|
 | **Your settings** (theme, pinned Dock apps, shortcuts, folders in All Apps, and so on) | To remember how you set PearUI up | `%APPDATA%\PearUI\settings.json` |
 | **Open windows and running programs** (their titles, names, icons and thumbnails) | To show the Dock, Stage Manager previews, Alt+number window switching and the background-apps list | Memory only (not saved) |
-| **Clipboard history**: text you copy | The clipboard history feature (Win+Shift+V). Text marked by a password manager as "exclude from clipboard history" is never recorded. You can turn the feature off, delete single items, or clear all of it | `%APPDATA%\PearUI\clipboard.dat`, encrypted for your Windows user (DPAPI) |
+| **Clipboard history**: text you copy | The clipboard history feature (Win+Shift+V). Anything an app (a password manager, for example) marks as excluded from clipboard history is never recorded, whichever of Windows' two ways it uses to mark it ("ExcludeClipboardContentFromMonitorProcessing", or "CanIncludeInClipboardHistory" set to 0). You can turn the feature off, delete single items, or clear all of it | `%APPDATA%\PearUI\clipboard.dat`, encrypted for your Windows user (DPAPI) |
 | **Terminal command history**: commands you type in PearUI Terminal | To search your history between sessions | `%APPDATA%\PearUI\terminal-history.json` (plain text). It can be cleared from the terminal's history panel |
 | **Keyboard shortcuts** | PearUI watches key presses to recognise shortcuts such as Win+1 or Alt+Space. It only checks whether a key combination is one of your shortcuts. It does **not** record, store or send what you type | Not saved |
 | **Wi-Fi and Bluetooth status, battery, volume, brightness, now-playing media** | To show them in the menu bar and Control Center, and to let you change them | Read from Windows when needed, not saved |

@@ -891,5 +891,11 @@ internal static class LocDe
         ["{0} File"] = "{0}-Datei",
         ["{0} free of {1}"] = "{0} frei von {1}",
         ["{0} items"] = "{0} Objekte",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Dieser Kalender ist größer als 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Ein wiederkehrender Termin in diesem Kalender findet nie statt, daher fehlen möglicherweise einige Termine.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Das Lesen dieses Kalenders hat zu lange gedauert, daher werden seine Termine nicht angezeigt.",
+        ["Events that repeat every minute or second aren't shown."] = "Termine, die sich jede Minute oder Sekunde wiederholen, werden nicht angezeigt.",
     };
 }

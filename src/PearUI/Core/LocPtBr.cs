@@ -897,5 +897,11 @@ internal static class LocPtBr
         ["{0} File"] = "Arquivo {0}",
         ["{0} free of {1}"] = "{0} livres de {1}",
         ["{0} items"] = "{0} itens",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Este calendário tem mais de 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Um evento recorrente deste calendário nunca acontece, então alguns eventos podem estar faltando.",
+        ["This calendar took too long to read, so its events aren't shown."] = "A leitura deste calendário demorou demais, então os eventos dele não são exibidos.",
+        ["Events that repeat every minute or second aren't shown."] = "Eventos que se repetem a cada minuto ou segundo não são exibidos.",
     };
 }

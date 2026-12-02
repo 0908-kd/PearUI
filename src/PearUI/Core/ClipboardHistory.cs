@@ -19,7 +19,8 @@ public sealed class ClipEntry
 /// <summary>
 /// Remembers text copied to the clipboard (like Maccy) until the user clears it. Entries can be pinned (kept
 /// through "Clear History") or deleted one by one. History is saved to disk encrypted for the current Windows
-/// user (DPAPI), and anything a password manager marks as "exclude from clipboard history" is never recorded.
+/// user (DPAPI), and anything an app (a password manager, say) marks as excluded from clipboard history, by either of
+/// Windows' two formats, is never recorded (see <see cref="ClipExclusion"/>).
 /// </summary>
 public sealed class ClipboardHistory
 {
@@ -31,11 +32,13 @@ public sealed class ClipboardHistory
 
     [DllImport("user32.dll", SetLastError = true)] private static extern bool AddClipboardFormatListener(IntPtr hwnd);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
 
     private readonly List<ClipEntry> _items = new(); // newest first
     private HwndSource _source;
     private string _ignore; // text we put on the clipboard ourselves
     private bool _loaded;
+    private SavedFileState _fileState; // Unreadable: clipboard.dat is kept as it is for this session (see SavedFile)
     private DispatcherTimer _saveTimer;
 
     private static string FilePath => Path.Combine(SettingsStore.Folder, "clipboard.dat");
@@ -88,15 +91,42 @@ public sealed class ClipboardHistory
         {
             try
             {
-                if (Clipboard.ContainsData("ExcludeClipboardContentFromMonitorProcessing")) return;
+                // The opt-out formats and the text must come from the same copy. If the clipboard changes while they
+                // are read, this capture is dropped: the newer copy sends its own update and is checked then.
+                uint sequence = GetClipboardSequenceNumber();
+                if (ClipExclusion.ShouldSkip(Clipboard.ContainsData(ClipExclusion.ExcludeFormat), ReadFormatBytes(ClipExclusion.CanIncludeFormat))) return;
                 if (!Clipboard.ContainsText()) return;
                 var text = Clipboard.GetText();
+                if (GetClipboardSequenceNumber() != sequence) return;
                 if (string.IsNullOrWhiteSpace(text) || text.Length > MaxLength) return;
                 if (text == _ignore) return;
                 Add(text);
                 return;
             }
             catch { await Task.Delay(60); }
+        }
+    }
+
+    /// <summary>
+    /// The first bytes of a clipboard format (enough for a DWORD), or null when it isn't on the clipboard. WPF hands
+    /// registered formats back as a MemoryStream, sometimes as a byte array. Throws while the clipboard is busy (the
+    /// caller tries again, and records nothing if it never succeeds).
+    /// </summary>
+    private static byte[] ReadFormatBytes(string format)
+    {
+        if (!Clipboard.ContainsData(format)) return null;
+        switch (Clipboard.GetData(format))
+        {
+            case byte[] bytes:
+                return bytes;
+            case Stream stream when stream.CanRead:
+                if (stream.CanSeek) stream.Position = 0;
+                var buffer = new byte[16];
+                int total = 0, read;
+                while (total < buffer.Length && (read = stream.Read(buffer, total, buffer.Length - total)) > 0) total += read;
+                return buffer[..total];
+            default:
+                return null;
         }
     }
 
@@ -158,14 +188,19 @@ public sealed class ClipboardHistory
     {
         if (_loaded) return;
         _loaded = true;
-        try
+        _fileState = SavedFile.Load(FilePath, File.Exists, path =>
         {
-            if (!File.Exists(FilePath)) return;
-            var plain = ProtectedData.Unprotect(File.ReadAllBytes(FilePath), null, DataProtectionScope.CurrentUser);
+            var plain = ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser);
             var list = JsonSerializer.Deserialize<List<ClipEntry>>(Encoding.UTF8.GetString(plain));
-            if (list != null) _items.AddRange(list.Where(e => !string.IsNullOrEmpty(e.Text)));
+            if (list != null) _items.AddRange(list.Where(e => e != null && !string.IsNullOrEmpty(e.Text)));
+            return true;
+        });
+        if (!SavedFile.MayOverwrite(_fileState))
+        {
+            // clipboard.dat is there but couldn't be read (locked, damaged, or encrypted for another profile). It is
+            // never overwritten this session, so nothing in it is lost; the next start tries again.
+            _items.Clear();
         }
-        catch { }
     }
 
     private void ScheduleSave()
@@ -185,7 +220,7 @@ public sealed class ClipboardHistory
 
     public void SaveNow()
     {
-        if (!_loaded) return;
+        if (!_loaded || !SavedFile.MayOverwrite(_fileState)) return;
         try
         {
             Directory.CreateDirectory(SettingsStore.Folder);

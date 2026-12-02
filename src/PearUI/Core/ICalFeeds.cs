@@ -3,9 +3,6 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Ical.Net;
-using IcalEvent = Ical.Net.CalendarComponents.CalendarEvent;
-using Ical.Net.DataTypes;
 
 namespace PearUI.Core;
 
@@ -17,11 +14,11 @@ public record ICalFeed(string Name, string Url);
 /// </summary>
 public static class ICalFeeds
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
+    private static readonly HttpClient Http = ICalDownload.CreateClient(); // 25 s and 10 MB limits
     private static string FilePath => Path.Combine(SettingsStore.Folder, "calendars.dat");
 
     private static List<ICalFeed> _feeds;
-    private record Cached(DateTime At, Calendar Cal);
+    private record Cached(DateTime At, ICalParsed Cal);
     private static readonly Dictionary<string, Cached> Cache = new();
 
     public static IReadOnlyList<ICalFeed> Feeds { get { Load(); return _feeds; } }
@@ -74,7 +71,7 @@ public static class ICalFeeds
         try
         {
             var cal = await DownloadAsync(url);
-            string name = cal.Properties.Get<string>("X-WR-CALNAME");
+            string name = cal.Calendar.Properties.Get<string>("X-WR-CALNAME");
             if (string.IsNullOrWhiteSpace(name)) name = new Uri(url).Host;
             _feeds.Add(new ICalFeed(name.Trim(), url));
             Cache[url] = new Cached(DateTime.Now, cal);
@@ -83,7 +80,8 @@ public static class ICalFeeds
         }
         catch (Exception ex)
         {
-            return "Couldn't read that calendar (" + ex.Message.Trim() + "). Check the link and try again.";
+            if (ICalDownload.IsTooLarge(ex)) return Loc.T(ICalDownload.TooLargeMessage);
+            return "Couldn't read that calendar (" + Describe(ex).TrimEnd('.') + "). Check the link and try again.";
         }
     }
 
@@ -98,14 +96,19 @@ public static class ICalFeeds
         Save();
     }
 
-    private static async Task<Calendar> DownloadAsync(string url)
+    private static async Task<ICalParsed> DownloadAsync(string url)
     {
-        string text = await Http.GetStringAsync(url);
-        if (!text.Contains("BEGIN:VCALENDAR", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("not an iCal feed");
-        return await Task.Run(() => Calendar.Load(text));
+        string text = await Http.GetStringAsync(url); // throws when over ICalDownload.MaxBytes
+        return await ICalExpansion.ParseAsync(text, ICalExpansion.DefaultTimeout);
     }
 
-    private static async Task<Calendar> GetCalendarAsync(ICalFeed f)
+    /// <summary>The reason a feed couldn't be read, translated where PearUI has its own words for it.</summary>
+    private static string Describe(Exception ex) =>
+        ICalDownload.IsTooLarge(ex) ? Loc.T(ICalDownload.TooLargeMessage)
+        : ex is TimeoutException ? Loc.T(ICalExpansion.TooSlowMessage) // parsing ran too long (HttpClient's own timeout is a TaskCanceledException)
+        : ex.Message.Trim();
+
+    private static async Task<ICalParsed> GetCalendarAsync(ICalFeed f)
     {
         if (Cache.TryGetValue(f.Url, out var c) && DateTime.Now - c.At < TimeSpan.FromMinutes(10)) return c.Cal;
         var cal = await DownloadAsync(f.Url);
@@ -113,9 +116,10 @@ public static class ICalFeeds
         return cal;
     }
 
-    private static DateTime Local(CalDateTime d) =>
-        d.TzId == null ? d.Value : d.AsUtc.ToLocalTime(); // floating and all-day values are already local wall-clock
-
+    /// <summary>
+    /// Every feed's events in the range. Each feed is bounded (download 25 s and 10 MB, expansion
+    /// <see cref="ICalExpansion.DefaultTimeout"/>), so this always completes; a feed's problem becomes the error text.
+    /// </summary>
     public static async Task<CalendarResult> GetEventsAsync(DateTime from, DateTime to)
     {
         var feeds = Feeds.ToList();
@@ -126,22 +130,14 @@ public static class ICalFeeds
             try
             {
                 var cal = await GetCalendarAsync(f);
-                await Task.Run(() =>
-                {
-                    foreach (var o in cal.GetOccurrences(new CalDateTime(DateTime.SpecifyKind(from, DateTimeKind.Unspecified))).TakeWhile(o => Local(o.Period.StartTime) < to))
-                    {
-                        if (o.Source is not IcalEvent ev) continue;
-                        if (ev.Status == "CANCELLED") continue;
-                        var start = Local(o.Period.StartTime);
-                        var end = o.Period.EndTime == null ? start : Local(o.Period.EndTime);
-                        if (end < from) continue;
-                        bool allDay = !o.Period.StartTime.HasTime;
-                        found.Add(new CalendarEvent(string.IsNullOrWhiteSpace(ev.Summary) ? "(No title)" : ev.Summary.Trim(),
-                            start, end, allDay, ev.Location, f.Name));
-                    }
-                });
+                var res = await ICalExpansion.ExpandAsync(cal, from, to, ICalExpansion.DefaultTimeout);
+                found.AddRange(res.Items.Select(i => new CalendarEvent(i.Subject, i.Start, i.End, i.AllDay, i.Location, f.Name)));
+                if (res.Error != null) error ??= f.Name + ": " + Loc.T(res.Error); // some or all of its events are missing
             }
-            catch (Exception ex) { error ??= "Couldn't update \"" + f.Name + "\" (" + ex.Message.Trim() + ")."; }
+            catch (Exception ex)
+            {
+                error ??= "Couldn't update \"" + f.Name + "\" (" + Describe(ex).TrimEnd('.') + ").";
+            }
             return found;
         });
         var all = (await Task.WhenAll(tasks)).SelectMany(x => x).OrderBy(e => e.Start).ToList();

@@ -892,5 +892,11 @@ internal static class LocPl
         ["{0} File"] = "Plik {0}",
         ["{0} free of {1}"] = "Wolne: {0} z {1}",
         ["{0} items"] = "Elementy: {0}",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Ten kalendarz jest większy niż 10 MB.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Wydarzenie cykliczne w tym kalendarzu nigdy nie występuje, więc może brakować niektórych wydarzeń.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Odczyt tego kalendarza trwał zbyt długo, więc jego wydarzenia nie są wyświetlane.",
+        ["Events that repeat every minute or second aren't shown."] = "Wydarzenia powtarzające się co minutę lub co sekundę nie są wyświetlane.",
     };
 }

@@ -892,5 +892,11 @@ internal static class LocHi
         ["{0} File"] = "{0} फ़ाइल",
         ["{0} free of {1}"] = "{1} में से {0} खाली",
         ["{0} items"] = "{0} आइटम",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "यह कैलेंडर 10 MB से बड़ा है।",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "इस कैलेंडर का एक दोहराया जाने वाला इवेंट कभी नहीं होता, इसलिए कुछ इवेंट छूट सकते हैं।",
+        ["This calendar took too long to read, so its events aren't shown."] = "इस कैलेंडर को पढ़ने में बहुत समय लगा, इसलिए इसके इवेंट नहीं दिखाए गए।",
+        ["Events that repeat every minute or second aren't shown."] = "हर मिनट या हर सेकंड दोहराए जाने वाले इवेंट नहीं दिखाए जाते।",
     };
 }

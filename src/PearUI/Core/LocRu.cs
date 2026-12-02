@@ -892,5 +892,11 @@ internal static class LocRu
         ["{0} File"] = "Файл {0}",
         ["{0} free of {1}"] = "Свободно {0} из {1}",
         ["{0} items"] = "Объектов: {0}",
+
+        // Calendar link limits (ICalDownload, ICalExpansion)
+        ["This calendar is larger than 10 MB."] = "Этот календарь больше 10 МБ.",
+        ["A repeating event in this calendar never happens, so some events may be missing."] = "Повторяющееся событие в этом календаре никогда не наступает, поэтому некоторые события могут отсутствовать.",
+        ["This calendar took too long to read, so its events aren't shown."] = "Чтение этого календаря заняло слишком много времени, поэтому его события не показаны.",
+        ["Events that repeat every minute or second aren't shown."] = "События, повторяющиеся каждую минуту или секунду, не показываются.",
     };
 }
