@@ -106,7 +106,7 @@ internal static class LocVi
         ["Click to open. Right-click or ✕ to quit."] = "Nhấp để mở. Chuột phải hoặc ✕ để thoát.",
         ["Click to pause or play"] = "Nhấp để tạm dừng hoặc phát",
         ["Clipboard history"] = "Lịch sử bảng nhớ tạm",
-        ["Clipboard history (text only, kept until you clear it)"] = "Lịch sử bảng nhớ tạm (chỉ văn bản, giữ cho đến khi bạn xóa)",
+        ["Clipboard history (kept until you clear it)"] = "Lịch sử bảng nhớ tạm (giữ cho đến khi bạn xóa)",
         ["CLOCK"] = "ĐỒNG HỒ",
         ["Close"] = "Đóng",
         ["Close Editor"] = "Đóng trình soạn thảo",
@@ -919,5 +919,20 @@ internal static class LocVi
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Một sự kiện lặp lại trong lịch này không bao giờ diễn ra, nên có thể thiếu một số sự kiện.",
         ["This calendar took too long to read, so its events aren't shown."] = "Đọc lịch này mất quá nhiều thời gian, nên các sự kiện của lịch không được hiển thị.",
         ["Events that repeat every minute or second aren't shown."] = "Các sự kiện lặp lại mỗi phút hoặc mỗi giây không được hiển thị.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Tất cả",
+        ["Text"] = "Văn bản",
+        ["Links"] = "Liên kết",
+        ["Images"] = "Hình ảnh",
+        ["Search clipboard history"] = "Tìm trong lịch sử bảng tạm",
+        ["No text copied yet"] = "Chưa sao chép văn bản nào",
+        ["No links copied yet"] = "Chưa sao chép liên kết nào",
+        ["No images copied yet"] = "Chưa sao chép hình ảnh nào",
+        ["Image {0}×{1}"] = "Hình ảnh {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Hình ảnh, {0} x {1} điểm ảnh",
+        ["Link, {0}"] = "Liên kết, {0}",
+        ["Keep copied images"] = "Giữ hình ảnh đã sao chép",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Được mã hóa, chỉ lưu trên PC này. Mặc định tắt: ảnh chụp màn hình có thể chứa nội dung riêng tư. Tắt tùy chọn này sẽ ngừng lưu hình ảnh mới; hình ảnh đã lưu vẫn còn cho đến khi bạn xóa chúng hoặc xóa lịch sử.",
     };
 }

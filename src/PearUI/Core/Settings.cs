@@ -73,6 +73,8 @@ public class AppSettings
     public bool Clock24Hour { get; set; }
     public bool ShowBatteryPercent { get; set; } = true;
     public bool ClipboardHistory { get; set; } = true;
+    /// <summary>Clipboard history also keeps copied images (encrypted, on this PC only). Off by default: screenshots can be private.</summary>
+    public bool ClipboardImages { get; set; }
     /// <summary>More menu bar items (each can be switched off).</summary>
     public bool MenuBarShowBrightness { get; set; } = true;
     public bool MenuBarShowDisks { get; set; } = true;

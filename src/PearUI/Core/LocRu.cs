@@ -105,7 +105,7 @@ internal static class LocRu
         ["Click to open. Right-click or ✕ to quit."] = "Нажмите, чтобы открыть. Правый щелчок или ✕ — выйти.",
         ["Click to pause or play"] = "Нажмите, чтобы приостановить или воспроизвести",
         ["Clipboard history"] = "История буфера обмена",
-        ["Clipboard history (text only, kept until you clear it)"] = "История буфера обмена (только текст, хранится, пока вы не очистите)",
+        ["Clipboard history (kept until you clear it)"] = "История буфера обмена (хранится, пока вы не очистите)",
         ["CLOCK"] = "ЧАСЫ",
         ["Close"] = "Закрыть",
         ["Close Editor"] = "Закрыть редактор",
@@ -898,5 +898,20 @@ internal static class LocRu
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Повторяющееся событие в этом календаре никогда не наступает, поэтому некоторые события могут отсутствовать.",
         ["This calendar took too long to read, so its events aren't shown."] = "Чтение этого календаря заняло слишком много времени, поэтому его события не показаны.",
         ["Events that repeat every minute or second aren't shown."] = "События, повторяющиеся каждую минуту или секунду, не показываются.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Все",
+        ["Text"] = "Текст",
+        ["Links"] = "Ссылки",
+        ["Images"] = "Изображения",
+        ["Search clipboard history"] = "Поиск в журнале буфера обмена",
+        ["No text copied yet"] = "Текст ещё не копировался",
+        ["No links copied yet"] = "Ссылки ещё не копировались",
+        ["No images copied yet"] = "Изображения ещё не копировались",
+        ["Image {0}×{1}"] = "Изображение {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Изображение, {0} на {1} пикселей",
+        ["Link, {0}"] = "Ссылка, {0}",
+        ["Keep copied images"] = "Сохранять скопированные изображения",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Хранятся в зашифрованном виде только на этом ПК. По умолчанию выключено: снимки экрана могут быть личными. Если выключить, новые изображения перестанут сохраняться; уже сохранённые останутся, пока вы их не удалите или не очистите журнал.",
     };
 }

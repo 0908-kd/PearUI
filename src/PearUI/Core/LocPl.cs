@@ -105,7 +105,7 @@ internal static class LocPl
         ["Click to open. Right-click or ✕ to quit."] = "Kliknij, aby otworzyć. Kliknij prawym przyciskiem lub ✕, aby zamknąć.",
         ["Click to pause or play"] = "Kliknij, aby wstrzymać lub odtworzyć",
         ["Clipboard history"] = "Historia schowka",
-        ["Clipboard history (text only, kept until you clear it)"] = "Historia schowka (tylko tekst, przechowywana do czasu wyczyszczenia)",
+        ["Clipboard history (kept until you clear it)"] = "Historia schowka (przechowywana do czasu wyczyszczenia)",
         ["CLOCK"] = "ZEGAR",
         ["Close"] = "Zamknij",
         ["Close Editor"] = "Zamknij edytor",
@@ -898,5 +898,20 @@ internal static class LocPl
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Wydarzenie cykliczne w tym kalendarzu nigdy nie występuje, więc może brakować niektórych wydarzeń.",
         ["This calendar took too long to read, so its events aren't shown."] = "Odczyt tego kalendarza trwał zbyt długo, więc jego wydarzenia nie są wyświetlane.",
         ["Events that repeat every minute or second aren't shown."] = "Wydarzenia powtarzające się co minutę lub co sekundę nie są wyświetlane.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Wszystko",
+        ["Text"] = "Tekst",
+        ["Links"] = "Linki",
+        ["Images"] = "Obrazy",
+        ["Search clipboard history"] = "Szukaj w historii schowka",
+        ["No text copied yet"] = "Nie skopiowano jeszcze tekstu",
+        ["No links copied yet"] = "Nie skopiowano jeszcze linków",
+        ["No images copied yet"] = "Nie skopiowano jeszcze obrazów",
+        ["Image {0}×{1}"] = "Obraz {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Obraz, {0} na {1} pikseli",
+        ["Link, {0}"] = "Link, {0}",
+        ["Keep copied images"] = "Zachowuj skopiowane obrazy",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Zaszyfrowane, zostają na tym komputerze. Domyślnie wyłączone: zrzuty ekranu mogą być prywatne. Po wyłączeniu nowe obrazy nie są zapisywane; już zapisane zostają, dopóki ich nie usuniesz lub nie wyczyścisz historii.",
     };
 }

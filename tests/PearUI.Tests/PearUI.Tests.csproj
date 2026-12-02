@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\PearUI\Core\ClipClassifier.cs" Link="Linked\ClipClassifier.cs" />
     <Compile Include="..\..\src\PearUI\Core\ClipExclusion.cs" Link="Linked\ClipExclusion.cs" />
     <Compile Include="..\..\src\PearUI\Core\SavedFile.cs" Link="Linked\SavedFile.cs" />
     <Compile Include="..\..\src\PearUI\Core\ICalDownload.cs" Link="Linked\ICalDownload.cs" />

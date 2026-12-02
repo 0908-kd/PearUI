@@ -105,7 +105,7 @@ internal static class LocTr
         ["Click to open. Right-click or ✕ to quit."] = "Açmak için tıklayın. Çıkmak için sağ tıklayın veya ✕’e basın.",
         ["Click to pause or play"] = "Duraklatmak veya oynatmak için tıklayın",
         ["Clipboard history"] = "Pano geçmişi",
-        ["Clipboard history (text only, kept until you clear it)"] = "Pano geçmişi (yalnızca metin, siz temizleyene kadar saklanır)",
+        ["Clipboard history (kept until you clear it)"] = "Pano geçmişi (siz temizleyene kadar saklanır)",
         ["CLOCK"] = "SAAT",
         ["Close"] = "Kapat",
         ["Close Editor"] = "Düzenleyiciyi Kapat",
@@ -898,5 +898,20 @@ internal static class LocTr
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Bu takvimdeki yinelenen bir etkinlik hiç gerçekleşmiyor, bu yüzden bazı etkinlikler eksik olabilir.",
         ["This calendar took too long to read, so its events aren't shown."] = "Bu takvimin okunması çok uzun sürdü, bu yüzden etkinlikleri gösterilmiyor.",
         ["Events that repeat every minute or second aren't shown."] = "Her dakika veya her saniye yinelenen etkinlikler gösterilmez.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Tümü",
+        ["Text"] = "Metin",
+        ["Links"] = "Bağlantılar",
+        ["Images"] = "Görüntüler",
+        ["Search clipboard history"] = "Pano geçmişinde ara",
+        ["No text copied yet"] = "Henüz metin kopyalanmadı",
+        ["No links copied yet"] = "Henüz bağlantı kopyalanmadı",
+        ["No images copied yet"] = "Henüz görüntü kopyalanmadı",
+        ["Image {0}×{1}"] = "Görüntü {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Görüntü, {0} x {1} piksel",
+        ["Link, {0}"] = "Bağlantı, {0}",
+        ["Keep copied images"] = "Kopyalanan görüntüleri sakla",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Şifrelenir ve bu bilgisayarda kalır. Varsayılan olarak kapalıdır: ekran görüntüleri özel olabilir. Kapatınca yeni görüntüler kaydedilmez; zaten kaydedilmiş görüntüler siz silene veya geçmişi temizleyene kadar kalır.",
     };
 }

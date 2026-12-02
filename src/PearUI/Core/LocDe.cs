@@ -104,7 +104,7 @@ internal static class LocDe
         ["Click to open. Right-click or ✕ to quit."] = "Klicken zum Öffnen. Rechtsklick oder ✕ zum Beenden.",
         ["Click to pause or play"] = "Klicken für Pause oder Wiedergabe",
         ["Clipboard history"] = "Zwischenablageverlauf",
-        ["Clipboard history (text only, kept until you clear it)"] = "Zwischenablageverlauf (nur Text, bleibt bis zum Löschen erhalten)",
+        ["Clipboard history (kept until you clear it)"] = "Zwischenablageverlauf (bleibt bis zum Löschen erhalten)",
         ["CLOCK"] = "UHR",
         ["Close"] = "Schließen",
         ["Close Editor"] = "Editor schließen",
@@ -897,5 +897,20 @@ internal static class LocDe
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Ein wiederkehrender Termin in diesem Kalender findet nie statt, daher fehlen möglicherweise einige Termine.",
         ["This calendar took too long to read, so its events aren't shown."] = "Das Lesen dieses Kalenders hat zu lange gedauert, daher werden seine Termine nicht angezeigt.",
         ["Events that repeat every minute or second aren't shown."] = "Termine, die sich jede Minute oder Sekunde wiederholen, werden nicht angezeigt.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Alle",
+        ["Text"] = "Text",
+        ["Links"] = "Links",
+        ["Images"] = "Bilder",
+        ["Search clipboard history"] = "Zwischenablageverlauf durchsuchen",
+        ["No text copied yet"] = "Noch kein Text kopiert",
+        ["No links copied yet"] = "Noch keine Links kopiert",
+        ["No images copied yet"] = "Noch keine Bilder kopiert",
+        ["Image {0}×{1}"] = "Bild {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Bild, {0} mal {1} Pixel",
+        ["Link, {0}"] = "Link, {0}",
+        ["Keep copied images"] = "Kopierte Bilder behalten",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Verschlüsselt, bleibt auf diesem PC. Standardmäßig aus: Bildschirmfotos können privat sein. Wenn Sie dies ausschalten, werden keine neuen Bilder mehr gespeichert; bereits gespeicherte Bilder bleiben, bis Sie sie löschen oder den Verlauf leeren.",
     };
 }

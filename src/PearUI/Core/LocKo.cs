@@ -105,7 +105,7 @@ internal static class LocKo
         ["Click to open. Right-click or ✕ to quit."] = "클릭하여 열기. 오른쪽 클릭 또는 ✕로 종료.",
         ["Click to pause or play"] = "클릭하여 일시 정지 또는 재생",
         ["Clipboard history"] = "클립보드 기록",
-        ["Clipboard history (text only, kept until you clear it)"] = "클립보드 기록 (텍스트만, 지울 때까지 보관)",
+        ["Clipboard history (kept until you clear it)"] = "클립보드 기록 (지울 때까지 보관)",
         ["CLOCK"] = "시계",
         ["Close"] = "닫기",
         ["Close Editor"] = "편집기 닫기",
@@ -897,5 +897,20 @@ internal static class LocKo
         ["A repeating event in this calendar never happens, so some events may be missing."] = "이 캘린더에 한 번도 발생하지 않는 반복 일정이 있어 일부 일정이 표시되지 않을 수 있습니다.",
         ["This calendar took too long to read, so its events aren't shown."] = "이 캘린더를 읽는 데 시간이 너무 오래 걸려 일정을 표시하지 않습니다.",
         ["Events that repeat every minute or second aren't shown."] = "매분 또는 매초 반복되는 일정은 표시되지 않습니다.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "전체",
+        ["Text"] = "텍스트",
+        ["Links"] = "링크",
+        ["Images"] = "이미지",
+        ["Search clipboard history"] = "클립보드 기록 검색",
+        ["No text copied yet"] = "아직 복사한 텍스트가 없습니다",
+        ["No links copied yet"] = "아직 복사한 링크가 없습니다",
+        ["No images copied yet"] = "아직 복사한 이미지가 없습니다",
+        ["Image {0}×{1}"] = "이미지 {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "이미지, {0} x {1} 픽셀",
+        ["Link, {0}"] = "링크, {0}",
+        ["Keep copied images"] = "복사한 이미지 보관",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "암호화되어 이 PC에만 저장됩니다. 스크린샷에는 개인 정보가 있을 수 있어 기본적으로 꺼져 있습니다. 끄면 새 이미지는 더 이상 저장되지 않으며, 이미 저장된 이미지는 삭제하거나 기록을 지울 때까지 남아 있습니다.",
     };
 }

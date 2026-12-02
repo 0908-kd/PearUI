@@ -104,7 +104,7 @@ internal static class LocEs
         ["Click to open. Right-click or ✕ to quit."] = "Clic para abrir. Clic derecho o ✕ para salir.",
         ["Click to pause or play"] = "Clic para pausar o reproducir",
         ["Clipboard history"] = "Historial del portapapeles",
-        ["Clipboard history (text only, kept until you clear it)"] = "Historial del portapapeles (solo texto, se conserva hasta que lo borres)",
+        ["Clipboard history (kept until you clear it)"] = "Historial del portapapeles (se conserva hasta que lo borres)",
         ["CLOCK"] = "RELOJ",
         ["Close"] = "Cerrar",
         ["Close Editor"] = "Cerrar editor",
@@ -897,5 +897,20 @@ internal static class LocEs
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Un evento periódico de este calendario nunca ocurre, así que es posible que falten algunos eventos.",
         ["This calendar took too long to read, so its events aren't shown."] = "Este calendario tardó demasiado en leerse, así que no se muestran sus eventos.",
         ["Events that repeat every minute or second aren't shown."] = "No se muestran los eventos que se repiten cada minuto o cada segundo.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Todo",
+        ["Text"] = "Texto",
+        ["Links"] = "Enlaces",
+        ["Images"] = "Imágenes",
+        ["Search clipboard history"] = "Buscar en el historial del portapapeles",
+        ["No text copied yet"] = "Aún no se ha copiado texto",
+        ["No links copied yet"] = "Aún no se han copiado enlaces",
+        ["No images copied yet"] = "Aún no se han copiado imágenes",
+        ["Image {0}×{1}"] = "Imagen {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Imagen, {0} por {1} píxeles",
+        ["Link, {0}"] = "Enlace, {0}",
+        ["Keep copied images"] = "Guardar las imágenes copiadas",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Cifrado y solo en este PC. Desactivado de forma predeterminada: las capturas de pantalla pueden ser privadas. Al desactivarlo se dejan de guardar imágenes nuevas; las ya guardadas se conservan hasta que las elimines o borres el historial.",
     };
 }

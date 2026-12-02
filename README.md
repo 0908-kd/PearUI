@@ -97,7 +97,7 @@ Right-click a file, folder or empty space in File Explorer or on the desktop for
 
 ### Clipboard history
 
-A clipboard icon in the menu bar (or `Win` + `Shift` + `V`) opens everything you copied. Type to search, click or press `Enter` to paste, and pin the ones you keep using. History stays until you clear it and is saved encrypted for your Windows account.
+A clipboard icon in the menu bar (or `Win` + `Shift` + `V`) opens everything you copied. Type to search, filter by text, links or images, click or press `Enter` to paste, and pin the ones you keep using. History stays until you clear it and is saved encrypted for your Windows account. Copied images are kept only if you turn on **Keep copied images** in Settings → Menu Bar (off by default, since screenshots can be private).
 
 <img src="docs/screenshots/clipboard-history.png" alt="Clipboard history: your recent copies, with a search box, pinning and delete" width="400">
 

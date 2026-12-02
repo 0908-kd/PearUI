@@ -105,7 +105,7 @@ internal static class LocIt
         ["Click to open. Right-click or ✕ to quit."] = "Clic per aprire. Clic destro o ✕ per chiudere.",
         ["Click to pause or play"] = "Clic per mettere in pausa o riprodurre",
         ["Clipboard history"] = "Cronologia degli appunti",
-        ["Clipboard history (text only, kept until you clear it)"] = "Cronologia degli appunti (solo testo, conservata finché non la cancelli)",
+        ["Clipboard history (kept until you clear it)"] = "Cronologia degli appunti (conservata finché non la cancelli)",
         ["CLOCK"] = "OROLOGIO",
         ["Close"] = "Chiudi",
         ["Close Editor"] = "Chiudi editor",
@@ -897,5 +897,20 @@ internal static class LocIt
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Un evento ricorrente di questo calendario non si verifica mai, quindi alcuni eventi potrebbero mancare.",
         ["This calendar took too long to read, so its events aren't shown."] = "La lettura di questo calendario ha richiesto troppo tempo, quindi i suoi eventi non vengono mostrati.",
         ["Events that repeat every minute or second aren't shown."] = "Gli eventi che si ripetono ogni minuto o ogni secondo non vengono mostrati.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Tutto",
+        ["Text"] = "Testo",
+        ["Links"] = "Link",
+        ["Images"] = "Immagini",
+        ["Search clipboard history"] = "Cerca nella cronologia degli appunti",
+        ["No text copied yet"] = "Nessun testo copiato finora",
+        ["No links copied yet"] = "Nessun link copiato finora",
+        ["No images copied yet"] = "Nessuna immagine copiata finora",
+        ["Image {0}×{1}"] = "Immagine {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Immagine, {0} per {1} pixel",
+        ["Link, {0}"] = "Link, {0}",
+        ["Keep copied images"] = "Conserva le immagini copiate",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Cifrate, restano su questo PC. Disattivato per impostazione predefinita: gli screenshot possono essere privati. Disattivandolo non vengono più salvate nuove immagini; quelle già salvate restano finché non le elimini o cancelli la cronologia.",
     };
 }

@@ -11,8 +11,17 @@ namespace PearUI.Tests;
 /// </summary>
 public class LocTablesTests
 {
+    private static readonly string Times = ((char)0xD7).ToString();      // the multiplication sign, as in ClipboardPopup
+
     public static readonly string[] NewKeys =
     {
+        // clipboard history: filters and images
+        "All", "Text", "Links", "Images", "Search clipboard history",
+        "No text copied yet", "No links copied yet", "No images copied yet",
+        "Image {0}" + Times + "{1}", "Image, {0} by {1} pixels", "Link, {0}",
+        "Clipboard history (kept until you clear it)", "Keep copied images",
+        "Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history.",
+
         // calendar link limits (ICalDownload, ICalExpansion)
         "This calendar is larger than 10 MB.",
         "A repeating event in this calendar never happens, so some events may be missing.",

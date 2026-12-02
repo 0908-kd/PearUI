@@ -105,7 +105,7 @@ internal static class LocJa
         ["Click to open. Right-click or ✕ to quit."] = "クリックで開く。右クリックまたは✕で終了。",
         ["Click to pause or play"] = "クリックで一時停止／再生",
         ["Clipboard history"] = "クリップボード履歴",
-        ["Clipboard history (text only, kept until you clear it)"] = "クリップボード履歴（テキストのみ、消去するまで保持）",
+        ["Clipboard history (kept until you clear it)"] = "クリップボード履歴（消去するまで保持）",
         ["CLOCK"] = "時計",
         ["Close"] = "閉じる",
         ["Close Editor"] = "エディタを閉じる",
@@ -898,5 +898,20 @@ internal static class LocJa
         ["A repeating event in this calendar never happens, so some events may be missing."] = "このカレンダーには一度も発生しない繰り返しイベントがあるため、一部のイベントが表示されない可能性があります。",
         ["This calendar took too long to read, so its events aren't shown."] = "このカレンダーの読み込みに時間がかかりすぎたため、イベントを表示できません。",
         ["Events that repeat every minute or second aren't shown."] = "毎分または毎秒繰り返すイベントは表示されません。",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "すべて",
+        ["Text"] = "テキスト",
+        ["Links"] = "リンク",
+        ["Images"] = "画像",
+        ["Search clipboard history"] = "クリップボード履歴を検索",
+        ["No text copied yet"] = "まだテキストはコピーされていません",
+        ["No links copied yet"] = "まだリンクはコピーされていません",
+        ["No images copied yet"] = "まだ画像はコピーされていません",
+        ["Image {0}×{1}"] = "画像 {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "画像、{0} × {1} ピクセル",
+        ["Link, {0}"] = "リンク、{0}",
+        ["Keep copied images"] = "コピーした画像を保存",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "暗号化され、このPCにのみ保存されます。スクリーンショットには個人的な内容が含まれることがあるため、初期設定ではオフです。オフにすると新しい画像は保存されなくなります。保存済みの画像は、削除するか履歴を消去するまで残ります。",
     };
 }

@@ -106,7 +106,7 @@ internal static class LocPtBr
         ["Click to open. Right-click or ✕ to quit."] = "Clique para abrir. Clique com o botão direito ou em ✕ para sair.",
         ["Click to pause or play"] = "Clique para pausar ou reproduzir",
         ["Clipboard history"] = "Histórico da área de transferência",
-        ["Clipboard history (text only, kept until you clear it)"] = "Histórico da área de transferência (somente texto, mantido até você limpar)",
+        ["Clipboard history (kept until you clear it)"] = "Histórico da área de transferência (mantido até você limpar)",
         ["CLOCK"] = "RELÓGIO",
         ["Close"] = "Fechar",
         ["Close Editor"] = "Fechar editor",
@@ -903,5 +903,20 @@ internal static class LocPtBr
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Um evento recorrente deste calendário nunca acontece, então alguns eventos podem estar faltando.",
         ["This calendar took too long to read, so its events aren't shown."] = "A leitura deste calendário demorou demais, então os eventos dele não são exibidos.",
         ["Events that repeat every minute or second aren't shown."] = "Eventos que se repetem a cada minuto ou segundo não são exibidos.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Tudo",
+        ["Text"] = "Texto",
+        ["Links"] = "Links",
+        ["Images"] = "Imagens",
+        ["Search clipboard history"] = "Pesquisar no histórico da área de transferência",
+        ["No text copied yet"] = "Nenhum texto copiado ainda",
+        ["No links copied yet"] = "Nenhum link copiado ainda",
+        ["No images copied yet"] = "Nenhuma imagem copiada ainda",
+        ["Image {0}×{1}"] = "Imagem {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Imagem, {0} por {1} pixels",
+        ["Link, {0}"] = "Link, {0}",
+        ["Keep copied images"] = "Guardar imagens copiadas",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Criptografadas, ficam neste PC. Desativado por padrão: capturas de tela podem ser privadas. Desativar isto para de salvar imagens novas; as já salvas ficam até você apagá-las ou limpar o histórico.",
     };
 }

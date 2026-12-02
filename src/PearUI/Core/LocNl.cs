@@ -103,7 +103,7 @@ internal static class LocNl
         ["Click to open. Right-click or ✕ to quit."] = "Klik om te openen. Klik met de rechtermuisknop of op ✕ om te stoppen.",
         ["Click to pause or play"] = "Klik om te pauzeren of af te spelen",
         ["Clipboard history"] = "Klembordgeschiedenis",
-        ["Clipboard history (text only, kept until you clear it)"] = "Klembordgeschiedenis (alleen tekst, bewaard tot je het wist)",
+        ["Clipboard history (kept until you clear it)"] = "Klembordgeschiedenis (bewaard tot je het wist)",
         ["CLOCK"] = "KLOK",
         ["Close"] = "Sluit",
         ["Close Editor"] = "Editor sluiten",
@@ -897,5 +897,20 @@ internal static class LocNl
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Een terugkerende afspraak in deze agenda vindt nooit plaats, dus er kunnen afspraken ontbreken.",
         ["This calendar took too long to read, so its events aren't shown."] = "Het lezen van deze agenda duurde te lang, dus de afspraken worden niet getoond.",
         ["Events that repeat every minute or second aren't shown."] = "Afspraken die elke minuut of seconde terugkomen, worden niet getoond.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Alles",
+        ["Text"] = "Tekst",
+        ["Links"] = "Links",
+        ["Images"] = "Afbeeldingen",
+        ["Search clipboard history"] = "Zoek in klembordgeschiedenis",
+        ["No text copied yet"] = "Nog geen tekst gekopieerd",
+        ["No links copied yet"] = "Nog geen links gekopieerd",
+        ["No images copied yet"] = "Nog geen afbeeldingen gekopieerd",
+        ["Image {0}×{1}"] = "Afbeelding {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Afbeelding, {0} bij {1} pixels",
+        ["Link, {0}"] = "Link, {0}",
+        ["Keep copied images"] = "Gekopieerde afbeeldingen bewaren",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Versleuteld, blijft op deze pc. Standaard uit: schermafbeeldingen kunnen privé zijn. Als je dit uitzet, worden geen nieuwe afbeeldingen meer bewaard; al bewaarde afbeeldingen blijven tot je ze verwijdert of de geschiedenis wist.",
     };
 }

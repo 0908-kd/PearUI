@@ -103,7 +103,7 @@ internal static class LocFr
         ["Click to open. Right-click or ✕ to quit."] = "Cliquez pour ouvrir. Clic droit ou ✕ pour quitter.",
         ["Click to pause or play"] = "Cliquez pour mettre en pause ou lire",
         ["Clipboard history"] = "Historique du presse-papiers",
-        ["Clipboard history (text only, kept until you clear it)"] = "Historique du presse-papiers (texte uniquement, conservé jusqu’à ce que vous l’effaciez)",
+        ["Clipboard history (kept until you clear it)"] = "Historique du presse-papiers (conservé jusqu’à ce que vous l’effaciez)",
         ["CLOCK"] = "HORLOGE",
         ["Close"] = "Fermer",
         ["Close Editor"] = "Fermer l’éditeur",
@@ -897,5 +897,20 @@ internal static class LocFr
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Un événement récurrent de ce calendrier n'a jamais lieu, certains événements peuvent donc manquer.",
         ["This calendar took too long to read, so its events aren't shown."] = "La lecture de ce calendrier a pris trop de temps, ses événements ne sont donc pas affichés.",
         ["Events that repeat every minute or second aren't shown."] = "Les événements qui se répètent chaque minute ou chaque seconde ne sont pas affichés.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Tout",
+        ["Text"] = "Texte",
+        ["Links"] = "Liens",
+        ["Images"] = "Images",
+        ["Search clipboard history"] = "Rechercher dans l’historique du presse-papiers",
+        ["No text copied yet"] = "Aucun texte copié pour l’instant",
+        ["No links copied yet"] = "Aucun lien copié pour l’instant",
+        ["No images copied yet"] = "Aucune image copiée pour l’instant",
+        ["Image {0}×{1}"] = "Image {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Image, {0} sur {1} pixels",
+        ["Link, {0}"] = "Lien, {0}",
+        ["Keep copied images"] = "Conserver les images copiées",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Chiffrées, elles restent sur ce PC. Désactivé par défaut : les captures d’écran peuvent être privées. Si vous désactivez cette option, les nouvelles images ne sont plus enregistrées ; celles déjà enregistrées restent jusqu’à ce que vous les supprimiez ou effaciez l’historique.",
     };
 }

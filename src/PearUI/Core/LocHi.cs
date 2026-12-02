@@ -105,7 +105,7 @@ internal static class LocHi
         ["Click to open. Right-click or ✕ to quit."] = "खोलने के लिए क्लिक करें। बंद करने के लिए राइट-क्लिक करें या ✕ दबाएँ।",
         ["Click to pause or play"] = "रोकने या चलाने के लिए क्लिक करें",
         ["Clipboard history"] = "क्लिपबोर्ड इतिहास",
-        ["Clipboard history (text only, kept until you clear it)"] = "क्लिपबोर्ड इतिहास (केवल टेक्स्ट, आपके साफ़ करने तक रखा जाता है)",
+        ["Clipboard history (kept until you clear it)"] = "क्लिपबोर्ड इतिहास (आपके साफ़ करने तक रखा जाता है)",
         ["CLOCK"] = "घड़ी",
         ["Close"] = "बंद करें",
         ["Close Editor"] = "एडिटर बंद करें",
@@ -898,5 +898,20 @@ internal static class LocHi
         ["A repeating event in this calendar never happens, so some events may be missing."] = "इस कैलेंडर का एक दोहराया जाने वाला इवेंट कभी नहीं होता, इसलिए कुछ इवेंट छूट सकते हैं।",
         ["This calendar took too long to read, so its events aren't shown."] = "इस कैलेंडर को पढ़ने में बहुत समय लगा, इसलिए इसके इवेंट नहीं दिखाए गए।",
         ["Events that repeat every minute or second aren't shown."] = "हर मिनट या हर सेकंड दोहराए जाने वाले इवेंट नहीं दिखाए जाते।",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "सभी",
+        ["Text"] = "टेक्स्ट",
+        ["Links"] = "लिंक",
+        ["Images"] = "चित्र",
+        ["Search clipboard history"] = "क्लिपबोर्ड इतिहास खोजें",
+        ["No text copied yet"] = "अभी तक कोई टेक्स्ट कॉपी नहीं किया गया",
+        ["No links copied yet"] = "अभी तक कोई लिंक कॉपी नहीं किया गया",
+        ["No images copied yet"] = "अभी तक कोई चित्र कॉपी नहीं किया गया",
+        ["Image {0}×{1}"] = "चित्र {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "चित्र, {0} गुणा {1} पिक्सेल",
+        ["Link, {0}"] = "लिंक, {0}",
+        ["Keep copied images"] = "कॉपी किए गए चित्र रखें",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "एन्क्रिप्टेड, इसी PC पर रहते हैं। डिफ़ॉल्ट रूप से बंद: स्क्रीनशॉट निजी हो सकते हैं। इसे बंद करने पर नए चित्र सहेजे नहीं जाते; पहले से सहेजे गए चित्र तब तक रहते हैं जब तक आप उन्हें हटा न दें या इतिहास साफ़ न कर दें।",
     };
 }

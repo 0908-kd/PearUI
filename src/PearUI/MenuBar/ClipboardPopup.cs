@@ -1,20 +1,35 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using PearUI.Core;
 using PearUI.Shell;
 
 namespace PearUI.MenuBar;
 
-/// <summary>Maccy-style clipboard history: type to search, click or press Enter / Ctrl+1…9 to paste.</summary>
+/// <summary>Maccy-style clipboard history: type to search, click or press Enter / Ctrl+1…9 to paste.
+/// All / Text / Links / Images narrow the list (Ctrl+Tab and Ctrl+Shift+Tab switch between them).</summary>
 public sealed class ClipboardPopup : BarPopup
 {
+    private const double ThumbSize = 40; // image rows show a thumbnail this big (DIPs)
+    private static readonly string Times = ((char)0xD7).ToString(); // the multiplication sign, as in 1920x1080
+    private static readonly string PhotoGlyph = ((char)0xE91B).ToString(); // Segoe Fluent Icons "Photo", while a thumbnail loads
+
     private readonly IntPtr _target; // window that had focus before the popup opened
     private readonly TextBox _search = new();
     private readonly StackPanel _list = new();
     private readonly ScrollViewer _scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 330 };
     private readonly List<(Border Row, ClipEntry Entry)> _rows = new();
+    private readonly List<(RadioButton Button, ClipKind? Kind)> _filters = new();
+    // Thumbnails decoded for this popup, by image id. Dropped when it closes, so no bitmap outlives the popup.
+    private readonly Dictionary<string, Task<BitmapSource>> _thumbs = new();
+    private ClipKind? _filter; // null = All
+    private bool _closed;
     private int _hot = -1;
 
     public ClipboardPopup(IntPtr target) : base(380)
@@ -29,6 +44,7 @@ public sealed class ClipboardPopup : BarPopup
         _search.SetResourceReference(Control.BackgroundProperty, "Brush.Field");
         _search.SetResourceReference(Control.ForegroundProperty, "Brush.Text");
         _search.SetResourceReference(TextBox.CaretBrushProperty, "Brush.Text");
+        AutomationProperties.SetName(_search, Loc.T("Search clipboard history")); // the hint below is not its label
         var searchBox = new Border { CornerRadius = new CornerRadius(6), Margin = new Thickness(8, 8, 8, 4) };
         searchBox.SetResourceReference(Border.BackgroundProperty, "Brush.Field");
         var hint = new TextBlock
@@ -51,6 +67,7 @@ public sealed class ClipboardPopup : BarPopup
 
         var root = new StackPanel();
         root.Children.Add(searchBox);
+        root.Children.Add(BuildFilters());
         root.Children.Add(new Border { Height = 4 });
         root.Children.Add(_scroll);
         root.Children.Add(sep);
@@ -63,6 +80,95 @@ public sealed class ClipboardPopup : BarPopup
 
     protected override void OnShown() => Dispatcher.BeginInvoke(() => _search.Focus(), System.Windows.Threading.DispatcherPriority.Input);
 
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        _thumbs.Clear();
+        _rows.Clear();
+        _list.Children.Clear(); // lets the thumbnails go with the rows
+        base.OnClosed(e);
+    }
+
+    // ---------- filters ----------
+    /// <summary>
+    /// All / Text / Links / Images as one segmented control under the search box (Images only while copied images are
+    /// kept). The segments never take focus, so typing stays in the search box; Ctrl+Tab and Ctrl+Shift+Tab move along.
+    /// </summary>
+    private Border BuildFilters()
+    {
+        bool images = SettingsStore.Current.ClipboardImages;
+        var bar = new UniformGrid { Rows = 1, Columns = images ? 4 : 3 };
+        AddFilter(bar, Loc.T("All"), null);
+        AddFilter(bar, Loc.T("Text"), ClipKind.Text);
+        AddFilter(bar, Loc.T("Links"), ClipKind.Link);
+        if (images) AddFilter(bar, Loc.T("Images"), ClipKind.Image);
+        UpdateFilterLook();
+        var box = new Border { Child = bar, CornerRadius = new CornerRadius(6), Padding = new Thickness(2), Margin = new Thickness(8, 2, 8, 2) };
+        box.SetResourceReference(Border.BackgroundProperty, "Brush.Field");
+        return box;
+    }
+
+    private void AddFilter(Panel bar, string label, ClipKind? kind)
+    {
+        var button = new RadioButton
+        {
+            Content = label, Template = FilterTemplate, Focusable = false, FontSize = 12, MinHeight = 24,
+            Padding = new Thickness(8, 3, 8, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent,
+            IsChecked = kind == _filter, // set before Checked is hooked: the first list is built by the constructor
+        };
+        AutomationProperties.SetName(button, label);
+        button.Checked += (_, _) => { _filter = kind; UpdateFilterLook(); Rebuild(); };
+        button.MouseEnter += (_, _) => UpdateFilterLook();
+        button.MouseLeave += (_, _) => UpdateFilterLook();
+        _filters.Add((button, kind));
+        bar.Children.Add(button);
+    }
+
+    /// <summary>The chosen filter is filled with the accent colour and bold, so colour is not the only sign.</summary>
+    private void UpdateFilterLook()
+    {
+        foreach (var (button, _) in _filters)
+        {
+            bool on = button.IsChecked == true;
+            if (on) button.SetResourceReference(Control.BackgroundProperty, "Brush.Accent");
+            else if (button.IsMouseOver) button.SetResourceReference(Control.BackgroundProperty, "Brush.Hover");
+            else button.Background = Brushes.Transparent;
+            button.SetResourceReference(Control.ForegroundProperty, on ? "Brush.AccentText" : "Brush.Text");
+            button.FontWeight = on ? FontWeights.Bold : FontWeights.Normal;
+        }
+    }
+
+    private void CycleFilter(int delta)
+    {
+        int i = _filters.FindIndex(f => f.Button.IsChecked == true);
+        _filters[(Math.Max(i, 0) + delta + _filters.Count) % _filters.Count].Button.IsChecked = true; // Checked rebuilds
+    }
+
+    private static readonly ControlTemplate FilterTemplate = MakeFilterTemplate();
+
+    private static ControlTemplate MakeFilterTemplate()
+    {
+        var t = new ControlTemplate(typeof(RadioButton));
+        var bd = new FrameworkElementFactory(typeof(Border));
+        bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+        bd.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
+        bd.SetValue(Border.PaddingProperty, new TemplateBindingExtension(PaddingProperty));
+        var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+        cp.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        cp.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        bd.AppendChild(cp);
+        t.VisualTree = bd;
+        return t;
+    }
+
+    private string EmptyText() => _filter switch
+    {
+        ClipKind.Text => Loc.T("No text copied yet"),
+        ClipKind.Link => Loc.T("No links copied yet"),
+        ClipKind.Image => Loc.T("No images copied yet"),
+        _ => "Nothing copied yet",
+    };
+
     private void Rebuild()
     {
         double offset = _scroll.VerticalOffset;
@@ -71,13 +177,15 @@ public sealed class ClipboardPopup : BarPopup
         _hot = -1;
         string q = _search.Text.Trim();
         var items = ClipboardHistory.Instance.Items
-            .Where(t => q.Length == 0 || t.Text.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            .Where(t => _filter == null || t.Kind == _filter)
+            .Where(t => q.Length == 0 || (!t.IsImage && t.Text.Contains(q, StringComparison.CurrentCultureIgnoreCase))) // search reads text only
+            .ToList();
 
         if (items.Count == 0)
         {
             _list.Children.Add(new TextBlock
             {
-                Text = q.Length == 0 ? "Nothing copied yet" : "No matches", Opacity = 0.5, FontSize = 13,
+                Text = q.Length == 0 ? EmptyText() : "No matches", Opacity = 0.5, FontSize = 13,
                 Margin = new Thickness(14, 8, 14, 8),
             });
             return;
@@ -126,7 +234,9 @@ public sealed class ClipboardPopup : BarPopup
 
         var marker = new TextBlock { Text = entry.Pinned ? "\uE840" : "", FontSize = 11, Width = entry.Pinned ? 18 : 0, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.9 };
         marker.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icons");
-        var text = new TextBlock { Text = Preview(entry.Text), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, ToolTip = Tip(entry.Text) };
+        FrameworkElement text = entry.IsImage
+            ? MakeImageContent(entry)
+            : new TextBlock { Text = Preview(entry.Text), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, ToolTip = Tip(entry.Text) };
         var g = new TextBlock { Text = hint ?? "", FontSize = 12, Opacity = 0.5, Margin = new Thickness(12, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
@@ -147,15 +257,65 @@ public sealed class ClipboardPopup : BarPopup
         grid.Children.Add(g);
         grid.Children.Add(buttons);
 
-        var row = new Border
+        var row = new ClipRow(() => Paste(entry))
         {
             Child = grid, CornerRadius = new CornerRadius(5), Margin = new Thickness(5, 0, 5, 0),
             Padding = new Thickness(9, 3, 6, 3), Background = Brushes.Transparent, MinHeight = 28,
         };
+        AutomationProperties.SetName(row, entry.Kind switch
+        {
+            ClipKind.Image => Loc.F("Image, {0} by {1} pixels", entry.Width, entry.Height),
+            ClipKind.Link => Loc.F("Link, {0}", Preview(entry.Text)),
+            _ => Preview(entry.Text),
+        });
         row.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Brush.Text");
         row.MouseEnter += (_, _) => { int i = _rows.FindIndex(x => x.Row == row); if (i >= 0) SetHot(i); };
         row.MouseLeftButtonUp += (_, _) => Paste(entry);
         return row;
+    }
+
+    /// <summary>A thumbnail (decoded off the UI thread, small) and "Image 1920x1080".</summary>
+    private FrameworkElement MakeImageContent(ClipEntry entry)
+    {
+        // DownOnly: a small image (an icon) stays sharp at its own size instead of being blown up to the box.
+        var picture = new Image { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, MaxWidth = ThumbSize, MaxHeight = ThumbSize };
+        var placeholder = new TextBlock { Text = PhotoGlyph, FontSize = 16, Opacity = 0.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        placeholder.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icons");
+        var frame = new Grid();
+        frame.Children.Add(placeholder);
+        frame.Children.Add(picture);
+        var thumb = new Border { Width = ThumbSize, Height = ThumbSize, CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = frame };
+        thumb.SetResourceReference(Border.BackgroundProperty, "Brush.Field");
+
+        var label = new TextBlock
+        {
+            Text = Loc.F("Image {0}" + Times + "{1}", entry.Width, entry.Height), FontSize = 13, Margin = new Thickness(10, 0, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
+        };
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
+        panel.Children.Add(thumb);
+        panel.Children.Add(label);
+        _ = ShowThumbnailAsync(entry, picture, placeholder);
+        return panel;
+    }
+
+    private async Task ShowThumbnailAsync(ClipEntry entry, Image picture, TextBlock placeholder)
+    {
+        string id = entry.ImageId;
+        if (!_thumbs.TryGetValue(id, out var load))
+        {
+            // Decode just enough pixels for the box on this screen: its longer side fills ThumbSize.
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            double longer = Math.Max(1, Math.Max(entry.Width, entry.Height));
+            int width = (int)Math.Ceiling(ThumbSize * scale * Math.Max(1, entry.Width) / longer);
+            width = Math.Clamp(width, 1, Math.Max(1, entry.Width));
+            load = Task.Run(() => ClipImageStore.LoadThumbnail(id, width));
+            _thumbs[id] = load;
+        }
+        var bitmap = await load;
+        if (_closed || bitmap == null) return; // missing file: the placeholder glyph stays
+        picture.Source = bitmap;
+        placeholder.Visibility = Visibility.Collapsed;
     }
 
     private static string Tip(string text) => text.Length > 600 ? text[..600] + "…" : text;
@@ -224,6 +384,12 @@ public sealed class ClipboardPopup : BarPopup
     private void OnKey(object sender, KeyEventArgs e)
     {
         bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        if (ctrl && e.Key == Key.Tab) // next / previous filter; focus stays in the search box
+        {
+            CycleFilter((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
+            e.Handled = true;
+            return;
+        }
         if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D9)
         {
             int i = e.Key - Key.D1;
@@ -250,5 +416,23 @@ public sealed class ClipboardPopup : BarPopup
         CloseMenu();
         if (!ClipboardHistory.Instance.Restore(entry)) return;
         Keys.SendTo(_target, Keys.Ctrl, (byte)'V'); // back to the app you were in, then paste
+    }
+
+    /// <summary>A history row that screen readers can find and invoke: a plain Border has no automation peer, so its
+    /// AutomationProperties.Name would never be read.</summary>
+    private sealed class ClipRow : Border
+    {
+        public ClipRow(Action invoke) => Invoke = invoke;
+        public Action Invoke { get; }
+        protected override AutomationPeer OnCreateAutomationPeer() => new ClipRowPeer(this);
+    }
+
+    private sealed class ClipRowPeer : FrameworkElementAutomationPeer, IInvokeProvider
+    {
+        public ClipRowPeer(ClipRow owner) : base(owner) { }
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ListItem;
+        protected override string GetClassNameCore() => "ClipboardHistoryRow";
+        public override object GetPattern(PatternInterface pattern) => pattern == PatternInterface.Invoke ? this : base.GetPattern(pattern);
+        void IInvokeProvider.Invoke() => ((ClipRow)Owner).Invoke();
     }
 }

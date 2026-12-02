@@ -105,7 +105,7 @@ internal static class LocId
         ["Click to open. Right-click or ✕ to quit."] = "Klik untuk membuka. Klik kanan atau ✕ untuk keluar.",
         ["Click to pause or play"] = "Klik untuk jeda atau putar",
         ["Clipboard history"] = "Riwayat papan klip",
-        ["Clipboard history (text only, kept until you clear it)"] = "Riwayat papan klip (hanya teks, disimpan sampai Anda menghapusnya)",
+        ["Clipboard history (kept until you clear it)"] = "Riwayat papan klip (disimpan sampai Anda menghapusnya)",
         ["CLOCK"] = "JAM",
         ["Close"] = "Tutup",
         ["Close Editor"] = "Tutup Editor",
@@ -897,5 +897,20 @@ internal static class LocId
         ["A repeating event in this calendar never happens, so some events may be missing."] = "Sebuah acara berulang di kalender ini tidak pernah terjadi, jadi beberapa acara mungkin tidak muncul.",
         ["This calendar took too long to read, so its events aren't shown."] = "Kalender ini terlalu lama dibaca, jadi acaranya tidak ditampilkan.",
         ["Events that repeat every minute or second aren't shown."] = "Acara yang berulang setiap menit atau detik tidak ditampilkan.",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "Semua",
+        ["Text"] = "Teks",
+        ["Links"] = "Tautan",
+        ["Images"] = "Gambar",
+        ["Search clipboard history"] = "Cari riwayat papan klip",
+        ["No text copied yet"] = "Belum ada teks yang disalin",
+        ["No links copied yet"] = "Belum ada tautan yang disalin",
+        ["No images copied yet"] = "Belum ada gambar yang disalin",
+        ["Image {0}×{1}"] = "Gambar {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "Gambar, {0} kali {1} piksel",
+        ["Link, {0}"] = "Tautan, {0}",
+        ["Keep copied images"] = "Simpan gambar yang disalin",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Terenkripsi, tetap di PC ini. Mati secara default: tangkapan layar bisa bersifat pribadi. Mematikan ini menghentikan penyimpanan gambar baru; gambar yang sudah tersimpan tetap ada sampai Anda menghapusnya atau membersihkan riwayat.",
     };
 }

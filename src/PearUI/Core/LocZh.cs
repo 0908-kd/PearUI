@@ -105,7 +105,7 @@ internal static class LocZh
         ["Click to open. Right-click or ✕ to quit."] = "点击打开。右键单击或点击 ✕ 退出。",
         ["Click to pause or play"] = "点击暂停或播放",
         ["Clipboard history"] = "剪贴板历史记录",
-        ["Clipboard history (text only, kept until you clear it)"] = "剪贴板历史记录（仅文本，保留到你清除为止）",
+        ["Clipboard history (kept until you clear it)"] = "剪贴板历史记录（保留到你清除为止）",
         ["CLOCK"] = "时钟",
         ["Close"] = "关闭",
         ["Close Editor"] = "关闭编辑器",
@@ -901,5 +901,20 @@ internal static class LocZh
         ["A repeating event in this calendar never happens, so some events may be missing."] = "此日历中有一个重复日程从不发生，因此可能缺少部分日程。",
         ["This calendar took too long to read, so its events aren't shown."] = "读取此日历耗时过长，因此不显示其日程。",
         ["Events that repeat every minute or second aren't shown."] = "每分钟或每秒重复的日程不会显示。",
+
+        // Clipboard history filters and images (Settings: Menu Bar)
+        ["All"] = "全部",
+        ["Text"] = "文本",
+        ["Links"] = "链接",
+        ["Images"] = "图像",
+        ["Search clipboard history"] = "搜索剪贴板历史记录",
+        ["No text copied yet"] = "尚未拷贝文本",
+        ["No links copied yet"] = "尚未拷贝链接",
+        ["No images copied yet"] = "尚未拷贝图像",
+        ["Image {0}×{1}"] = "图像 {0}×{1}",
+        ["Image, {0} by {1} pixels"] = "图像，{0} × {1} 像素",
+        ["Link, {0}"] = "链接，{0}",
+        ["Keep copied images"] = "保留拷贝的图像",
+        ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "已加密，仅保存在这台电脑上。默认关闭：截图可能包含隐私内容。关闭后不再保存新图像；已保存的图像会保留，直到你删除它们或清除历史记录。",
     };
 }
