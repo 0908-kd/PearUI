@@ -26,6 +26,103 @@ public static class AudioVolume
     private interface IMMDevice
     {
         int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+        int OpenPropertyStore(int access, out IPropertyStore props);
+        int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
+        int GetState(out int state);
+    }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPropertyStore
+    {
+        int GetCount(out uint count);
+        int GetAt(uint index, out PropertyKey key);
+        int GetValue(ref PropertyKey key, out PropVariant value);
+        int SetValue(ref PropertyKey key, ref PropVariant value);
+        int Commit();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PropertyKey { public Guid fmtid; public uint pid; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PropVariant { public ushort vt, r1, r2, r3; public IntPtr p; public IntPtr p2; }
+
+    [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PropVariant pv);
+
+    // The undocumented (but long-stable) interface Windows' own sound settings use to switch the default device.
+    [ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")]
+    private class PolicyConfigClient { }
+
+    [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPolicyConfig
+    {
+        [PreserveSig] int GetMixFormat(IntPtr a, IntPtr b);
+        [PreserveSig] int GetDeviceFormat(IntPtr a, int b, IntPtr c);
+        [PreserveSig] int ResetDeviceFormat(IntPtr a);
+        [PreserveSig] int SetDeviceFormat(IntPtr a, IntPtr b, IntPtr c);
+        [PreserveSig] int GetProcessingPeriod(IntPtr a, int b, IntPtr c, IntPtr d);
+        [PreserveSig] int SetProcessingPeriod(IntPtr a, IntPtr b);
+        [PreserveSig] int GetShareMode(IntPtr a, IntPtr b);
+        [PreserveSig] int SetShareMode(IntPtr a, IntPtr b);
+        [PreserveSig] int GetPropertyValue(IntPtr a, IntPtr b, IntPtr c);
+        [PreserveSig] int SetPropertyValue(IntPtr a, IntPtr b, IntPtr c);
+        [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string deviceId, int role);
+        [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string deviceId, int visible);
+    }
+
+    public sealed record OutputDevice(string Id, string Name, bool IsDefault);
+
+    private static string FriendlyName(IMMDevice d)
+    {
+        try
+        {
+            d.OpenPropertyStore(0 /*STGM_READ*/, out var store);
+            var key = new PropertyKey { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 14 };   // PKEY_Device_FriendlyName
+            store.GetValue(ref key, out var pv);
+            string name = pv.vt == 31 /*VT_LPWSTR*/ && pv.p != IntPtr.Zero ? Marshal.PtrToStringUni(pv.p) : null;
+            PropVariantClear(ref pv);
+            return name;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Every playback device that is switched on (speakers, headset...), with the current default marked.</summary>
+    public static List<OutputDevice> GetOutputs()
+    {
+        var list = new List<OutputDevice>();
+        try
+        {
+            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+            string defaultId = null;
+            if (enumerator.GetDefaultAudioEndpoint(0, 1, out var def) == 0 && def != null) def.GetId(out defaultId);
+            if (enumerator.EnumAudioEndpoints(0 /*playback*/, 1 /*active*/, out var devices) != 0 || devices == null) return list;
+            devices.GetCount(out uint n);
+            for (uint i = 0; i < n; i++)
+            {
+                try
+                {
+                    devices.Item(i, out var d);
+                    d.GetId(out string id);
+                    list.Add(new OutputDevice(id, FriendlyName(d) ?? id, id == defaultId));
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    /// <summary>Makes a playback device the default for apps, media and calls. Returns false when Windows refuses.</summary>
+    public static bool SetDefaultOutput(string id)
+    {
+        try
+        {
+            var policy = (IPolicyConfig)new PolicyConfigClient();
+            bool ok = true;
+            for (int role = 0; role < 3; role++) ok &= policy.SetDefaultEndpoint(id, role) == 0;   // console, multimedia, communications
+            return ok;
+        }
+        catch { return false; }
     }
 
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -46,18 +143,21 @@ public static class AudioVolume
         int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 
+    private static void DBG(string m) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pear_audio.log"), $"[{DateTime.Now:HH:mm:ss.fff}] {m}{Environment.NewLine}"); } catch { } }
+
     private static IAudioEndpointVolume GetEndpoint(int dataFlow = 0, int role = 1)
     {
         try
         {
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
-            if (enumerator.GetDefaultAudioEndpoint(dataFlow /*0 = playback, 1 = recording*/, role /*1 = multimedia, 0 = console*/, out var device) != 0 || device == null)
-                return null;
+            int hr = enumerator.GetDefaultAudioEndpoint(dataFlow /*0 = playback, 1 = recording*/, role /*1 = multimedia, 0 = console*/, out var device);
+            if (hr != 0 || device == null) { DBG($"GetDefaultAudioEndpoint hr=0x{hr:X} dev={(device == null ? "null" : "ok")} thread={Environment.CurrentManagedThreadId} apt={Thread.CurrentThread.GetApartmentState()}"); return null; }
             var iid = typeof(IAudioEndpointVolume).GUID;
-            device.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out object o);
+            int hr2 = device.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out object o);
+            if (hr2 != 0 || o is not IAudioEndpointVolume) DBG($"Activate hr=0x{hr2:X} o={o?.GetType().Name ?? "null"}");
             return o as IAudioEndpointVolume;
         }
-        catch { return null; }
+        catch (Exception ex) { DBG("GetEndpoint threw " + ex); return null; }
     }
 
     /// <summary>0..1, or -1 when no output device exists.</summary>

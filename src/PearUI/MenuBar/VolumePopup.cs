@@ -13,6 +13,7 @@ public sealed class VolumePopup : BarPopup
     private readonly TextBlock _muteGlyph = new() { FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
     private readonly StackPanel _apps = new();
+    private readonly StackPanel _outputs = new();
 
     public VolumePopup() : base(320)
     {
@@ -45,10 +46,59 @@ public sealed class VolumePopup : BarPopup
         var root = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
         root.Children.Add(title);
         root.Children.Add(row);
+        root.Children.Add(_outputs);
         root.Children.Add(_apps);
         Content = root;
         Refresh();
+        BuildOutputs();
         BuildApps();
+        if (AudioVolume.GetVolume() < 0 || AudioVolume.GetOutputs().Count == 0) _ = RetryWhileReshuffling();
+    }
+
+    /// <summary>Windows briefly has no answer while it reshuffles audio devices (plugging in earphones, switching output): ask again a few times so the popup does not stay stuck on "muted".</summary>
+    private async Task RetryWhileReshuffling()
+    {
+        foreach (int wait in new[] { 150, 400, 900, 2000 })
+        {
+            await Task.Delay(wait);
+            if (!IsVisible) return;
+            if (AudioVolume.GetVolume() < 0) continue;
+            Refresh();
+            BuildOutputs();
+            BuildApps();
+            return;
+        }
+    }
+
+    /// <summary>The playback devices (speakers, headset...): click one to make it the default.</summary>
+    private void BuildOutputs()
+    {
+        _outputs.Children.Clear();
+        var devices = AudioVolume.GetOutputs();
+        if (devices.Count < 2) return;   // nothing to choose between
+        _outputs.Children.Add(new TextBlock { Text = "Output", FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 16, 0, 6) });
+        foreach (var d in devices)
+        {
+            var device = d;
+            var check = new TextBlock { Text = device.IsDefault ? "\uE73E" : "", Width = 18, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+            check.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icons");
+            var name = new TextBlock { Text = device.Name, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            var line = new DockPanel();
+            DockPanel.SetDock(check, System.Windows.Controls.Dock.Left);
+            line.Children.Add(check);
+            line.Children.Add(name);
+            var item = new Border { Padding = new Thickness(6, 5, 6, 5), CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand, Background = System.Windows.Media.Brushes.Transparent, Child = line, ToolTip = device.Name };
+            item.MouseEnter += (_, _) => item.SetResourceReference(Border.BackgroundProperty, "Brush.Track");
+            item.MouseLeave += (_, _) => { item.ClearValue(Border.BackgroundProperty); item.Background = System.Windows.Media.Brushes.Transparent; };
+            item.MouseLeftButtonUp += (_, _) =>
+            {
+                if (!device.IsDefault) AudioVolume.SetDefaultOutput(device.Id);
+                Refresh();
+                BuildOutputs();
+                BuildApps();
+            };
+            _outputs.Children.Add(item);
+        }
     }
 
     /// <summary>The volume mixer: one slider per app that has an audio session.</summary>
