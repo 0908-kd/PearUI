@@ -206,6 +206,8 @@ public partial class MenuBarWindow : OverlayWindow
     {
         IntPtr fg = Win32.GetForegroundWindow();
         if (fg == IntPtr.Zero || fg == Win32.GetShellWindow()) return false;
+        Win32.GetWindowThreadProcessId(fg, out uint pid);
+        if (pid == (uint)Environment.ProcessId) return false;   // PearUI's own screens (All Apps covers the whole monitor) are not a game
         long style = Win32.GetWindowLongPtr(fg, Win32.GWL_STYLE).ToInt64();
         if (((style & 0x00C00000L) != 0 || (style & 0x00040000L) != 0) && !GameDetector.IsGameProcess(fg)) return false; // title bar or resize frame = a normal window, unless it is a game
         Win32.GetWindowRect(fg, out var r);

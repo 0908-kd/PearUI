@@ -33,10 +33,7 @@ public sealed class StartMenuBlocker : IDisposable
     private struct KBDLLHOOKSTRUCT { public uint vkCode, scanCode, flags, time; public IntPtr extra; }
 
     private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
-    [DllImport("user32.dll")] private static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr hMod, uint thread);
-    [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hook);
     [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr w, IntPtr l);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string name);
     [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
 
@@ -55,8 +52,7 @@ public sealed class StartMenuBlocker : IDisposable
     {
         _replaceStart = replaceStart;
         _proc = Callback;
-        using var module = Process.GetCurrentProcess().MainModule;
-        _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(module?.ModuleName), 0);
+        _hook = InputHookThread.Install(WH_KEYBOARD_LL, _proc);
     }
 
     private static bool IsModifier(uint vk) => vk is 0x10 or 0x11 or 0x12 or (>= 0xA0 and <= 0xA5);
@@ -197,7 +193,7 @@ public sealed class StartMenuBlocker : IDisposable
 
     public void Dispose()
     {
-        if (_hook != IntPtr.Zero) UnhookWindowsHookEx(_hook);
+        if (_hook != IntPtr.Zero) InputHookThread.Uninstall(_hook);
         _hook = IntPtr.Zero;
     }
 }

@@ -21,10 +21,7 @@ public sealed class MacContextMenu : IDisposable
     private const int WH_MOUSE_LL = 14, WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205;
 
     private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
-    [DllImport("user32.dll")] private static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr hMod, uint thread);
-    [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hook);
     [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string name);
     [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Win32.POINT p);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
@@ -57,13 +54,12 @@ public sealed class MacContextMenu : IDisposable
     public void Start()
     {
         if (_hook != IntPtr.Zero) return;
-        using var module = Process.GetCurrentProcess().MainModule;
-        _hook = SetWindowsHookEx(WH_MOUSE_LL, _proc, GetModuleHandle(module?.ModuleName), 0);
+        _hook = InputHookThread.Install(WH_MOUSE_LL, _proc);
     }
 
     public void Stop()
     {
-        if (_hook != IntPtr.Zero) { UnhookWindowsHookEx(_hook); _hook = IntPtr.Zero; }
+        if (_hook != IntPtr.Zero) { InputHookThread.Uninstall(_hook); _hook = IntPtr.Zero; }
         Application.Current?.Dispatcher.BeginInvoke(() => _menu?.CloseMenu());
     }
 

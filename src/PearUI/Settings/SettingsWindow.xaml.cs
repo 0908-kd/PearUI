@@ -152,16 +152,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         AllAppsFoldersFirst.IsChecked = S.AllAppsFoldersFirst;
         foreach (ComboBoxItem i in AllAppsHotkeyBox.Items) if ((string)i.Content == S.AllAppsHotkey) AllAppsHotkeyBox.SelectedItem = i;
         foreach (var (box, value) in new[] { (HotTL, S.HotCornerTopLeft), (HotTR, S.HotCornerTopRight), (HotBL, S.HotCornerBottomLeft), (HotBR, S.HotCornerBottomRight) })
-        {
-            box.Items.Clear();
-            string sel = Shell.Features.HotCornerActions.Contains(value) ? value : "None";
-            foreach (var a in Shell.Features.HotCornerActions)
-            {
-                var item = new ComboBoxItem { Tag = a, Content = Loc.T(a) };
-                box.Items.Add(item);
-                if (a == sel) box.SelectedItem = item;
-            }
-        }
+            FillHotCorner(box, value);
         TransparencyWarning.Visibility = Backdrop.SystemTransparencyEnabled ? Visibility.Collapsed : Visibility.Visible;
 
         ReloadPins();
@@ -266,10 +257,10 @@ public partial class SettingsWindow : Shell.OverlayWindow
             S.AllAppsHotkey = (string)item.Content;
             Changed();
         };
-        HotTL.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerTopLeft = (HotTL.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
-        HotTR.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerTopRight = (HotTR.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
-        HotBL.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerBottomLeft = (HotBL.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
-        HotBR.SelectionChanged += (_, _) => { if (!_loading) { S.HotCornerBottomRight = (HotBR.SelectedItem as ComboBoxItem)?.Tag as string ?? "None"; Changed(); } };
+        HotTL.SelectionChanged += (_, _) => HotCornerPicked(HotTL, () => S.HotCornerTopLeft, v => S.HotCornerTopLeft = v);
+        HotTR.SelectionChanged += (_, _) => HotCornerPicked(HotTR, () => S.HotCornerTopRight, v => S.HotCornerTopRight = v);
+        HotBL.SelectionChanged += (_, _) => HotCornerPicked(HotBL, () => S.HotCornerBottomLeft, v => S.HotCornerBottomLeft = v);
+        HotBR.SelectionChanged += (_, _) => HotCornerPicked(HotBR, () => S.HotCornerBottomRight, v => S.HotCornerBottomRight = v);
 
         ThemeBox.SelectionChanged += (_, _) => { if (_loading) return; S.Theme = ThemeBox.SelectedIndex switch { 1 => "Light", 2 => "Dark", _ => "System" }; Changed(); };
         AccentBox.SelectionChanged += (_, _) => { if (_loading) return; S.Accent = AccentBox.SelectedItem as string ?? "System"; Changed(); };
@@ -625,6 +616,47 @@ public partial class SettingsWindow : Shell.OverlayWindow
             row.Children.Add(label); row.Children.Add(chip); row.Children.Add(change);
             TerminalKeysList.Children.Add(row);
         }
+    }
+
+    /// <summary>Fills a corner's list: the actions, the recorded shortcut if there is one, and "Custom Shortcut…" to record a new one.</summary>
+    private void FillHotCorner(ComboBox box, string value)
+    {
+        bool wasLoading = _loading;
+        _loading = true;   // rebuilding the list must not count as a choice
+        box.Items.Clear();
+        bool custom = Shell.Features.IsKeys(value);
+        string sel = Shell.Features.HotCornerActions.Contains(value) ? value : custom ? value : "None";
+        foreach (var a in Shell.Features.HotCornerActions)
+        {
+            var item = new ComboBoxItem { Tag = a, Content = Loc.T(a) };
+            box.Items.Add(item);
+            if (a == sel) box.SelectedItem = item;
+        }
+        if (custom)
+        {
+            var current = new ComboBoxItem { Tag = value, Content = Loc.F("Shortcut: {0}", value[Shell.Features.KeysPrefix.Length..]) };
+            box.Items.Add(current);
+            box.SelectedItem = current;
+        }
+        box.Items.Add(new ComboBoxItem { Tag = "custom", Content = Loc.T("Custom Shortcut…") });
+        _loading = wasLoading;
+    }
+
+    private void HotCornerPicked(ComboBox box, Func<string> get, Action<string> set)
+    {
+        if (_loading) return;
+        string tag = (box.SelectedItem as ComboBoxItem)?.Tag as string ?? "None";
+        if (tag == "custom")
+        {
+            string now = get();
+            var dialog = new KeyRecordDialog(Loc.T("Hot corner shortcut"), Shell.Features.IsKeys(now) ? now[Shell.Features.KeysPrefix.Length..] : "",
+                keys => Shell.Shortcuts.IsSafe(keys) ? null : "Add Ctrl, Alt, Shift or the Windows key (function keys can stand alone).") { Owner = this };
+            if (dialog.ShowDialog() != true) { FillHotCorner(box, now); return; }   // cancelled: keep what it was
+            tag = Shell.Features.KeysPrefix + dialog.Result;
+        }
+        set(tag);
+        FillHotCorner(box, tag);
+        Changed();
     }
 
     private void ChangeTerminalKey(Terminal.TerminalKeys.Def def)

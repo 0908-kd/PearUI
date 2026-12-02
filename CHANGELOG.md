@@ -4,6 +4,21 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-01
+
+### Added
+- **Tab cycles through your search results.** In All Apps and in Spotlight search, Tab moves to the next result and Shift+Tab to the previous one, wrapping around at the ends. All Apps now highlights the selected app while you search, and Enter opens that app (it used to open the first app on the page, with nothing showing which one that was).
+- **A custom keyboard shortcut for each Hot Corner.** Choose "Custom Shortcut…" in a corner's list in Settings, record the keys, and PearUI presses them when the pointer rests in that corner, for example Win+Shift+S for a screenshot. The shortcut needs Ctrl, Alt, Shift or the Windows key (function keys can stand alone), and like the other corners it stays quiet over a game or a full-screen app. Thanks to Glladios (@Glladios) for the idea. (#20)
+
+### Changed
+- **PearUI uses less memory while it sits in the background.** A few seconds after start-up, and then every few minutes, it hands memory it no longer needs back to Windows, and it runs with a leaner garbage collector.
+- **Vietnamese translations polished** for the 1.6.1 features, with the remaining Finder and disk texts translated. Thanks to Khánh Đăng Đỗ Trần (@0908-kd). (#30)
+- **The last Finder texts are translated in every language:** "Removable Disk" and the two messages shown when an archive cannot be opened or unpacked (unreviewed by native speakers, like the earlier ones).
+
+### Fixed
+- **About This PC shows more of your hardware correctly.** The battery's design and full capacity and its charge cycles now appear on laptops where Windows only lets administrators read them. Virtualization shows as on when Hyper-V or Core Isolation hides the BIOS setting. Cache sizes under 10 MB keep their decimals, and under 1 MB show in KB (512 KB no longer reads as 1 MB). Memory makers are recognised from the long 12-character codes some laptops report (Samsung, SK hynix and others). Drives are listed even when Windows' storage query returns nothing, and a laptop's own screen is named "Built-in Display" when Windows gives it no name. Thanks to Khánh Đăng Đỗ Trần (@0908-kd). (#33)
+- **The auto-hiding menu bar comes back while All Apps is open.** *Why:* the check that keeps the bar away from full-screen games also counted All Apps, a window that covers the whole screen, so moving the pointer to the top edge did nothing while it was open. *What changed:* PearUI's own windows are no longer mistaken for a game, and real games and full-screen apps are still left alone.
+
 ## [1.6.1] - 2026-12-01
 
 ### Added
