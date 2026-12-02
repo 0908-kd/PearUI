@@ -9,7 +9,7 @@ namespace PearUI.Core;
 
 /// <summary>
 /// The language of PearUI's own text. It follows the Windows display language (or the choice in Settings → General):
-/// English is the default, and Brazilian Portuguese is built in. Text that is not translated stays in English.
+/// English is the default. Text that is not translated stays in English.
 /// Everything that appears in a window is translated as the window shows (see <see cref="Translate"/>), so new
 /// text only needs an entry in the language table; text that is put together in code uses <see cref="T"/> or <see cref="F"/>.
 /// </summary>
@@ -42,6 +42,7 @@ internal static class Loc
         ("pl", "Polski", () => LocPl.Strings),
         ("id", "Bahasa Indonesia", () => LocId.Strings),
         ("vi", "Tiếng Việt", () => LocVi.Strings),
+        ("he", "עברית", () => LocHe.Strings),
     };
 
     /// <summary>The language that matches Windows' display language, or "en".</summary>
@@ -76,6 +77,7 @@ internal static class Loc
     }
 
     private static readonly Regex Number = new(@"\d+", RegexOptions.Compiled);
+    private static readonly Regex HebrewLetter = new("[\u05D0-\u05EA]", RegexOptions.Compiled);
 
     /// <summary>The text in the chosen language, or the same text when there is no translation.</summary>
     public static string T(string s)
@@ -149,22 +151,37 @@ internal static class Loc
     private static void TranslateBlock(TextBlock tb)
     {
         if (BindingOperations.IsDataBound(tb, TextBlock.TextProperty)) return;
+        bool hebrew;
         if (tb.Inlines.Count <= 1 && (tb.Inlines.FirstInline == null || tb.Inlines.FirstInline is Run))
         {
             string text = tb.Text;
             string t = T(text);
             if (!ReferenceEquals(t, text) && t != text) tb.Text = t;
-            return;
+            hebrew = Current == "he" && HebrewLetter.IsMatch(t);
         }
-        TranslateInlines(tb.Inlines);
+        else
+            hebrew = TranslateInlines(tb.Inlines);
+
+        // Set the paragraph direction without mirroring the surrounding controls.
+        if (hebrew)
+            tb.SetCurrentValue(FrameworkElement.FlowDirectionProperty, FlowDirection.RightToLeft);
     }
 
-    private static void TranslateInlines(InlineCollection inlines)
+    private static bool TranslateInlines(InlineCollection inlines)
     {
-        foreach (var inline in inlines)
+        bool hebrew = false;
+        // Changing a Run's text can invalidate a WPF text-container enumerator.
+        for (Inline inline = inlines.FirstInline; inline != null; inline = inline.NextInline)
         {
-            if (inline is Run r) { string t = T(r.Text); if (t != r.Text) r.Text = t; }
-            else if (inline is Span s) TranslateInlines(s.Inlines);
+            if (inline is Run r)
+            {
+                string t = T(r.Text);
+                if (t != r.Text) r.Text = t;
+                hebrew |= Current == "he" && HebrewLetter.IsMatch(t);
+            }
+            else if (inline is Span s)
+                hebrew |= TranslateInlines(s.Inlines);
         }
+        return hebrew;
     }
 }

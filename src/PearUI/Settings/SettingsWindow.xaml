@@ -110,15 +110,19 @@
 
         <ScrollViewer x:Name="PageScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="34,8,30,22">
             <!-- Every page uses the full width of the window (text size never changes); only the sidebar grows a little. -->
-            <Grid HorizontalAlignment="Stretch">
+            <Grid x:Name="SettingsPages" HorizontalAlignment="Stretch">
                 <!-- ================= General ================= -->
                 <StackPanel x:Name="PageGeneral">
                     <TextBlock Text="General" Style="{StaticResource SectionTitle}"/>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Language" VerticalAlignment="Center"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
                                     <Button x:Name="LanguageRestart" Content="Restart PearUI" Style="{StaticResource FlatButton}" Visibility="Collapsed" Margin="0,0,10,0" Click="LanguageRestart_Click"/>
                                     <ComboBox x:Name="LanguageBox" MinWidth="190" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
                                         <ComboBoxItem Tag="System" Content="System default"/>
@@ -166,8 +170,12 @@
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Appearance" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="ThemeBox" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
+                                <ComboBox x:Name="ThemeBox" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
                                     <ComboBoxItem Content="System"/>
                                     <ComboBoxItem Content="Light"/>
                                     <ComboBoxItem Content="Dark"/>
@@ -175,23 +183,35 @@
                             </Grid>
                             <Separator/>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Accent color" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="AccentBox" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}"/>
+                                <ComboBox x:Name="AccentBox" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource MacCombo}"/>
                             </Grid>
                             <Separator/>
                             <CheckBox x:Name="UseBlur" Content="Translucent, blurred backgrounds"/>
                             <Separator/>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Terminal opacity" VerticalAlignment="Center"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <StackPanel Grid.Column="1" FlowDirection="LeftToRight" Orientation="Horizontal">
                                     <TextBlock Text="Transparent" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <Slider x:Name="TerminalOpacity" Style="{StaticResource PlainSlider}" Minimum="30" Maximum="100" TickFrequency="1"/>
                                     <TextBlock Text="Solid" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </StackPanel>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Terminal shell" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="TerminalShellBox" MinWidth="220" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}"/>
+                                <ComboBox x:Name="TerminalShellBox" Grid.Column="1" MinWidth="220" VerticalAlignment="Center" Style="{StaticResource MacCombo}"/>
                             </Grid>
                             <Separator/>
                             <CheckBox x:Name="TerminalDropdown" Content="Drop-down Terminal: Win+T slides it in from the top of the screen and back up (like Yakuake)"/>
@@ -228,8 +248,12 @@
                             <CheckBox x:Name="AllAppsFoldersFirst" Content="Show folders first in All Apps (right-click an app to move it)"/>
                             <Separator/>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Keyboard shortcut" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="AllAppsHotkeyBox" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
+                                <ComboBox x:Name="AllAppsHotkeyBox" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
                                     <ComboBoxItem Content="Alt+F1"/>
                                     <ComboBoxItem Content="Ctrl+Alt+A"/>
                                     <ComboBoxItem Content="Alt+Shift+A"/>
@@ -244,7 +268,8 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,8"
                                        Text="Push the pointer into a corner of the screen to trigger an action. Mission Control shows all open windows."/>
-                            <Grid Margin="0,0,0,10">
+                            <!-- The selectors correspond to the screen's physical corners. -->
+                            <Grid Margin="0,0,0,10" FlowDirection="LeftToRight">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -294,16 +319,24 @@
                             <TextBlock Style="{StaticResource Hint}" Text="Move the pointer to the very top of the screen to bring it back."/>
                             <StackPanel IsEnabled="{Binding IsChecked, ElementName=MenuBarAutoHide}">
                                 <Grid Style="{StaticResource Row}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
                                     <TextBlock Text="Reveal delay" VerticalAlignment="Center"/>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <StackPanel Grid.Column="1" FlowDirection="LeftToRight" Orientation="Horizontal">
                                         <Slider x:Name="MenuBarRevealDelay" Style="{StaticResource PlainSlider}" Minimum="0" Maximum="2000" TickFrequency="20"/>
                                         <TextBlock Text="{Binding Value, ElementName=MenuBarRevealDelay, StringFormat={}{0:0} ms}" Width="62" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Style="{StaticResource Hint}" Text="How long the pointer must stay at the top edge. Raise this if the bar appears by accident."/>
                                 <Grid Style="{StaticResource Row}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
                                     <TextBlock Text="Ignore top corners" VerticalAlignment="Center"/>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <StackPanel Grid.Column="1" FlowDirection="LeftToRight" Orientation="Horizontal">
                                         <Slider x:Name="MenuBarCornerIgnore" Style="{StaticResource PlainSlider}" Minimum="0" Maximum="400" TickFrequency="10"/>
                                         <TextBlock Text="{Binding Value, ElementName=MenuBarCornerIgnore, StringFormat={}{0:0} px}" Width="62" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                     </StackPanel>
@@ -349,8 +382,12 @@
                             <CheckBox x:Name="DockEnabled" Content="Show the Dock"/>
                             <Separator/>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Size" VerticalAlignment="Center"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <StackPanel Grid.Column="1" FlowDirection="LeftToRight" Orientation="Horizontal">
                                     <TextBlock Text="Small" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <Slider x:Name="DockIconSize" Style="{StaticResource PlainSlider}" Minimum="32" Maximum="96" TickFrequency="2"/>
                                     <TextBlock Text="Large" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -359,8 +396,12 @@
                             <Separator/>
                             <CheckBox x:Name="DockMagnification" Content="Magnification"/>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Magnified size" VerticalAlignment="Center" Opacity="0.85"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <StackPanel Grid.Column="1" FlowDirection="LeftToRight" Orientation="Horizontal">
                                     <TextBlock Text="Min" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <Slider x:Name="DockMagnifiedSize" Style="{StaticResource PlainSlider}" Minimum="40" Maximum="140" TickFrequency="2"/>
                                     <TextBlock Text="Max" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -409,8 +450,12 @@
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Icon style" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="IconStyleBox" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
+                                <ComboBox x:Name="IconStyleBox" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
                                     <ComboBoxItem Tag="Original" Content="Original"/>
                                     <ComboBoxItem Tag="BigSur" Content="Big Sur (rounded tiles)"/>
                                     <ComboBoxItem Tag="WhiteSur" Content="WhiteSur (Big Sur tile if no match)"/>
@@ -428,7 +473,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <PasswordBox x:Name="MacIconsKeyBox" Padding="6,5" VerticalAlignment="Center"/>
+                                <PasswordBox x:Name="MacIconsKeyBox" FlowDirection="LeftToRight" Padding="6,5" VerticalAlignment="Center"/>
                                 <Button Grid.Column="1" Content="Get a Key" Style="{StaticResource FlatButton}" Margin="8,0,0,0" Click="MacIconsKey_Click"/>
                             </Grid>
                             <Separator/>
@@ -445,8 +490,12 @@
                             <CheckBox x:Name="LauncherEnabled" Content="Enable the search launcher"/>
                             <Separator/>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="Keyboard shortcut" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="HotkeyBox" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
+                                <ComboBox x:Name="HotkeyBox" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource MacCombo}">
                                     <ComboBoxItem Content="Alt+Space"/>
                                     <ComboBoxItem Content="Ctrl+Space"/>
                                     <ComboBoxItem Content="Ctrl+Alt+Space"/>
@@ -544,14 +593,14 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Border Background="White" CornerRadius="12" Padding="8" Width="176" Height="176" VerticalAlignment="Top">
-                                    <Image x:Name="UpiQr" RenderOptions.BitmapScalingMode="NearestNeighbor" Stretch="Uniform"/>
+                                    <Image x:Name="UpiQr" FlowDirection="LeftToRight" RenderOptions.BitmapScalingMode="NearestNeighbor" Stretch="Uniform"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="18,2,0,0" VerticalAlignment="Center">
                                     <TextBlock FontSize="15" FontWeight="SemiBold" Text="Pay with UPI"/>
                                     <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,10"
                                                Text="Scan the code with any UPI app (Google Pay, PhonePe, Paytm, BHIM and others) and choose your own amount."/>
                                     <TextBlock Style="{StaticResource Hint}" Text="UPI ID"/>
-                                    <TextBlock x:Name="UpiIdText" FontFamily="Cascadia Mono, Consolas" FontSize="14" Margin="0,2,0,10" TextWrapping="Wrap" IsHitTestVisible="False"/>
+                                    <TextBlock x:Name="UpiIdText" FlowDirection="LeftToRight" FontFamily="Cascadia Mono, Consolas" FontSize="14" Margin="0,2,0,10" TextWrapping="Wrap" IsHitTestVisible="False"/>
                                     <StackPanel Orientation="Horizontal">
                                         <Button Content="Copy UPI ID" Style="{StaticResource FlatButton}" Click="CopyUpi_Click"/>
                                         <TextBlock x:Name="UpiCopied" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>

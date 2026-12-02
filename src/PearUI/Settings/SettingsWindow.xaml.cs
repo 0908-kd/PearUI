@@ -35,6 +35,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
     public SettingsWindow() : base(Shell.SurfaceKind.Popup, noActivate: false)
     {
         InitializeComponent();
+        if (Loc.Current == "he")
+            SettingsPages.FlowDirection = FlowDirection.RightToLeft;
         Topmost = false;          // an ordinary window, not an overlay
         ShowInTaskbar = true;
         ToolWindow = false;

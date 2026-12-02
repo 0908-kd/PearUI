@@ -189,7 +189,7 @@ internal sealed class FinderWindow : Window
     private readonly TextBox _search = new();
     private readonly StackPanel _sidebar = new();
     private readonly StackPanel _pathBar = new() { Orientation = Orientation.Horizontal };
-    private readonly TextBlock _countText = new() { FontSize = 11.5, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _countText = new() { FontSize = 11.5, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
     private readonly TextBlock _titleText = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Grid _header = new() { Height = 26 };
     private readonly List<(Border Row, string Path, TextBlock Glyph)> _sidebarRows = new();
@@ -210,6 +210,7 @@ internal sealed class FinderWindow : Window
     private bool _maximized;
     private Rect _normalBounds;
     private readonly bool _lightsRight = SettingsStore.Current.WindowControlsPosition == "Right";
+    private readonly bool _rightToLeft = Loc.Current == "he";
 
     private bool InTrash => _path == TrashPath;
     private bool IsVirtual => _path == ThisPc || _path == TrashPath;   // not a real folder: no new folders, no paste, no watching
@@ -246,22 +247,25 @@ internal sealed class FinderWindow : Window
         PearLogo.ApplyWindowIcon(this);
 
         var root = new Grid();
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        int sidebarColumn = _rightToLeft ? 1 : 0;
+        var sidebarWidth = new GridLength(204);
+        var contentWidth = new GridLength(1, GridUnitType.Star);
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = _rightToLeft ? contentWidth : sidebarWidth });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = _rightToLeft ? sidebarWidth : contentWidth });
 
         var sidebarHost = new Border { Child = BuildSidebar() };
-        Grid.SetColumn(sidebarHost, 0);
+        Grid.SetColumn(sidebarHost, sidebarColumn);
         root.Children.Add(sidebarHost);
 
         // The empty strip above the sidebar moves the window too (the toolbar is not the only place to grab it).
         var sidebarTop = new Border { Height = 46, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
-        Grid.SetColumn(sidebarTop, 0);
+        Grid.SetColumn(sidebarTop, sidebarColumn);
         root.Children.Add(sidebarTop);
         AttachDrag(sidebarTop);
 
         // The file area has a nearly solid surface of its own so it stays easy to read; the sidebar is left see-through, like Finder's.
         _mainSurface.Child = BuildMain();
-        Grid.SetColumn(_mainSurface, 1);
+        Grid.SetColumn(_mainSurface, 1 - sidebarColumn);
         root.Children.Add(_mainSurface);
 
         // The red, yellow and green buttons, over the top of the window on whichever side Settings → General says.
@@ -377,6 +381,7 @@ internal sealed class FinderWindow : Window
     private UIElement BuildSidebar()
     {
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _sidebar, Margin = new Thickness(0, 46, 0, 0) };
+        if (_rightToLeft) scroll.FlowDirection = FlowDirection.RightToLeft;
         BuildSidebarRows();
         return scroll;
     }
@@ -427,7 +432,7 @@ internal sealed class FinderWindow : Window
 
     private void Row(string label, string path, string glyph, Action click = null)
     {
-        var icon = new TextBlock { Text = glyph, FontSize = 15, Width = 22, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(ThemeManager.Accent) };
+        var icon = new TextBlock { Text = glyph, FontSize = 15, Width = 22, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(ThemeManager.Accent) };
         icon.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icons");
         var text = new TextBlock { Text = label, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         var line = new StackPanel { Orientation = Orientation.Horizontal };
@@ -488,6 +493,7 @@ internal sealed class FinderWindow : Window
         main.Children.Add(_list);
 
         var bottom = new Grid { Margin = new Thickness(12, 0, 12, 0) };
+        if (_rightToLeft) bottom.FlowDirection = FlowDirection.RightToLeft;
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var pathScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _pathBar, VerticalAlignment = VerticalAlignment.Center };
@@ -507,9 +513,10 @@ internal sealed class FinderWindow : Window
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });   // title
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });   // view, sort
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });   // search
-        top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(_lightsRight ? 92 : 8) });   // room for the buttons on the right
+        // Only reserve space in the toolbar when the caption buttons sit over the file area.
+        top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(_lightsRight && !_rightToLeft ? 92 : 8) });
 
-        var nav = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 6, 0) };
+        var nav = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(_rightToLeft && !_lightsRight ? 92 : 12, 0, 6, 0) };
         _backBtn = ToolButton("", "Back (Alt+Left)", GoBack);
         _forwardBtn = ToolButton("", "Forward (Alt+Right)", GoForward);
         nav.Children.Add(_backBtn);
@@ -539,14 +546,16 @@ internal sealed class FinderWindow : Window
 
         _search.Height = 26;
         _search.VerticalContentAlignment = VerticalAlignment.Center;
-        _search.Padding = new Thickness(6, 0, 6, 0);
+        var searchInset = new Thickness(8, 0, 8, 0);
+        _search.Padding = searchInset;
         _search.BorderThickness = new Thickness(0);
         _search.Background = Brushes.Transparent;
         _search.ToolTip = "Search (Ctrl+F)";
         _search.TextChanged += (_, _) => { _view?.Refresh(); UpdateCount(); };
-        var placeholder = new TextBlock { Text = "Search", FontSize = 12, Opacity = 0.5, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        var placeholder = new TextBlock { Text = "Search", FontSize = 12, Opacity = 0.5, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = searchInset };
         _search.TextChanged += (_, _) => placeholder.Visibility = string.IsNullOrEmpty(_search.Text) ? Visibility.Visible : Visibility.Collapsed;
         var searchGrid = new Grid();
+        if (_rightToLeft) searchGrid.FlowDirection = FlowDirection.RightToLeft;
         searchGrid.Children.Add(_search);
         searchGrid.Children.Add(placeholder);
         var searchBox = new Border { CornerRadius = new CornerRadius(6), Background = InkBrush(0.09), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Child = searchGrid, Tag = "search" };
@@ -613,7 +622,7 @@ internal sealed class FinderWindow : Window
         "</Canvas></Viewbox>";
 
     private static string Slot(int size, int glyph) =>
-        $"<Grid Width='{size + 8}' Height='{size + 8}'>" +
+        $"<Grid Width='{size + 8}' Height='{size + 8}' FlowDirection='LeftToRight'>" +
         $"<Image Source='{{Binding Icon}}' Width='{size}' Height='{size}' Stretch='Uniform' Visibility='{{Binding FileIconVisibility}}' RenderOptions.BitmapScalingMode='HighQuality'/>" +
         FolderArt(size) +
         $"<TextBlock Text='&#xEDA2;' FontFamily='{{DynamicResource Font.Icons}}' FontSize='{glyph}' Foreground='{{DynamicResource Brush.Accent}}' HorizontalAlignment='Center' VerticalAlignment='Center' Visibility='{{Binding DriveVisibility}}'/>" +
@@ -629,7 +638,7 @@ internal sealed class FinderWindow : Window
         // A drive (in This PC): a wide card, as in Windows, that is just its name, a bar of how full it is, and "x free of y".
         "<Border Width='236' Padding='14,10,14,12' CornerRadius='9' Background='#14808080' Visibility='{Binding DriveVisibility}'><StackPanel>" +
         "<TextBlock Text='{Binding Name}' FontSize='13' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>" +
-        "<Grid Height='9' Margin='0,9,0,8'><Border CornerRadius='4.5' Background='#33808080'/>" +
+        "<Grid Height='9' Margin='0,9,0,8' FlowDirection='LeftToRight'><Border CornerRadius='4.5' Background='#33808080'/>" +
         "<Border CornerRadius='4.5' HorizontalAlignment='Left' Width='{Binding UsedWidthWide}' Background='{Binding UsedBrush}'/></Grid>" +
         "<TextBlock Text='{Binding UsageText}' FontSize='11.5' Opacity='0.65'/>" +
         "</StackPanel></Border>" +
@@ -705,6 +714,7 @@ internal sealed class FinderWindow : Window
     private void SetViewMode(bool icons)
     {
         _icons = icons;
+        _list.FlowDirection = _rightToLeft && icons ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         _list.ItemTemplate = icons ? IconTemplate() : RowTemplate();
         _list.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(icons ? typeof(WrapPanel) : typeof(VirtualizingStackPanel)));
         _header.Visibility = icons ? Visibility.Collapsed : Visibility.Visible;
@@ -977,7 +987,7 @@ internal sealed class FinderWindow : Window
         void Crumb(string text, string target, string glyph)
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal };
-            var g = new TextBlock { Text = glyph, FontSize = 12, Foreground = new SolidColorBrush(ThemeManager.Accent), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
+            var g = new TextBlock { Text = glyph, FontSize = 12, FlowDirection = FlowDirection.LeftToRight, Foreground = new SolidColorBrush(ThemeManager.Accent), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
             g.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icons");
             line.Children.Add(g);
             line.Children.Add(new TextBlock { Text = Loc.T(text), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.85 });
@@ -985,7 +995,8 @@ internal sealed class FinderWindow : Window
             b.MouseEnter += (_, _) => b.Background = InkBrush(0.1);
             b.MouseLeave += (_, _) => b.Background = Brushes.Transparent;
             b.MouseLeftButtonUp += (_, _) => NavigateTo(target);
-            if (_pathBar.Children.Count > 0) _pathBar.Children.Add(new TextBlock { Text = "›", Opacity = 0.45, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+            if (_pathBar.Children.Count > 0)
+                _pathBar.Children.Add(new TextBlock { Text = _rightToLeft ? "‹" : "›", FlowDirection = FlowDirection.LeftToRight, Opacity = 0.45, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
             _pathBar.Children.Add(b);
         }
         if (_path == ThisPc) { Crumb("This PC", ThisPc, ""); return; }
