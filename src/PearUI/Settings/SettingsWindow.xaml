@@ -300,6 +300,25 @@
                         </StackPanel>
                     </Border>
 
+                    <TextBlock Text="WIDGETS" Style="{StaticResource GroupLabel}"/>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <CheckBox x:Name="WidgetsEnabledBox" Content="Show widgets on the desktop"/>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="Widgets sit behind your windows and never take the keyboard focus. Drag one to move it; right-click it to change its size or remove it."/>
+                            <StackPanel x:Name="WidgetsList" IsEnabled="{Binding IsChecked, ElementName=WidgetsEnabledBox}"/>
+                            <Separator/>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Put every widget back at the top right of the main display" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                <Button x:Name="WidgetsResetButton" Grid.Column="1" Content="Reset positions" Style="{StaticResource FlatButton}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Text="FILE EXPLORER" Style="{StaticResource GroupLabel}"/>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>

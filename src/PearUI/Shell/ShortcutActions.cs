@@ -47,6 +47,7 @@ public static class ShortcutActions
         A("missioncontrol", GroupPearUI, "Mission Control (all windows)", Features.MissionControl),
         A("stagemanager", GroupPearUI, "Toggle Stage Manager", ToggleStageManager),
         A("shelf", GroupPearUI, "Show or hide the Shelf", () => App.Instance.ToggleShelf()),
+        A("widgets", GroupPearUI, "Show or hide widgets", ToggleWidgets),
         A("settings", GroupPearUI, "Open PearUI Settings", () => App.Instance.ShowSettings()),
         A("darkmode", GroupPearUI, "Toggle Dark Mode", () => SystemStatus.SetSystemDark(!SystemStatus.IsSystemDark())),
 
@@ -141,6 +142,13 @@ public static class ShortcutActions
         StageManager.StageManager.Instance.SetEnabled(on);
         SettingsStore.Current.StageManager = on;
         SettingsStore.Save(raiseEvent: false);
+    }
+
+    /// <summary>Turns the desktop widgets on or off. The save raises the settings event, so App applies it like a Settings change.</summary>
+    private static void ToggleWidgets()
+    {
+        SettingsStore.Current.WidgetsEnabled = !SettingsStore.Current.WidgetsEnabled;
+        SettingsStore.Save();
     }
 
     private static void ChangeBrightness(int delta)

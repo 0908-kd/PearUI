@@ -25,6 +25,8 @@ To do its job, PearUI uses some information that stays on your device. None of i
 | **Icon and wallpaper caches** | So icons and wallpapers load quickly | `%LOCALAPPDATA%\PearUI\` |
 | **Error log** | To help fix crashes. It stays on your PC and is never sent automatically | `%APPDATA%\PearUI\error.log` |
 
+Desktop widgets (clock, calendar, battery and system stats) read what they show from Windows on your PC. They add no network requests: the calendar widget shows events from the calendar links you already added, fetched as described under [Network requests](#network-requests).
+
 PearUI never records from your camera or microphone and does not read your contacts or location. It only checks whether a camera or microphone is in use (and by which app) to show the menu bar indicators, and it can switch them off for you when you ask. The calendar feature reads only the calendar links you add yourself.
 
 ## Network requests

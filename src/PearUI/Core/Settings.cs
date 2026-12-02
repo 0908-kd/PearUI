@@ -156,6 +156,11 @@ public class AppSettings
     /// <summary>A thin tab at the right edge of the screen that opens the Shelf when you drag files onto it.</summary>
     public bool ShelfEdgeTab { get; set; } = true;
 
+    // Desktop: widgets
+    public bool WidgetsEnabled { get; set; }
+    /// <summary>The widgets on the desktop and where they sit (fractions of the work area, so they survive DPI and resolution changes).</summary>
+    public List<PearUI.Widgets.WidgetPlacement> Widgets { get; set; } = new();
+
     /// <summary>Which settings migrations have run on this file (see SettingsStore.Migrate). 0 = a file from before versioning.</summary>
     public int SettingsVersion { get; set; }
 

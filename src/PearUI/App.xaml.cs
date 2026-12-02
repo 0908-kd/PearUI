@@ -217,6 +217,7 @@ public partial class App : Application
             Shell.ShelfWindow.Stop();
             Shell.ShelfWindow.Start();
         }
+        Widgets.WidgetHost.Instance.Rebuild();
     }
 
     // ===================== settings =====================
@@ -286,6 +287,10 @@ public partial class App : Application
             Shell.ShelfWindow.Stop();
             if (s.ShelfEnabled) Shell.ShelfWindow.Start();
         }
+
+        // Every time: the host compares the saved list with its windows itself (cheap when nothing changed), and also
+        // follows the clock format and the language.
+        Widgets.WidgetHost.Instance.Apply();
 
         if (changed(x => x.MacAppSwitcher) || changed(x => x.ActivityMonitorForTaskManager))
         {
@@ -414,6 +419,7 @@ public partial class App : Application
         _displayDebounce.Stop();
         RebuildMenuBars();
         RebuildDock();
+        Widgets.WidgetHost.Instance.Relayout();
     }
 
     // ===================== public API for windows =====================
@@ -533,7 +539,8 @@ public partial class App : Application
 
     public bool AllAppsHotkeyOk { get; private set; } = true;
 
-    public void ShowSettings()
+    /// <summary>Opens Settings (or brings it to the front). <paramref name="page"/> is a page tag such as "Desktop"; null keeps the current page.</summary>
+    public void ShowSettings(string page = null)
     {
         if (_settings == null)
         {
@@ -541,6 +548,7 @@ public partial class App : Application
             _settings.Closed += (_, _) => _settings = null;
             _settings.Show();
         }
+        if (page != null) _settings.ShowPage(page);
         if (_settings.WindowState == WindowState.Minimized) _settings.WindowState = WindowState.Normal;
         _settings.Activate();
     }
@@ -655,6 +663,7 @@ public partial class App : Application
     {
         try { Core.ClipboardHistory.Instance.SaveNow(); } catch { }
         try { Shell.ShelfWindow.Stop(); } catch { }        // saves shelf.json
+        try { Widgets.WidgetHost.Instance.Stop(); } catch { }
         try { Shell.CursorFinder.Instance.Stop(); } catch { }
         try { Shell.QuickLook.Instance.Stop(); } catch { }
         try { Shell.AppSwitcher.Instance.Stop(); } catch { }   // Alt+Tab is Windows' own again

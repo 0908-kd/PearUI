@@ -120,6 +120,10 @@ Turn on **Stage Manager** to keep one app in focus: push the pointer to the left
 
 A place to hold files while you gather them. Drop files on the Shelf (or on the thin tab at the right edge of the screen), switch apps, then drag them all out together. It keeps links only, so nothing is copied or moved. Open it from a hot corner or your own shortcut, and use it from the keyboard too: `Ctrl` + `V` adds copied files, `Enter` opens, `Delete` takes one off the Shelf. Turn it on in Settings → Desktop & Stage.
 
+### Widgets
+
+A clock, a calendar with your next events, battery and system stats, right on the desktop. They sit behind your windows and never take the focus, and they pause while a game or a full-screen video is in front. Add them, pick small or medium, and put them back in place from Settings → Desktop & Stage; drag one to move it.
+
 ### PearUI Terminal
 
 Press **`Win` + `T`** to show PearUI's own terminal, and press it again to hide it (your tabs keep running): a frosted-glass window that lets your wallpaper show through, with a Mac-style `user@pc folder %` prompt, tabs (`Ctrl` + `Shift` + `T`) and colors that follow light and dark mode. Choose how see-through it is in Settings.

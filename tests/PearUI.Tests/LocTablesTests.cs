@@ -12,6 +12,7 @@ namespace PearUI.Tests;
 public class LocTablesTests
 {
     private static readonly string Times = ((char)0xD7).ToString();      // the multiplication sign, as in ClipboardPopup
+    private static readonly string Ellipsis = ((char)0x2026).ToString(); // as in WidgetHost.EditWidgetsText
 
     public static readonly string[] NewKeys =
     {
@@ -35,6 +36,18 @@ public class LocTablesTests
         "Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf).",
         "Show a tab at the right edge of the screen; drag files onto it to open the Shelf",
         "Show or hide the Shelf",
+
+        // widgets
+        "Edit Widgets" + Ellipsis, "Small", "Medium", "Remove", "Battery", "No battery", "CPU", "Memory",
+        "Charging", "Plugged in", "Low battery", "On battery", "{0} h {1} min left", "No upcoming events",
+        "Today", "Tomorrow", "All day", "{0:0.0} of {1:0.0} GB", "{0} processes",
+        "Clock widget, {0}, {1}", "Calendar widget, {0}", "Calendar widget, {0}. Next: {1}, {2}",
+        "Battery widget, {0} percent, {1}", "Battery widget, no battery",
+        "System stats widget, CPU {0} percent, memory {1} percent", "System stats widget, memory {0} percent",
+        "WIDGETS", "Show widgets on the desktop",
+        "Widgets sit behind your windows and never take the keyboard focus. Drag one to move it; right-click it to change its size or remove it.",
+        "Put every widget back at the top right of the main display", "Reset positions",
+        "Clock", "Calendar", "System Stats", "{0} widget size", "Show or hide widgets",
 
         // calendar link limits (ICalDownload, ICalExpansion)
         "This calendar is larger than 10 MB.",

@@ -57,6 +57,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         BuildServices();
         BuildTerminalCommands();
         BuildExplorerTweaks();
+        BuildWidgetRows();
         BuildShortcuts();
         BuildTerminalKeys();
         Nav.SelectedIndex = 0;
@@ -67,10 +68,15 @@ public partial class SettingsWindow : Shell.OverlayWindow
 
         AppCatalog.Instance.Loaded += OnCatalogLoaded;
         Closed += (_, _) => AppCatalog.Instance.Loaded -= OnCatalogLoaded;
+        // A widget's own menu (resize, remove) or a drag changes the list while this window is open: redraw the rows.
+        Widgets.WidgetHost.Instance.WidgetsChanged += OnWidgetsChanged;
+        Closed += (_, _) => Widgets.WidgetHost.Instance.WidgetsChanged -= OnWidgetsChanged;
         FillAllApps();
     }
 
     private void OnThemeChanged() => Dispatcher.BeginInvoke(ApplyTitleBarTheme);
+    // Deferred: the event can fire from inside a row's own handler, and the rebuild replaces that row.
+    private void OnWidgetsChanged() => Dispatcher.BeginInvoke(BuildWidgetRows);
     private void OnCatalogLoaded() => Dispatcher.BeginInvoke(FillAllApps);
 
     private void FillAllApps() => AllApps.ItemsSource = AppCatalog.Instance.Apps.ToList();
@@ -151,6 +157,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         DockShowAllApps.IsChecked = S.DockShowAllApps;
         ShelfEnabledBox.IsChecked = S.ShelfEnabled;
         ShelfEdgeTabBox.IsChecked = S.ShelfEdgeTab;
+        WidgetsEnabledBox.IsChecked = S.WidgetsEnabled;
         if (LanguageBox.Items.Count == 1)
             foreach (var l in Loc.Languages) LanguageBox.Items.Add(new ComboBoxItem { Tag = l.Code, Content = l.Name });
         foreach (ComboBoxItem i in LanguageBox.Items) if ((string)i.Tag == (S.AppLanguage ?? "System")) LanguageBox.SelectedItem = i;
@@ -258,6 +265,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(AllAppsFoldersFirst, v => S.AllAppsFoldersFirst = v);
         Bool(ShelfEnabledBox, v => S.ShelfEnabled = v);
         Bool(ShelfEdgeTabBox, v => S.ShelfEdgeTab = v);
+        Bool(WidgetsEnabledBox, v => S.WidgetsEnabled = v);
+        WidgetsResetButton.Click += (_, _) => Widgets.WidgetHost.Instance.ResetPositions();
         StageManagerEnabled.Click += (_, _) => PearUI.StageManager.StageManager.Instance.SetEnabled(StageManagerEnabled.IsChecked == true);
         AllAppsHotkeyBox.SelectionChanged += (_, _) =>
         {
@@ -312,6 +321,65 @@ public partial class SettingsWindow : Shell.OverlayWindow
             AddOption(ExplorerTweaksList, t.Title, t.Description, ExplorerTweaks.IsApplied(t), out var box);
             box.Click += (_, _) => ExplorerTweaks.Set(t, box.IsChecked == true);
         }
+    }
+
+    // ---------- desktop widgets ----------
+    private static string WidgetKindLabel(string kind) => kind == "Stats" ? "System Stats" : kind; // Clock, Calendar, Battery
+
+    /// <summary>
+    /// One row per widget kind: a switch that adds it to the desktop or removes every widget of that kind, and its size.
+    /// WidgetHost saves the list itself (without the settings event), so these rows never call <see cref="Changed"/>.
+    /// </summary>
+    private void BuildWidgetRows()
+    {
+        bool wasLoading = _loading;
+        _loading = true;   // filling the size lists must not count as a choice
+        WidgetsList.Children.Clear();
+        var list = S.Widgets ?? new List<Widgets.WidgetPlacement>();
+        foreach (var k in Widgets.WidgetLayout.Kinds)
+        {
+            string kind = k;
+            string label = Loc.T(WidgetKindLabel(kind));
+            var placements = list.Where(p => p.Kind == kind).ToList();
+            bool has = placements.Count > 0;
+            string size = has ? Widgets.WidgetLayout.NormalizeSize(placements[0].Size) : "Small";
+
+            var box = new CheckBox { Content = label, IsChecked = has, VerticalAlignment = VerticalAlignment.Center };
+            var sizeBox = new ComboBox { Style = (Style)FindResource("MacCombo"), MinWidth = 120, VerticalAlignment = VerticalAlignment.Center, IsEnabled = has };
+            foreach (var option in new[] { "Small", "Medium" })
+            {
+                var item = new ComboBoxItem { Tag = option, Content = Loc.T(option) };
+                sizeBox.Items.Add(item);
+                if (option == size) sizeBox.SelectedItem = item;
+            }
+            System.Windows.Automation.AutomationProperties.SetName(sizeBox, Loc.F("{0} widget size", label));
+            Grid.SetColumn(sizeBox, 1);
+
+            box.Click += (_, _) =>
+            {
+                if (box.IsChecked == true)
+                    Widgets.WidgetHost.Instance.Add(kind, (sizeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Small");
+                else
+                    Widgets.WidgetHost.Instance.RemoveKind(kind);
+            };
+            sizeBox.SelectionChanged += (_, _) =>
+            {
+                if (_loading || sizeBox.SelectedItem is not ComboBoxItem item) return;
+                string chosen = (string)item.Tag;
+                foreach (var p in (S.Widgets ?? new()).Where(p => p.Kind == kind).ToList())
+                    Widgets.WidgetHost.Instance.Resize(p.Id, chosen);
+            };
+
+            var row = new Grid { Style = (Style)FindResource("Row") };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(box);
+            row.Children.Add(sizeBox);
+            WidgetsList.Children.Add(new Separator());
+            WidgetsList.Children.Add(row);
+        }
+        WidgetsResetButton.IsEnabled = list.Count > 0;
+        _loading = wasLoading;
     }
 
     // ---------- terminal commands (wg, update) ----------
@@ -801,6 +869,13 @@ public partial class SettingsWindow : Shell.OverlayWindow
         var image = Shell.DesktopWallpaper.Load(480);
         if (image != null) HotScreen.Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
         else HotScreen.SetResourceReference(Border.BackgroundProperty, "Brush.Accent");
+    }
+
+    /// <summary>Switches to the page with this tag ("General", "Desktop"...); an unknown tag leaves the page as it is.</summary>
+    public void ShowPage(string tag)
+    {
+        foreach (var item in Nav.Items.OfType<ListBoxItem>())
+            if (item.Tag as string == tag) { Nav.SelectedItem = item; return; }
     }
 
     private void Nav_SelectionChanged(object sender, SelectionChangedEventArgs e)
