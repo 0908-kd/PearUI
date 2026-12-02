@@ -4,6 +4,18 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-02
+
+### Added
+- **Choose your sound output from the menu bar.** The Sound popup now lists your playback devices (speakers, headset…) under "Output", with a check on the current one. Click another to make it the default for apps, media and calls. It only shows when Windows has two or more active devices.
+
+### Changed
+- **Less space between Control Center and the date and time** in the menu bar.
+
+### Fixed
+- **Mouse and keyboard no longer drop out for a second or two while gaming.** *Why:* PearUI's global keyboard and mouse hooks ran on the UI thread, and Windows holds every key press and click, in every app, until a hook answers, so a busy PearUI froze input system-wide. *What changed:* the hooks now run on their own high-priority thread that does nothing but answer them. Thanks to rgourley (@rgourley). (#23, #35)
+- **The Sound popup and the volume icon showed "muted" when the sound was on.** *Why:* the call that finds your audio device failed every time inside PearUI, so the volume read as "none". *What changed:* the device is now found the same way the app volume mixer already does it.
+
 ## [1.6.2] - 2026-12-01
 
 ### Added
