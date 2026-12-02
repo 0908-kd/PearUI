@@ -114,7 +114,11 @@ Click the song title for a small player with the cover, a seek bar and the trans
 
 Turn on **Stage Manager** to keep one app in focus: push the pointer to the left edge and your other recent apps slide in as previews.
 
-**Hot Corners** run an action when you push the pointer into a corner: Mission Control, show the desktop, Notification Center, All Apps, Search, Stage Manager, lock, or display off.
+**Hot Corners** run an action when you push the pointer into a corner: Mission Control, show the desktop, Notification Center, All Apps, Search, Stage Manager, the Shelf, lock, or display off.
+
+### The Shelf
+
+A place to hold files while you gather them. Drop files on the Shelf (or on the thin tab at the right edge of the screen), switch apps, then drag them all out together. It keeps links only, so nothing is copied or moved. Open it from a hot corner or your own shortcut, and use it from the keyboard too: `Ctrl` + `V` adds copied files, `Enter` opens, `Delete` takes one off the Shelf. Turn it on in Settings → Desktop & Stage.
 
 ### PearUI Terminal
 

@@ -6,6 +6,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ### Added
 - **Clipboard history filters, and copied images if you want them.** Filter the history by All, Text, Links or Images. Settings → Menu Bar has "Keep copied images", off by default because screenshots can be private: when it's on, images copied without any text (up to 8 megapixels, the 30 most recent unpinned ones) are kept encrypted for your Windows account on this PC. Turning it off stops saving new images; saved ones stay until you delete them or clear the history.
+- **The Shelf**, a place to hold files while you gather them. Drop files on it (or on the thin tab at the right edge of the screen), switch apps, then drag them all out together. It keeps links only, so nothing is copied or moved, and it remembers them between restarts. Open it from a hot corner or a keyboard shortcut ("Show or hide the Shelf"); it works fully from the keyboard (`Ctrl` + `V` adds copied files, `Enter` opens, `Delete` removes, `Esc` hides). Turn it on in Settings → Desktop & Stage. Like clipboard history, its saved list is never overwritten when it can't be read.
 - The new text is translated into all 15 languages (unreviewed by native speakers, like the earlier ones).
 
 ### Fixed

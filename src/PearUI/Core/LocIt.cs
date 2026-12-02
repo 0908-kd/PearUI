@@ -912,5 +912,27 @@ internal static class LocIt
         ["Link, {0}"] = "Link, {0}",
         ["Keep copied images"] = "Conserva le immagini copiate",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Cifrate, restano su questo PC. Disattivato per impostazione predefinita: gli screenshot possono essere privati. Disattivandolo non vengono più salvate nuove immagini; quelle già salvate restano finché non le elimini o cancelli la cronologia.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Ripiano",
+        ["Shelf: drag files here to hold them"] = "Ripiano: trascina qui i file per tenerli a portata di mano",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Rimuovi tutto dal Ripiano. I file restano dove sono.",
+        ["Hide Shelf (Esc)"] = "Nascondi il Ripiano (Esc)",
+        ["Hide Shelf"] = "Nascondi il Ripiano",
+        ["Files on the Shelf"] = "File sul Ripiano",
+        ["Drop files here"] = "Rilascia qui i file",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "Il Ripiano conserva i collegamenti ai tuoi file mentre cambi app. Nulla viene copiato o spostato.",
+        ["Drag all"] = "Trascina tutto",
+        ["Drag every file on the Shelf to another place"] = "Trascina tutti i file del Ripiano in un altro posto",
+        ["Missing"] = "Non trovato",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (non trovato: è stato spostato, rinominato o eliminato)",
+        ["{0}, missing"] = "{0}, non trovato",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Invio lo apre. Canc lo rimuove dal Ripiano; il file resta dov’è.",
+        ["Remove from Shelf"] = "Rimuovi dal Ripiano",
+        ["SHELF"] = "RIPIANO",
+        ["Shelf: a place to hold files while you gather them"] = "Ripiano: un posto dove tenere i file mentre li raccogli",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Rilascia i file sul Ripiano, cambia app e poi trascinali fuori tutti insieme. Conserva solo collegamenti: nulla viene copiato o spostato. Aprilo da un angolo attivo o con una scorciatoia da tastiera (pagina Scorciatoie: Mostra o nascondi il Ripiano).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Mostra una linguetta sul bordo destro dello schermo; trascinaci sopra dei file per aprire il Ripiano",
+        ["Show or hide the Shelf"] = "Mostra o nascondi il Ripiano",
     };
 }

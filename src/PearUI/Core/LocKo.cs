@@ -912,5 +912,27 @@ internal static class LocKo
         ["Link, {0}"] = "링크, {0}",
         ["Keep copied images"] = "복사한 이미지 보관",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "암호화되어 이 PC에만 저장됩니다. 스크린샷에는 개인 정보가 있을 수 있어 기본적으로 꺼져 있습니다. 끄면 새 이미지는 더 이상 저장되지 않으며, 이미 저장된 이미지는 삭제하거나 기록을 지울 때까지 남아 있습니다.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "선반",
+        ["Shelf: drag files here to hold them"] = "선반: 파일을 여기로 끌어 놓아 보관하세요",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "선반에서 모두 제거합니다. 파일 자체는 그대로 남습니다.",
+        ["Hide Shelf (Esc)"] = "선반 숨기기 (Esc)",
+        ["Hide Shelf"] = "선반 숨기기",
+        ["Files on the Shelf"] = "선반의 파일",
+        ["Drop files here"] = "여기에 파일을 놓으세요",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "앱을 전환하는 동안 선반이 파일 링크를 보관합니다. 아무것도 복사되거나 이동되지 않습니다.",
+        ["Drag all"] = "모두 끌기",
+        ["Drag every file on the Shelf to another place"] = "선반의 모든 파일을 다른 곳으로 끌기",
+        ["Missing"] = "찾을 수 없음",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (찾을 수 없음: 이동되었거나 이름이 바뀌었거나 삭제됨)",
+        ["{0}, missing"] = "{0}, 찾을 수 없음",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter 키로 엽니다. Delete 키로 선반에서 제거하며, 파일 자체는 그대로 남습니다.",
+        ["Remove from Shelf"] = "선반에서 제거",
+        ["SHELF"] = "선반",
+        ["Shelf: a place to hold files while you gather them"] = "선반: 파일을 모으는 동안 보관해 두는 곳",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "파일을 선반에 놓고 앱을 전환한 다음 한꺼번에 끌어내세요. 링크만 보관하므로 아무것도 복사되거나 이동되지 않습니다. 핫 코너나 단축키로 열 수 있습니다 (단축키 페이지: 선반 표시 또는 숨기기).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "화면 오른쪽 가장자리에 탭 표시, 파일을 탭으로 끌면 선반이 열림",
+        ["Show or hide the Shelf"] = "선반 표시 또는 숨기기",
     };
 }

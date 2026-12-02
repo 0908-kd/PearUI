@@ -934,5 +934,27 @@ internal static class LocVi
         ["Link, {0}"] = "Liên kết, {0}",
         ["Keep copied images"] = "Giữ hình ảnh đã sao chép",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Được mã hóa, chỉ lưu trên PC này. Mặc định tắt: ảnh chụp màn hình có thể chứa nội dung riêng tư. Tắt tùy chọn này sẽ ngừng lưu hình ảnh mới; hình ảnh đã lưu vẫn còn cho đến khi bạn xóa chúng hoặc xóa lịch sử.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Kệ",
+        ["Shelf: drag files here to hold them"] = "Kệ: kéo tệp vào đây để giữ tạm",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Gỡ mọi thứ khỏi Kệ. Bản thân các tệp vẫn được giữ nguyên.",
+        ["Hide Shelf (Esc)"] = "Ẩn Kệ (Esc)",
+        ["Hide Shelf"] = "Ẩn Kệ",
+        ["Files on the Shelf"] = "Tệp trên Kệ",
+        ["Drop files here"] = "Thả tệp vào đây",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "Kệ giữ liên kết đến tệp của bạn trong khi bạn chuyển ứng dụng. Không có gì bị sao chép hay di chuyển.",
+        ["Drag all"] = "Kéo tất cả",
+        ["Drag every file on the Shelf to another place"] = "Kéo mọi tệp trên Kệ sang nơi khác",
+        ["Missing"] = "Không tìm thấy",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (không tìm thấy: tệp đã bị di chuyển, đổi tên hoặc xóa)",
+        ["{0}, missing"] = "{0}, không tìm thấy",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter để mở. Delete để gỡ khỏi Kệ; bản thân tệp vẫn được giữ nguyên.",
+        ["Remove from Shelf"] = "Gỡ khỏi Kệ",
+        ["SHELF"] = "KỆ",
+        ["Shelf: a place to hold files while you gather them"] = "Kệ: nơi giữ tạm tệp trong khi bạn gom chúng",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Thả tệp lên Kệ, chuyển ứng dụng, rồi kéo tất cả ra cùng lúc. Kệ chỉ giữ liên kết: không có gì bị sao chép hay di chuyển. Mở Kệ bằng góc nóng hoặc phím tắt (trang Phím tắt: Hiện hoặc ẩn Kệ).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Hiện một thẻ ở mép phải màn hình; kéo tệp lên đó để mở Kệ",
+        ["Show or hide the Shelf"] = "Hiện hoặc ẩn Kệ",
     };
 }

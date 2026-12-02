@@ -913,5 +913,27 @@ internal static class LocTr
         ["Link, {0}"] = "Bağlantı, {0}",
         ["Keep copied images"] = "Kopyalanan görüntüleri sakla",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Şifrelenir ve bu bilgisayarda kalır. Varsayılan olarak kapalıdır: ekran görüntüleri özel olabilir. Kapatınca yeni görüntüler kaydedilmez; zaten kaydedilmiş görüntüler siz silene veya geçmişi temizleyene kadar kalır.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Raf",
+        ["Shelf: drag files here to hold them"] = "Raf: dosyaları tutmak için buraya sürükleyin",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Raf’taki her şeyi kaldır. Dosyaların kendisi korunur.",
+        ["Hide Shelf (Esc)"] = "Raf’ı gizle (Esc)",
+        ["Hide Shelf"] = "Raf’ı gizle",
+        ["Files on the Shelf"] = "Raf’taki dosyalar",
+        ["Drop files here"] = "Dosyaları buraya bırakın",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "Siz uygulama değiştirirken Raf dosyalarınızın bağlantılarını tutar. Hiçbir şey kopyalanmaz veya taşınmaz.",
+        ["Drag all"] = "Tümünü sürükle",
+        ["Drag every file on the Shelf to another place"] = "Raf’taki tüm dosyaları başka bir yere sürükle",
+        ["Missing"] = "Bulunamadı",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (bulunamadı: taşındı, yeniden adlandırıldı veya silindi)",
+        ["{0}, missing"] = "{0}, bulunamadı",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter açar. Delete Raf’tan kaldırır; dosyanın kendisi korunur.",
+        ["Remove from Shelf"] = "Raf’tan kaldır",
+        ["SHELF"] = "RAF",
+        ["Shelf: a place to hold files while you gather them"] = "Raf: dosyaları toplarken onları tutacağınız bir yer",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Dosyaları Raf’a bırakın, uygulama değiştirin, sonra hepsini birlikte dışarı sürükleyin. Yalnızca bağlantıları tutar: hiçbir şey kopyalanmaz veya taşınmaz. Bir sıcak köşeden veya klavye kısayolundan açın (Kısayollar sayfası: Raf’ı göster veya gizle).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Ekranın sağ kenarında bir sekme göster; Raf’ı açmak için dosyaları üzerine sürükleyin",
+        ["Show or hide the Shelf"] = "Raf’ı göster veya gizle",
     };
 }

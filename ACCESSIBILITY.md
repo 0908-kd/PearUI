@@ -94,6 +94,7 @@ Because we haven't done a full evaluation yet, this list is incomplete. What we 
 - **Keyboard access is incomplete in some places.** Features built around the mouse, such as dragging menu bar items to rearrange them, dragging windows to snap them, and hovering over the dock, may not have an equivalent keyboard route yet.
 - **Contrast themes are not fully verified.** PearUI draws its own interface, so some elements may not follow Windows high contrast colors.
 - **Motion.** PearUI uses animations and visual effects such as blur and transparency. Not all of them can be turned off separately yet.
+- **The Shelf can be used entirely from the keyboard.** Open it with a shortcut you set ("Show or hide the Shelf"), then `Ctrl` + `V` adds files you copied, the arrow keys move through the list, `Enter` opens, `Ctrl` + `C` copies, `Delete` removes a file from the Shelf (the file itself is kept) and `Esc` hides it.
 
 Where a workaround exists (for example, using Windows' own taskbar or Alt + Tab alongside PearUI), we will list it in the related issue. We plan to track each limitation as an issue labeled `accessibility`.
 

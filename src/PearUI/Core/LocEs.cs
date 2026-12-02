@@ -912,5 +912,27 @@ internal static class LocEs
         ["Link, {0}"] = "Enlace, {0}",
         ["Keep copied images"] = "Guardar las imágenes copiadas",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Cifrado y solo en este PC. Desactivado de forma predeterminada: las capturas de pantalla pueden ser privadas. Al desactivarlo se dejan de guardar imágenes nuevas; las ya guardadas se conservan hasta que las elimines o borres el historial.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Estante",
+        ["Shelf: drag files here to hold them"] = "Estante: arrastra archivos aquí para tenerlos a mano",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Quitar todo del Estante. Los archivos se conservan.",
+        ["Hide Shelf (Esc)"] = "Ocultar el Estante (Esc)",
+        ["Hide Shelf"] = "Ocultar el Estante",
+        ["Files on the Shelf"] = "Archivos en el Estante",
+        ["Drop files here"] = "Suelta archivos aquí",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "El Estante guarda enlaces a tus archivos mientras cambias de app. No se copia ni se mueve nada.",
+        ["Drag all"] = "Arrastrar todo",
+        ["Drag every file on the Shelf to another place"] = "Arrastrar todos los archivos del Estante a otro lugar",
+        ["Missing"] = "No encontrado",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (no encontrado: se movió, se cambió de nombre o se eliminó)",
+        ["{0}, missing"] = "{0}, no encontrado",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Entrar lo abre. Supr lo quita del Estante; el archivo se conserva.",
+        ["Remove from Shelf"] = "Quitar del Estante",
+        ["SHELF"] = "ESTANTE",
+        ["Shelf: a place to hold files while you gather them"] = "Estante: un lugar para tener archivos a mano mientras los reúnes",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Suelta archivos en el Estante, cambia de app y luego arrástralos todos juntos. Solo guarda enlaces: no se copia ni se mueve nada. Ábrelo desde una esquina activa o con un atajo de teclado (página Atajos: Mostrar u ocultar el Estante).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Mostrar una pestaña en el borde derecho de la pantalla; arrastra archivos sobre ella para abrir el Estante",
+        ["Show or hide the Shelf"] = "Mostrar u ocultar el Estante",
     };
 }

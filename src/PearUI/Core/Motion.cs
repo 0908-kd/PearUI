@@ -63,6 +63,12 @@ internal static class Motion
         catch { }
     }
 
+    /// <summary>
+    /// True when Windows' "Animation effects" is off (Settings → Accessibility → Visual effects). New motion checks this and
+    /// jumps straight to its end state instead of animating.
+    /// </summary>
+    public static bool Reduced => !SystemParameters.ClientAreaAnimation;
+
     // ---------- start after the first frame ----------
     /// <summary>
     /// Runs <paramref name="start"/> once the next frame is about to be drawn. Animations started before a window's

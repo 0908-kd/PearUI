@@ -151,6 +151,11 @@ public class AppSettings
     public string HotCornerBottomLeft { get; set; } = "Mission Control";
     public string HotCornerBottomRight { get; set; } = "Desktop";
 
+    // Desktop: Shelf (a place to hold files while you gather them)
+    public bool ShelfEnabled { get; set; }
+    /// <summary>A thin tab at the right edge of the screen that opens the Shelf when you drag files onto it.</summary>
+    public bool ShelfEdgeTab { get; set; } = true;
+
     /// <summary>Which settings migrations have run on this file (see SettingsStore.Migrate). 0 = a file from before versioning.</summary>
     public int SettingsVersion { get; set; }
 

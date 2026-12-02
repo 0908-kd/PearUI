@@ -22,6 +22,20 @@ public class LocTablesTests
         "Clipboard history (kept until you clear it)", "Keep copied images",
         "Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history.",
 
+        // Shelf
+        "Shelf", "Shelf: drag files here to hold them", "Clear",
+        "Remove everything from the Shelf. The files themselves are kept.",
+        "Hide Shelf (Esc)", "Hide Shelf", "Files on the Shelf", "Drop files here",
+        "The Shelf holds links to your files while you switch apps. Nothing is copied or moved.",
+        "Drag all", "Drag every file on the Shelf to another place", "1 item", "{0} items", "Missing",
+        "{0} (missing: it was moved, renamed or deleted)", "{0}, missing",
+        "Enter opens it. Delete removes it from the Shelf; the file itself is kept.",
+        "Open", "Show in File Explorer", "Copy", "Remove from Shelf",
+        "SHELF", "Shelf: a place to hold files while you gather them",
+        "Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf).",
+        "Show a tab at the right edge of the screen; drag files onto it to open the Shelf",
+        "Show or hide the Shelf",
+
         // calendar link limits (ICalDownload, ICalExpansion)
         "This calendar is larger than 10 MB.",
         "A repeating event in this calendar never happens, so some events may be missing.",

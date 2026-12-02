@@ -46,6 +46,7 @@ public static class ShortcutActions
         A("controlcenter", GroupPearUI, "Toggle Control Center", () => App.Instance.ToggleControlCenter(Forms.Screen.FromPoint(Forms.Cursor.Position))),
         A("missioncontrol", GroupPearUI, "Mission Control (all windows)", Features.MissionControl),
         A("stagemanager", GroupPearUI, "Toggle Stage Manager", ToggleStageManager),
+        A("shelf", GroupPearUI, "Show or hide the Shelf", () => App.Instance.ToggleShelf()),
         A("settings", GroupPearUI, "Open PearUI Settings", () => App.Instance.ShowSettings()),
         A("darkmode", GroupPearUI, "Toggle Dark Mode", () => SystemStatus.SetSystemDark(!SystemStatus.IsSystemDark())),
 

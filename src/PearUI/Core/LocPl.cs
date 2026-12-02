@@ -913,5 +913,27 @@ internal static class LocPl
         ["Link, {0}"] = "Link, {0}",
         ["Keep copied images"] = "Zachowuj skopiowane obrazy",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Zaszyfrowane, zostają na tym komputerze. Domyślnie wyłączone: zrzuty ekranu mogą być prywatne. Po wyłączeniu nowe obrazy nie są zapisywane; już zapisane zostają, dopóki ich nie usuniesz lub nie wyczyścisz historii.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Półka",
+        ["Shelf: drag files here to hold them"] = "Półka: przeciągnij tu pliki, aby je przytrzymać",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Usuń wszystko z Półki. Same pliki pozostają.",
+        ["Hide Shelf (Esc)"] = "Ukryj Półkę (Esc)",
+        ["Hide Shelf"] = "Ukryj Półkę",
+        ["Files on the Shelf"] = "Pliki na Półce",
+        ["Drop files here"] = "Upuść pliki tutaj",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "Półka przechowuje odnośniki do plików, gdy przełączasz aplikacje. Nic nie jest kopiowane ani przenoszone.",
+        ["Drag all"] = "Przeciągnij wszystko",
+        ["Drag every file on the Shelf to another place"] = "Przeciągnij wszystkie pliki z Półki w inne miejsce",
+        ["Missing"] = "Brak pliku",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (brak pliku: został przeniesiony, przemianowany lub usunięty)",
+        ["{0}, missing"] = "{0}, brak pliku",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter otwiera plik. Delete usuwa go z Półki; sam plik pozostaje.",
+        ["Remove from Shelf"] = "Usuń z Półki",
+        ["SHELF"] = "PÓŁKA",
+        ["Shelf: a place to hold files while you gather them"] = "Półka: miejsce na pliki, gdy je zbierasz",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Upuść pliki na Półkę, przełącz aplikację, a potem przeciągnij je wszystkie naraz. Półka przechowuje tylko odnośniki: nic nie jest kopiowane ani przenoszone. Otwórz ją aktywnym narożnikiem lub skrótem klawiszowym (strona Skróty: Pokaż lub ukryj Półkę).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Pokazuj kartę przy prawej krawędzi ekranu; przeciągnięcie na nią plików otwiera Półkę",
+        ["Show or hide the Shelf"] = "Pokaż lub ukryj Półkę",
     };
 }

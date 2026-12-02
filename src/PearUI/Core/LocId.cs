@@ -912,5 +912,27 @@ internal static class LocId
         ["Link, {0}"] = "Tautan, {0}",
         ["Keep copied images"] = "Simpan gambar yang disalin",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Terenkripsi, tetap di PC ini. Mati secara default: tangkapan layar bisa bersifat pribadi. Mematikan ini menghentikan penyimpanan gambar baru; gambar yang sudah tersimpan tetap ada sampai Anda menghapusnya atau membersihkan riwayat.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Rak",
+        ["Shelf: drag files here to hold them"] = "Rak: seret file ke sini untuk menampungnya",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Hapus semua dari Rak. File-nya sendiri tetap disimpan.",
+        ["Hide Shelf (Esc)"] = "Sembunyikan Rak (Esc)",
+        ["Hide Shelf"] = "Sembunyikan Rak",
+        ["Files on the Shelf"] = "File di Rak",
+        ["Drop files here"] = "Letakkan file di sini",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "Rak menyimpan tautan ke file Anda saat Anda berpindah aplikasi. Tidak ada yang disalin atau dipindahkan.",
+        ["Drag all"] = "Seret semua",
+        ["Drag every file on the Shelf to another place"] = "Seret semua file di Rak ke tempat lain",
+        ["Missing"] = "Tidak ditemukan",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (tidak ditemukan: telah dipindahkan, diganti namanya, atau dihapus)",
+        ["{0}, missing"] = "{0}, tidak ditemukan",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter membukanya. Delete menghapusnya dari Rak; file-nya sendiri tetap disimpan.",
+        ["Remove from Shelf"] = "Hapus dari Rak",
+        ["SHELF"] = "RAK",
+        ["Shelf: a place to hold files while you gather them"] = "Rak: tempat menampung file saat Anda mengumpulkannya",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Letakkan file di Rak, pindah aplikasi, lalu seret semuanya keluar bersama-sama. Rak hanya menyimpan tautan: tidak ada yang disalin atau dipindahkan. Buka dari sudut aktif atau pintasan keyboard (halaman Pintasan: Tampilkan atau sembunyikan Rak).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Tampilkan tab di tepi kanan layar; seret file ke atasnya untuk membuka Rak",
+        ["Show or hide the Shelf"] = "Tampilkan atau sembunyikan Rak",
     };
 }

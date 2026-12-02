@@ -916,5 +916,27 @@ internal static class LocZh
         ["Link, {0}"] = "链接，{0}",
         ["Keep copied images"] = "保留拷贝的图像",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "已加密，仅保存在这台电脑上。默认关闭：截图可能包含隐私内容。关闭后不再保存新图像；已保存的图像会保留，直到你删除它们或清除历史记录。",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "暂存架",
+        ["Shelf: drag files here to hold them"] = "暂存架：将文件拖到这里暂存",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "从暂存架移除所有内容。文件本身会保留。",
+        ["Hide Shelf (Esc)"] = "隐藏暂存架 (Esc)",
+        ["Hide Shelf"] = "隐藏暂存架",
+        ["Files on the Shelf"] = "暂存架上的文件",
+        ["Drop files here"] = "将文件拖放到这里",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "在你切换应用时，暂存架会保存指向文件的链接。不会拷贝或移动任何内容。",
+        ["Drag all"] = "全部拖出",
+        ["Drag every file on the Shelf to another place"] = "将暂存架上的所有文件拖到其他位置",
+        ["Missing"] = "找不到",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0}（找不到：已被移动、重命名或删除）",
+        ["{0}, missing"] = "{0}，找不到",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "按 Enter 打开。按 Delete 从暂存架移除；文件本身会保留。",
+        ["Remove from Shelf"] = "从暂存架移除",
+        ["SHELF"] = "暂存架",
+        ["Shelf: a place to hold files while you gather them"] = "暂存架：收集文件时用来暂放文件的地方",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "将文件拖放到暂存架，切换应用，然后一次全部拖出。它只保存链接：不会拷贝或移动任何内容。可通过触发角或键盘快捷键打开（快捷键页面：显示或隐藏暂存架）。",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "在屏幕右边缘显示一个标签；将文件拖到上面即可打开暂存架",
+        ["Show or hide the Shelf"] = "显示或隐藏暂存架",
     };
 }

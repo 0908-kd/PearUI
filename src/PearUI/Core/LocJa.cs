@@ -913,5 +913,27 @@ internal static class LocJa
         ["Link, {0}"] = "リンク、{0}",
         ["Keep copied images"] = "コピーした画像を保存",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "暗号化され、このPCにのみ保存されます。スクリーンショットには個人的な内容が含まれることがあるため、初期設定ではオフです。オフにすると新しい画像は保存されなくなります。保存済みの画像は、削除するか履歴を消去するまで残ります。",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "シェルフ",
+        ["Shelf: drag files here to hold them"] = "シェルフ: ファイルをここにドラッグして置いておけます",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "シェルフからすべて取り除きます。ファイル自体は残ります。",
+        ["Hide Shelf (Esc)"] = "シェルフを隠す (Esc)",
+        ["Hide Shelf"] = "シェルフを隠す",
+        ["Files on the Shelf"] = "シェルフ上のファイル",
+        ["Drop files here"] = "ここにファイルをドロップ",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "アプリを切り替える間、シェルフがファイルへのリンクを預かります。コピーや移動は行われません。",
+        ["Drag all"] = "すべてドラッグ",
+        ["Drag every file on the Shelf to another place"] = "シェルフのすべてのファイルを別の場所にドラッグ",
+        ["Missing"] = "見つかりません",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (見つかりません: 移動、名前の変更、または削除されました)",
+        ["{0}, missing"] = "{0}、見つかりません",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter キーで開きます。Delete キーでシェルフから取り除きます。ファイル自体は残ります。",
+        ["Remove from Shelf"] = "シェルフから取り除く",
+        ["SHELF"] = "シェルフ",
+        ["Shelf: a place to hold files while you gather them"] = "シェルフ: ファイルを集める間、一時的に置いておける場所",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "ファイルをシェルフにドロップし、アプリを切り替えてから、まとめてドラッグして取り出します。保持するのはリンクだけで、コピーや移動は行われません。ホットコーナーかキーボードショートカットで開けます (ショートカットのページ: シェルフを表示／非表示)。",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "画面の右端にタブを表示し、そこにファイルをドラッグするとシェルフが開くようにする",
+        ["Show or hide the Shelf"] = "シェルフを表示／非表示",
     };
 }

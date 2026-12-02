@@ -149,6 +149,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
 
         StageManagerEnabled.IsChecked = PearUI.StageManager.StageManager.Instance.Enabled;
         DockShowAllApps.IsChecked = S.DockShowAllApps;
+        ShelfEnabledBox.IsChecked = S.ShelfEnabled;
+        ShelfEdgeTabBox.IsChecked = S.ShelfEdgeTab;
         if (LanguageBox.Items.Count == 1)
             foreach (var l in Loc.Languages) LanguageBox.Items.Add(new ComboBoxItem { Tag = l.Code, Content = l.Name });
         foreach (ComboBoxItem i in LanguageBox.Items) if ((string)i.Tag == (S.AppLanguage ?? "System")) LanguageBox.SelectedItem = i;
@@ -254,6 +256,8 @@ public partial class SettingsWindow : Shell.OverlayWindow
             LanguageRestart.Visibility = Visibility.Visible;
         };
         Bool(AllAppsFoldersFirst, v => S.AllAppsFoldersFirst = v);
+        Bool(ShelfEnabledBox, v => S.ShelfEnabled = v);
+        Bool(ShelfEdgeTabBox, v => S.ShelfEdgeTab = v);
         StageManagerEnabled.Click += (_, _) => PearUI.StageManager.StageManager.Instance.SetEnabled(StageManagerEnabled.IsChecked == true);
         AllAppsHotkeyBox.SelectionChanged += (_, _) =>
         {

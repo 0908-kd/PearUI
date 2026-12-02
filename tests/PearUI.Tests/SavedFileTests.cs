@@ -39,4 +39,13 @@ public class SavedFileTests
         Assert.Equal(SavedFileState.Unreadable, state);
         Assert.False(SavedFile.MayOverwrite(state));
     }
+
+    [Fact]
+    public void A_damaged_shelf_file_is_reported_as_unreadable()
+    {
+        var store = new ShelfStore(_ => true);
+        var state = SavedFile.Load("shelf.json", _ => true, _ => store.FromJson("[\"C:\\\\a.txt\","));
+        Assert.Equal(SavedFileState.Unreadable, state);
+        Assert.False(SavedFile.MayOverwrite(state));
+    }
 }

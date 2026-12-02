@@ -289,6 +289,17 @@
                         </StackPanel>
                     </Border>
 
+                    <TextBlock Text="SHELF" Style="{StaticResource GroupLabel}"/>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <CheckBox x:Name="ShelfEnabledBox" Content="Shelf: a place to hold files while you gather them"/>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."/>
+                            <CheckBox x:Name="ShelfEdgeTabBox" Content="Show a tab at the right edge of the screen; drag files onto it to open the Shelf" Margin="22,4,0,9"
+                                      IsEnabled="{Binding IsChecked, ElementName=ShelfEnabledBox}"/>
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Text="FILE EXPLORER" Style="{StaticResource GroupLabel}"/>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>

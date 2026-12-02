@@ -912,5 +912,27 @@ internal static class LocFr
         ["Link, {0}"] = "Lien, {0}",
         ["Keep copied images"] = "Conserver les images copiées",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Chiffrées, elles restent sur ce PC. Désactivé par défaut : les captures d’écran peuvent être privées. Si vous désactivez cette option, les nouvelles images ne sont plus enregistrées ; celles déjà enregistrées restent jusqu’à ce que vous les supprimiez ou effaciez l’historique.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Étagère",
+        ["Shelf: drag files here to hold them"] = "Étagère : faites glisser des fichiers ici pour les garder à portée de main",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Tout retirer de l’Étagère. Les fichiers eux-mêmes sont conservés.",
+        ["Hide Shelf (Esc)"] = "Masquer l’Étagère (Échap)",
+        ["Hide Shelf"] = "Masquer l’Étagère",
+        ["Files on the Shelf"] = "Fichiers sur l’Étagère",
+        ["Drop files here"] = "Déposez des fichiers ici",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "L’Étagère garde des liens vers vos fichiers pendant que vous changez d’app. Rien n’est copié ni déplacé.",
+        ["Drag all"] = "Tout faire glisser",
+        ["Drag every file on the Shelf to another place"] = "Faire glisser tous les fichiers de l’Étagère vers un autre emplacement",
+        ["Missing"] = "Introuvable",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (introuvable : déplacé, renommé ou supprimé)",
+        ["{0}, missing"] = "{0}, introuvable",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Entrée l’ouvre. Suppr le retire de l’Étagère ; le fichier lui-même est conservé.",
+        ["Remove from Shelf"] = "Retirer de l’Étagère",
+        ["SHELF"] = "ÉTAGÈRE",
+        ["Shelf: a place to hold files while you gather them"] = "Étagère : un endroit où garder des fichiers pendant que vous les rassemblez",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Déposez des fichiers sur l’Étagère, changez d’app, puis faites-les tous glisser ensemble. Elle ne garde que des liens : rien n’est copié ni déplacé. Ouvrez-la depuis un coin actif ou avec un raccourci clavier (page Raccourcis : Afficher ou masquer l’Étagère).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Afficher un onglet sur le bord droit de l’écran ; faites-y glisser des fichiers pour ouvrir l’Étagère",
+        ["Show or hide the Shelf"] = "Afficher ou masquer l’Étagère",
     };
 }

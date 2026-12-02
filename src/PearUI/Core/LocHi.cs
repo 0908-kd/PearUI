@@ -913,5 +913,27 @@ internal static class LocHi
         ["Link, {0}"] = "लिंक, {0}",
         ["Keep copied images"] = "कॉपी किए गए चित्र रखें",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "एन्क्रिप्टेड, इसी PC पर रहते हैं। डिफ़ॉल्ट रूप से बंद: स्क्रीनशॉट निजी हो सकते हैं। इसे बंद करने पर नए चित्र सहेजे नहीं जाते; पहले से सहेजे गए चित्र तब तक रहते हैं जब तक आप उन्हें हटा न दें या इतिहास साफ़ न कर दें।",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "शेल्फ़",
+        ["Shelf: drag files here to hold them"] = "शेल्फ़: फ़ाइलें रखने के लिए उन्हें यहाँ खींचें",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "शेल्फ़ से सब कुछ हटाएँ। फ़ाइलें अपनी जगह बनी रहती हैं।",
+        ["Hide Shelf (Esc)"] = "शेल्फ़ छिपाएँ (Esc)",
+        ["Hide Shelf"] = "शेल्फ़ छिपाएँ",
+        ["Files on the Shelf"] = "शेल्फ़ पर रखी फ़ाइलें",
+        ["Drop files here"] = "फ़ाइलें यहाँ छोड़ें",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "ऐप बदलते समय शेल्फ़ आपकी फ़ाइलों के लिंक रखता है। कुछ भी कॉपी या स्थानांतरित नहीं होता।",
+        ["Drag all"] = "सभी खींचें",
+        ["Drag every file on the Shelf to another place"] = "शेल्फ़ की हर फ़ाइल को किसी दूसरी जगह खींचें",
+        ["Missing"] = "नहीं मिली",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (नहीं मिली: इसे स्थानांतरित किया गया, नाम बदला गया या हटाया गया)",
+        ["{0}, missing"] = "{0}, नहीं मिली",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter इसे खोलता है। Delete इसे शेल्फ़ से हटाता है; फ़ाइल स्वयं बनी रहती है।",
+        ["Remove from Shelf"] = "शेल्फ़ से हटाएँ",
+        ["SHELF"] = "शेल्फ़",
+        ["Shelf: a place to hold files while you gather them"] = "शेल्फ़: फ़ाइलें इकट्ठा करते समय उन्हें रखने की जगह",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "फ़ाइलें शेल्फ़ पर छोड़ें, ऐप बदलें, फिर सबको एक साथ बाहर खींचें। यह केवल लिंक रखता है: कुछ भी कॉपी या स्थानांतरित नहीं होता। इसे हॉट कॉर्नर या कीबोर्ड शॉर्टकट से खोलें (शॉर्टकट पेज: शेल्फ़ दिखाएँ या छिपाएँ)।",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "स्क्रीन के दाएँ किनारे पर एक टैब दिखाएँ; शेल्फ़ खोलने के लिए फ़ाइलें उस पर खींचें",
+        ["Show or hide the Shelf"] = "शेल्फ़ दिखाएँ या छिपाएँ",
     };
 }

@@ -212,6 +212,11 @@ public partial class App : Application
             StageManager.StageManager.Instance.SetEnabled(false);
             StageManager.StageManager.Instance.SetEnabled(true);
         }
+        if (SettingsStore.Current.ShelfEnabled)
+        {
+            Shell.ShelfWindow.Stop();
+            Shell.ShelfWindow.Start();
+        }
     }
 
     // ===================== settings =====================
@@ -273,6 +278,13 @@ public partial class App : Application
         if (changed(x => x.QuickLook))
         {
             if (s.QuickLook) Shell.QuickLook.Instance.Start(); else Shell.QuickLook.Instance.Stop();
+        }
+
+        // The Shelf reads the edge-tab setting when it starts, so either change restarts it (the saved list is kept).
+        if (changed(x => x.ShelfEnabled) || changed(x => x.ShelfEdgeTab))
+        {
+            Shell.ShelfWindow.Stop();
+            if (s.ShelfEnabled) Shell.ShelfWindow.Start();
         }
 
         if (changed(x => x.MacAppSwitcher) || changed(x => x.ActivityMonitorForTaskManager))
@@ -423,6 +435,13 @@ public partial class App : Application
         _clipboardPopup = popup;
         var p = Forms.Cursor.Position;
         popup.ShowAt(p.X, p.Y);
+    }
+
+    /// <summary>Shows or hides the Shelf (only while it is turned on in Settings, Desktop and Stage).</summary>
+    public void ToggleShelf()
+    {
+        if (!SettingsStore.Current.ShelfEnabled) return;
+        Shell.ShelfWindow.Toggle();
     }
 
     /// <summary>Screen position and visible width (pixels) of a window's Dock icon; false when it has none.</summary>
@@ -635,6 +654,7 @@ public partial class App : Application
     private void Cleanup()
     {
         try { Core.ClipboardHistory.Instance.SaveNow(); } catch { }
+        try { Shell.ShelfWindow.Stop(); } catch { }        // saves shelf.json
         try { Shell.CursorFinder.Instance.Stop(); } catch { }
         try { Shell.QuickLook.Instance.Stop(); } catch { }
         try { Shell.AppSwitcher.Instance.Stop(); } catch { }   // Alt+Tab is Windows' own again

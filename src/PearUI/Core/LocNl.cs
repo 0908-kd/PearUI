@@ -912,5 +912,27 @@ internal static class LocNl
         ["Link, {0}"] = "Link, {0}",
         ["Keep copied images"] = "Gekopieerde afbeeldingen bewaren",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Versleuteld, blijft op deze pc. Standaard uit: schermafbeeldingen kunnen privé zijn. Als je dit uitzet, worden geen nieuwe afbeeldingen meer bewaard; al bewaarde afbeeldingen blijven tot je ze verwijdert of de geschiedenis wist.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Plank",
+        ["Shelf: drag files here to hold them"] = "Plank: sleep bestanden hierheen om ze vast te houden",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Alles van de Plank halen. De bestanden zelf blijven bewaard.",
+        ["Hide Shelf (Esc)"] = "Plank verbergen (Esc)",
+        ["Hide Shelf"] = "Plank verbergen",
+        ["Files on the Shelf"] = "Bestanden op de Plank",
+        ["Drop files here"] = "Zet bestanden hier neer",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "De Plank bewaart koppelingen naar je bestanden terwijl je van app wisselt. Er wordt niets gekopieerd of verplaatst.",
+        ["Drag all"] = "Alles slepen",
+        ["Drag every file on the Shelf to another place"] = "Sleep alle bestanden op de Plank naar een andere plek",
+        ["Missing"] = "Ontbreekt",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (ontbreekt: verplaatst, hernoemd of verwijderd)",
+        ["{0}, missing"] = "{0}, ontbreekt",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter opent het. Delete haalt het van de Plank; het bestand zelf blijft bewaard.",
+        ["Remove from Shelf"] = "Van de Plank halen",
+        ["SHELF"] = "PLANK",
+        ["Shelf: a place to hold files while you gather them"] = "Plank: een plek voor bestanden terwijl je ze verzamelt",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Zet bestanden op de Plank, wissel van app en sleep ze daarna allemaal tegelijk weg. Alleen koppelingen worden bewaard: er wordt niets gekopieerd of verplaatst. Open de Plank via een actieve hoek of een sneltoets (pagina Sneltoetsen: Plank tonen of verbergen).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Toon een tab aan de rechterrand van het scherm; sleep er bestanden op om de Plank te openen",
+        ["Show or hide the Shelf"] = "Plank tonen of verbergen",
     };
 }

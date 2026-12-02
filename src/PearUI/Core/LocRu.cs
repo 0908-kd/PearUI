@@ -913,5 +913,27 @@ internal static class LocRu
         ["Link, {0}"] = "Ссылка, {0}",
         ["Keep copied images"] = "Сохранять скопированные изображения",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Хранятся в зашифрованном виде только на этом ПК. По умолчанию выключено: снимки экрана могут быть личными. Если выключить, новые изображения перестанут сохраняться; уже сохранённые останутся, пока вы их не удалите или не очистите журнал.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Полка",
+        ["Shelf: drag files here to hold them"] = "Полка: перетащите сюда файлы, чтобы держать их под рукой",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Убрать всё с полки. Сами файлы сохраняются.",
+        ["Hide Shelf (Esc)"] = "Скрыть полку (Esc)",
+        ["Hide Shelf"] = "Скрыть полку",
+        ["Files on the Shelf"] = "Файлы на полке",
+        ["Drop files here"] = "Перетащите файлы сюда",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "Пока вы переключаетесь между приложениями, полка хранит ссылки на ваши файлы. Ничего не копируется и не перемещается.",
+        ["Drag all"] = "Перетащить все",
+        ["Drag every file on the Shelf to another place"] = "Перетащить все файлы с полки в другое место",
+        ["Missing"] = "Не найден",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (не найден: файл перемещён, переименован или удалён)",
+        ["{0}, missing"] = "{0}, не найден",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter открывает файл. Delete убирает его с полки; сам файл сохраняется.",
+        ["Remove from Shelf"] = "Убрать с полки",
+        ["SHELF"] = "ПОЛКА",
+        ["Shelf: a place to hold files while you gather them"] = "Полка: место, где можно держать файлы, пока вы их собираете",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Положите файлы на полку, переключитесь на другое приложение и перетащите их все вместе. Полка хранит только ссылки: ничего не копируется и не перемещается. Открывайте её активным углом или сочетанием клавиш (страница «Сочетания клавиш»: «Показать или скрыть полку»).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Показывать язычок у правого края экрана; перетащите на него файлы, чтобы открыть полку",
+        ["Show or hide the Shelf"] = "Показать или скрыть полку",
     };
 }

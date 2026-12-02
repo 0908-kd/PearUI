@@ -918,5 +918,27 @@ internal static class LocPtBr
         ["Link, {0}"] = "Link, {0}",
         ["Keep copied images"] = "Guardar imagens copiadas",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Criptografadas, ficam neste PC. Desativado por padrão: capturas de tela podem ser privadas. Desativar isto para de salvar imagens novas; as já salvas ficam até você apagá-las ou limpar o histórico.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Prateleira",
+        ["Shelf: drag files here to hold them"] = "Prateleira: arraste arquivos para cá para guardá-los",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Remover tudo da Prateleira. Os arquivos em si são mantidos.",
+        ["Hide Shelf (Esc)"] = "Ocultar a Prateleira (Esc)",
+        ["Hide Shelf"] = "Ocultar a Prateleira",
+        ["Files on the Shelf"] = "Arquivos na Prateleira",
+        ["Drop files here"] = "Solte arquivos aqui",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "A Prateleira guarda links para seus arquivos enquanto você troca de app. Nada é copiado ou movido.",
+        ["Drag all"] = "Arrastar tudo",
+        ["Drag every file on the Shelf to another place"] = "Arrastar todos os arquivos da Prateleira para outro lugar",
+        ["Missing"] = "Não encontrado",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (não encontrado: foi movido, renomeado ou excluído)",
+        ["{0}, missing"] = "{0}, não encontrado",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Enter abre. Delete remove da Prateleira; o arquivo em si é mantido.",
+        ["Remove from Shelf"] = "Remover da Prateleira",
+        ["SHELF"] = "PRATELEIRA",
+        ["Shelf: a place to hold files while you gather them"] = "Prateleira: um lugar para guardar arquivos enquanto você os reúne",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Solte arquivos na Prateleira, troque de app e depois arraste todos juntos para fora. Ela guarda só links: nada é copiado ou movido. Abra por um canto ativo ou por um atalho de teclado (página Atalhos: Mostrar ou ocultar a Prateleira).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Mostrar uma aba na borda direita da tela; arraste arquivos sobre ela para abrir a Prateleira",
+        ["Show or hide the Shelf"] = "Mostrar ou ocultar a Prateleira",
     };
 }

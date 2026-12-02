@@ -9,7 +9,7 @@ public static class Features
     public static readonly string[] HotCornerActions =
     {
         "None", "Mission Control", "Desktop", "Notification Center", "All Apps", "Search",
-        "Stage Manager", "Start Menu", "Lock Screen", "Put Display to Sleep",
+        "Stage Manager", "Shelf", "Start Menu", "Lock Screen", "Put Display to Sleep",
     };
 
     /// <summary>A corner set to a custom shortcut is saved as "keys:" followed by the key combination, for example "keys:Ctrl+Alt+T".</summary>
@@ -55,6 +55,7 @@ public static class Features
             case "All Apps": App.Instance.ToggleAllApps(); break;
             case "Search": App.Instance.ToggleLauncher(); break;
             case "Stage Manager": StageManager.StageManager.Instance.Toggle(); break;
+            case "Shelf": App.Instance.ToggleShelf(); break;
             case "Start Menu": StartMenu(); break;
             case "Lock Screen": Launch.Lock(); break;
             case "Put Display to Sleep": DisplaySleep(); break;

@@ -16,9 +16,10 @@ public enum SavedFileState
 }
 
 /// <summary>
-/// The rule that keeps a saved list (such as clipboard history) from being overwritten when it couldn't be read.
-/// Skipping saves was chosen over moving the file aside: nothing is renamed or deleted, and a file that was only locked
-/// is read normally on the next start. Plain C# so the tests can link it.
+/// The rule that keeps a saved list (clipboard history, the Shelf) from being overwritten when it couldn't be read.
+/// Skipping saves was chosen over moving the file aside: nothing is renamed or deleted, a file that was only locked is
+/// read normally on the next start, and the clipboard's image files stay with the list that points to them (a moved
+/// list would leave them looking orphaned to the next start's sweep). Plain C# so the tests can link it.
 /// </summary>
 public static class SavedFile
 {

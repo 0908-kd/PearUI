@@ -912,5 +912,27 @@ internal static class LocDe
         ["Link, {0}"] = "Link, {0}",
         ["Keep copied images"] = "Kopierte Bilder behalten",
         ["Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."] = "Verschlüsselt, bleibt auf diesem PC. Standardmäßig aus: Bildschirmfotos können privat sein. Wenn Sie dies ausschalten, werden keine neuen Bilder mehr gespeichert; bereits gespeicherte Bilder bleiben, bis Sie sie löschen oder den Verlauf leeren.",
+
+        // The Shelf (Settings: Desktop & Stage)
+        ["Shelf"] = "Ablage",
+        ["Shelf: drag files here to hold them"] = "Ablage: Dateien hierher ziehen, um sie bereitzuhalten",
+        ["Remove everything from the Shelf. The files themselves are kept."] = "Alles aus der Ablage entfernen. Die Dateien selbst bleiben erhalten.",
+        ["Hide Shelf (Esc)"] = "Ablage ausblenden (Esc)",
+        ["Hide Shelf"] = "Ablage ausblenden",
+        ["Files on the Shelf"] = "Dateien in der Ablage",
+        ["Drop files here"] = "Dateien hier ablegen",
+        ["The Shelf holds links to your files while you switch apps. Nothing is copied or moved."] = "Die Ablage hält Verweise auf Ihre Dateien bereit, während Sie die App wechseln. Nichts wird kopiert oder verschoben.",
+        ["Drag all"] = "Alle ziehen",
+        ["Drag every file on the Shelf to another place"] = "Alle Dateien der Ablage an einen anderen Ort ziehen",
+        ["Missing"] = "Fehlt",
+        ["{0} (missing: it was moved, renamed or deleted)"] = "{0} (fehlt: wurde verschoben, umbenannt oder gelöscht)",
+        ["{0}, missing"] = "{0}, fehlt",
+        ["Enter opens it. Delete removes it from the Shelf; the file itself is kept."] = "Eingabetaste öffnet sie. Entf entfernt sie aus der Ablage; die Datei selbst bleibt erhalten.",
+        ["Remove from Shelf"] = "Aus der Ablage entfernen",
+        ["SHELF"] = "ABLAGE",
+        ["Shelf: a place to hold files while you gather them"] = "Ablage: ein Ort für Dateien, während Sie sie zusammentragen",
+        ["Drop files on the Shelf, switch apps, then drag them all out together. It keeps links only: nothing is copied or moved. Open it from a hot corner or a keyboard shortcut (Shortcuts page: Show or hide the Shelf)."] = "Legen Sie Dateien in der Ablage ab, wechseln Sie die App und ziehen Sie dann alle zusammen heraus. Sie speichert nur Verweise: Nichts wird kopiert oder verschoben. Öffnen Sie sie über eine aktive Ecke oder ein Tastenkürzel (Seite Tastenkürzel: Ablage ein- oder ausblenden).",
+        ["Show a tab at the right edge of the screen; drag files onto it to open the Shelf"] = "Einen Reiter am rechten Bildschirmrand zeigen; Dateien darauf ziehen öffnet die Ablage",
+        ["Show or hide the Shelf"] = "Ablage ein- oder ausblenden",
     };
 }
